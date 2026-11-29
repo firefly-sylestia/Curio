@@ -10,7 +10,7 @@ import { MaterialIcon } from '../components/SharedComponents';
 import type { CurioCategory, CurioTopic } from '../types';
 import { captureRepository, generateId, serializeTags } from '../db/database';
 
-const ACCENT = '#DA1E37';
+const ACCENT = '#416F61';
 const MAX_IMAGE_EDGE = 1800;
 const MAX_PHOTOS = 8;
 

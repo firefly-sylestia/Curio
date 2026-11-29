@@ -14,7 +14,7 @@ type CatalogLane = { category: CurioCategory; topics: CurioTopic[] };
 type TopicRow = { topic: CurioTopic; category: CurioCategory };
 
 const PAGE_SIZE = 18;
-const ACCENT = '#DA1E37';
+const ACCENT = '#416F61';
 
 export const TopicBrowserScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -103,7 +103,7 @@ export const TopicBrowserScreen: React.FC = () => {
                 <span className="curio-explore-index text-[10px] tracking-widest uppercase">01 — Explore</span>
               </div>
               <h1 className="curio-explore-title text-[34px] sm:text-[42px] leading-none font-extrabold tracking-tight" style={{ fontFamily: 'Geom, Inter, sans-serif' }}>
-                Explore<span style={{ color: '#F05265' }}>.</span>
+                Explore<span style={{ color: '#B5D6C8' }}>.</span>
               </h1>
               <p className="curio-explore-description mt-3 max-w-2xl text-sm leading-relaxed">
                 Follow a curiosity. Find a new favourite. There is always something worth discovering.

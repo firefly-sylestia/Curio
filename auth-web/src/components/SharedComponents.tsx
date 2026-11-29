@@ -867,7 +867,7 @@ export const CurioWatermarkBackdrop: React.FC<{
           <span key={slot.glyph} className="material-symbols-outlined absolute select-none"
             style={{
               left: `${slot.x}%`, top, fontSize: slot.size, lineHeight: 1,
-              color: isActive ? '#DA1E37' : glyphColor,
+              color: isActive ? '#416F61' : glyphColor,
               opacity: (isActive ? baseAlpha * 1.55 : baseAlpha) * alphaScale,
               transform: `translate(-50%, -50%) rotate(${slot.rot}deg)`,
               filter: 'blur(.15px)',

@@ -7,10 +7,10 @@
 /* Curio Web App - Global Styles */
 
 :root {
-  --curio-cream: #F6F7FB;
+  --curio-cream: #F5F7F4;
   --curio-surface: #FFFFFF;
-  --curio-on-surface: #171B26;
-  --curio-primary: #DA1E37;
+  --curio-on-surface: #192521;
+  --curio-primary: #416F61;
   --curio-on-primary: #FFFFFF;
 }
 

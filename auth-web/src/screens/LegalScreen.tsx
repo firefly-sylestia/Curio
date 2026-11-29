@@ -78,8 +78,8 @@ const LegalScreen: React.FC<{ type: LegalType }> = ({ type }) => {
       </button>
       <article className="max-w-2xl mx-auto">
         <header className="pb-6 mb-6" style={{ borderBottom: '1px solid ' + border }}>
-          <p className="text-[10px] uppercase tracking-[.2em] font-bold mb-2" style={{ color: '#DA1E37' }}>Curio / Legal</p>
-          <h1 className="text-[34px] leading-tight font-extrabold tracking-tight" style={{ fontFamily: 'Geom, Inter, sans-serif' }}>{title}<span style={{ color: '#DA1E37' }}>.</span></h1>
+          <p className="text-[10px] uppercase tracking-[.2em] font-bold mb-2" style={{ color: '#416F61' }}>Curio / Legal</p>
+          <h1 className="text-[34px] leading-tight font-extrabold tracking-tight" style={{ fontFamily: 'Geom, Inter, sans-serif' }}>{title}<span style={{ color: '#416F61' }}>.</span></h1>
           <p className="mt-3 text-sm" style={{ color: muted }}>Effective 13 September 2026 · Applies to Curio Online Mode</p>
           <p className="mt-4 text-sm leading-relaxed" style={{ color: muted }}>
             {type === 'privacy'
@@ -103,7 +103,7 @@ const LegalScreen: React.FC<{ type: LegalType }> = ({ type }) => {
             </section>
           ))}
         </div>
-        <button onClick={() => navigate('/support')} className="mt-7 text-sm font-semibold" style={{ color: '#DA1E37' }}>
+        <button onClick={() => navigate('/support')} className="mt-7 text-sm font-semibold" style={{ color: '#416F61' }}>
           Need help? Visit Help & support <span aria-hidden="true">→</span>
         </button>
       </article>

@@ -37,15 +37,15 @@ const HelpSupportScreen: React.FC = () => {
       </button>
       <div className="max-w-2xl mx-auto">
         <header className="mb-7">
-          <p className="text-[10px] uppercase tracking-[.2em] font-bold mb-2" style={{ color: '#DA1E37' }}>Curio / Support desk</p>
-          <h1 className="text-[34px] leading-tight font-extrabold tracking-tight" style={{ fontFamily: 'Geom, Inter, sans-serif' }}>Help & support<span style={{ color: '#DA1E37' }}>.</span></h1>
+          <p className="text-[10px] uppercase tracking-[.2em] font-bold mb-2" style={{ color: '#416F61' }}>Curio / Support desk</p>
+          <h1 className="text-[34px] leading-tight font-extrabold tracking-tight" style={{ fontFamily: 'Geom, Inter, sans-serif' }}>Help & support<span style={{ color: '#416F61' }}>.</span></h1>
           <p className="mt-2 text-sm leading-relaxed max-w-md" style={{ color: muted }}>A clear answer, a little guidance, or a way to reach us. Your local discoveries remain yours.</p>
         </header>
 
         <section className="rounded-[22px] p-5 mb-7" style={{ ...card, background: dark ? '#161A1D' : '#FFFFFF' }}>
           <div className="flex items-center gap-3 mb-3">
             <span className="w-11 h-11 rounded-2xl flex items-center justify-center"
-              style={{ background: 'rgba(218,30,55,.11)', color: '#DA1E37' }}>
+              style={{ background: 'rgba(65,111,97,.11)', color: '#416F61' }}>
               <MaterialIcon name="support_agent" size={23} />
             </span>
             <div className="min-w-0">
@@ -56,16 +56,16 @@ const HelpSupportScreen: React.FC = () => {
           {supportEmail ? (
             <a href={'mailto:' + supportEmail + '?subject=Curio%20support'}
               className="inline-flex items-center gap-2 mt-2 rounded-xl px-4 py-3 text-sm font-bold text-white"
-              style={{ background: '#DA1E37' }}><MaterialIcon name="mail" size={17} /> Contact support</a>
+              style={{ background: '#416F61' }}><MaterialIcon name="mail" size={17} /> Contact support</a>
           ) : (
             <a href="https://github.com/firefly-sylestia/Curio/issues" target="_blank" rel="noreferrer"
               className="inline-flex items-center gap-2 mt-2 rounded-xl px-4 py-3 text-sm font-bold text-white"
-              style={{ background: '#DA1E37' }}><MaterialIcon name="bug_report" size={17} /> Report an issue</a>
+              style={{ background: '#416F61' }}><MaterialIcon name="bug_report" size={17} /> Report an issue</a>
           )}
         </section>
 
         <div className="flex items-end justify-between mb-3">
-          <div><p className="text-[10px] uppercase tracking-[.18em] font-bold" style={{ color: '#DA1E37' }}>Help centre</p>
+          <div><p className="text-[10px] uppercase tracking-[.18em] font-bold" style={{ color: '#416F61' }}>Help centre</p>
             <h2 className="mt-1 text-xl font-bold">Common questions</h2></div>
           <span className="text-xs pb-1" style={{ color: muted }}>Quick answers</span>
         </div>
@@ -82,7 +82,7 @@ const HelpSupportScreen: React.FC = () => {
           ))}
         </section>
 
-        <div className="mb-3"><p className="text-[10px] uppercase tracking-[.18em] font-bold" style={{ color: '#DA1E37' }}>More information</p>
+        <div className="mb-3"><p className="text-[10px] uppercase tracking-[.18em] font-bold" style={{ color: '#416F61' }}>More information</p>
           <h2 className="mt-1 text-xl font-bold">Your Curio essentials</h2></div>
         <section className="overflow-hidden" style={card}>
           {[
@@ -94,7 +94,7 @@ const HelpSupportScreen: React.FC = () => {
             <button key={item.label} onClick={item.action} className="w-full flex items-center gap-3 p-4 text-left"
               style={{ borderBottom: index === 3 ? 'none' : '1px solid ' + border }}>
               <span className="w-10 h-10 rounded-xl flex items-center justify-center"
-                style={{ background: dark ? 'rgba(255,255,255,.06)' : '#F4F5F7', color: '#DA1E37' }}>
+                style={{ background: dark ? 'rgba(255,255,255,.06)' : '#F4F5F7', color: '#416F61' }}>
                 <MaterialIcon name={item.icon} size={19} />
               </span>
               <span className="flex-1"><strong className="block text-sm">{item.label}</strong><small className="text-xs" style={{ color: muted }}>{item.detail}</small></span>

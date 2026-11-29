@@ -751,3 +751,17 @@ dialog .row { margin-top: 1.25rem; justify-content: flex-end; }
   .topnav { gap: .2rem; }
   .topnav a { padding: .38rem .58rem; font-size: .78rem; }
 }
+
+
+/* Curio account surfaces: aligned with the React discovery shell. */
+:root { --rose:#4B7A68; --rose-deep:#315849; --violet:#8276B5; --amber:#B68A4C; }
+.brand .spark { background:radial-gradient(circle at 35% 30%,#D9EBE0,#5A947B 60%,#315849);box-shadow:0 0 16px rgba(78,132,106,.38); }
+.topbar { gap:1.25rem;padding:max(.7rem,env(safe-area-inset-top)) max(1.25rem,env(safe-area-inset-right)) .7rem max(1.25rem,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:rgba(16,24,21,.68);background:color-mix(in srgb,var(--ink) 78%,transparent);backdrop-filter:blur(24px) saturate(150%); }
+.topnav { gap:.25rem; }
+.topnav a { padding:.5rem .85rem;font-size:.82rem;font-weight:600; }
+.topnav a[aria-current="page"] { color:var(--text);background:color-mix(in srgb,var(--rose) 22%,transparent); }
+.eyebrow::before { background:var(--rose);box-shadow:0 0 12px color-mix(in srgb,var(--rose) 55%,transparent); }
+.btn-primary { background:linear-gradient(135deg,#568975,#315B4B);box-shadow:0 10px 22px -14px rgba(49,88,73,.65); }
+.tile .arrow { color:var(--rose); }
+.card,.tile { border-color:var(--line); }
+@media(max-width:760px) { .topbar{align-items:flex-start;flex-direction:column;gap:.6rem}.topnav{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.topnav a{white-space:nowrap} }

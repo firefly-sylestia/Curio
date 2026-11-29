@@ -126,7 +126,7 @@ export const CabinetScreen: React.FC = () => {
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
                 <div className="w-8 h-8 border-4 border-t-transparent rounded-full animate-spin"
-                  style={{ borderColor: '#DA1E37', borderTopColor: 'transparent' }} />
+                  style={{ borderColor: '#416F61', borderTopColor: 'transparent' }} />
               </div>
             ) : filtered.length === 0 ? (
               <CurioEmptyState icon="inventory_2" title={searchQuery ? 'No results' : 'No entries yet'}

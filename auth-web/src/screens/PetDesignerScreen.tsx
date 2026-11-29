@@ -13,7 +13,7 @@ import { ScreenEntrance } from '../animations';
 const PET_HERO_HEIGHT = 200;
 const PET_TEAR_SEED = 0xDE70; // Pet-specific seed
 const ROSE_WOOD = '#161A1D';
-const CORAL = '#DA1E37';
+const CORAL = '#416F61';
 
 // ─── Pixel Pet Sprite (simple canvas render) ─────────────────────────
 const BODY_GRID = [

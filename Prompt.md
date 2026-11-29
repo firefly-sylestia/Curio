@@ -1,5 +1,20 @@
 # Prompt.md — the running log of the current request
 
+## §115 — THE UNIFIED CURIO WEB REDESIGN (IN PROGRESS)
+
+> "curio auth web. remember. I want you to fully redesign it from nav bar to pages. use universal header and all. and fully redesigning it. so it's beautiful and better use totally new category based colors and all."
+
+**SCOPE CONFIRMED:** work directly on `main`, in `auth-web/`, and keep the existing single Vercel deployment root. Redesign the React discovery shell and the standalone account pages as one site. Preserve all routes, Supabase flows, local-first discovery storage, existing PWA behavior and account-security boundaries. Do not change topic catalog content or imply cloud backup.
+
+**PLAN:** one universal responsive header for React routes; desktop navigation in the header and a compact frosted mobile dock; a new evergreen brand accent and a distinct, coordinated category palette; refreshed Home, Explore, Shuffle and Account surfaces; matching standalone account topbar/forms/cards; light + dark refinements; verify route and styling seams before shipping.
+
+**DESIGN CONTRACT:** added to `auth-web/AGENTS.md`. The existing `curio-design` skill is Android-specific, so it was reviewed for context but is not the authority for this React/CSS implementation.
+
+**STATUS:** implementation in progress on `main`. Preserve interaction logic and auth callback behavior. Repository push policy requires the standard app version metadata increment on a main-branch push; no Android feature behavior is part of this web redesign.
+
+---
+
+
 This file is replaced for each new request (see `AGENTS.md`). It records what was asked,
 what was found, what was decided, and what is still open, so the next session can start
 from the state rather than from memory.

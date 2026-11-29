@@ -29,7 +29,7 @@ const ToggleRow: React.FC<{ label: string; description: string; checked: boolean
       </div>
       <button type="button" role="switch" aria-checked={checked} aria-label={label}
         onClick={() => onChange(!checked)}
-        className={'relative flex-none w-12 h-7 rounded-full p-[3px] transition-all duration-200 ' + (checked ? 'bg-[#DA1E37] shadow-md shadow-red-900/20' : (isDark ? 'bg-white/20' : 'bg-slate-900/15'))}>
+        className={'relative flex-none w-12 h-7 rounded-full p-[3px] transition-all duration-200 ' + (checked ? 'bg-[#416F61] shadow-md shadow-emerald-900/20' : (isDark ? 'bg-white/20' : 'bg-slate-900/15'))}>
         <span className={'block w-[22px] h-[22px] rounded-full bg-white shadow-sm transition-transform duration-200 ' + (checked ? 'translate-x-5' : 'translate-x-0')} />
       </button>
     </div>
@@ -68,9 +68,9 @@ export const SettingsScreen: React.FC = () => {
     borderRadius: 22,
   };
   const themeOptions = [
-    { id: 'curio', title: 'Curio', subtitle: 'Signature', colors: ['#DA1E37','#F6F7FB','#171B26'] },
+    { id: 'curio', title: 'Curio', subtitle: 'Signature', colors: ['#416F61','#F6F7FB','#171B26'] },
     { id: 'material', title: 'Material', subtitle: 'Indigo', colors: ['#4338CA','#EEF0FF','#171B26'] },
-    { id: 'amoled', title: 'AMOLED', subtitle: 'Pure black', colors: ['#000000','#242424','#DA1E37'] },
+    { id: 'amoled', title: 'AMOLED', subtitle: 'Pure black', colors: ['#000000','#242424','#416F61'] },
   ];
   return (
     <main className="curio-settings-screen min-h-screen pb-32 relative" style={{ backgroundColor: getBackgroundColor(isDark, isAmoled) }}>
@@ -81,11 +81,11 @@ export const SettingsScreen: React.FC = () => {
               <MaterialIcon name="arrow_back" size={19} />
             </button>
             <div className="min-w-0 flex-1">
-              <span className="block text-[9px] font-extrabold tracking-[.2em] mb-2" style={{ color: '#DA1E37' }}>CURIO / PREFERENCES</span>
-              <h1 className="text-[clamp(36px,7vw,48px)] leading-none font-extrabold tracking-[-.06em]" style={{ color: getTextColor(isDark) }}>Make it yours<span style={{ color: '#DA1E37' }}>.</span></h1>
+              <span className="block text-[9px] font-extrabold tracking-[.2em] mb-2" style={{ color: '#416F61' }}>CURIO / PREFERENCES</span>
+              <h1 className="text-[clamp(36px,7vw,48px)] leading-none font-extrabold tracking-[-.06em]" style={{ color: getTextColor(isDark) }}>Make it yours<span style={{ color: '#416F61' }}>.</span></h1>
               <p className="text-sm mt-3" style={{ color: isDark ? 'rgba(255,255,255,.55)' : 'rgba(23,27,38,.58)' }}>A few thoughtful choices for your discovery space.</p>
             </div>
-            <span className="w-11 h-11 flex-none grid place-items-center rounded-2xl" style={{ ...panelStyle, color: '#DA1E37' }}><MaterialIcon name="tune" size={21} /></span>
+            <span className="w-11 h-11 flex-none grid place-items-center rounded-2xl" style={{ ...panelStyle, color: '#416F61' }}><MaterialIcon name="tune" size={21} /></span>
           </header>
 
           <section className="mb-7">
@@ -100,7 +100,7 @@ export const SettingsScreen: React.FC = () => {
                     <span className="flex w-full h-9 overflow-hidden rounded-xl">{theme.colors.map((color,index) => <i key={index} className="flex-1" style={{ background: color }} />)}</span>
                     <strong className="text-xs font-bold">{theme.title}</strong>
                     <small className="text-[10px]" style={{ color: isDark ? 'rgba(255,255,255,.5)' : 'rgba(23,27,38,.52)' }}>{theme.subtitle}</small>
-                    {selected && <span className="absolute top-2 right-2 grid place-items-center w-5 h-5 rounded-full text-white" style={{ background: '#DA1E37' }}><MaterialIcon name="check" size={13} /></span>}
+                    {selected && <span className="absolute top-2 right-2 grid place-items-center w-5 h-5 rounded-full text-white" style={{ background: '#416F61' }}><MaterialIcon name="check" size={13} /></span>}
                   </button>;
                 })}
               </div>
@@ -125,7 +125,7 @@ export const SettingsScreen: React.FC = () => {
           <section className="mb-7">
             <CurioSectionHeader title="Your library" />
             <button onClick={() => navigate('/manage-categories')} className="w-full flex items-center gap-3 p-4 text-left" style={panelStyle}>
-              <span className="w-10 h-10 rounded-xl grid place-items-center" style={{ color: '#DA1E37', background: 'rgba(218,30,55,.1)' }}><MaterialIcon name="category" size={20} /></span>
+              <span className="w-10 h-10 rounded-xl grid place-items-center" style={{ color: '#416F61', background: 'rgba(218,30,55,.1)' }}><MaterialIcon name="category" size={20} /></span>
               <span className="flex-1 min-w-0"><strong className="block text-sm" style={{ color: getTextColor(isDark) }}>Manage categories</strong><small className="block text-xs mt-1" style={{ color: isDark ? 'rgba(255,255,255,.5)' : 'rgba(23,27,38,.52)' }}>Choose what appears in your discovery deck</small></span>
               <MaterialIcon name="chevron_right" size={19} />
             </button>

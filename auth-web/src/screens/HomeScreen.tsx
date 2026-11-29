@@ -56,10 +56,10 @@ const HomeScreen: React.FC = () => {
     navigate(`/spin/${pick.id.toLowerCase()}`);
   };
 
-  const heroAccent = '#DA1E37'; // Curio crimson
+  const heroAccent = '#416F61'; // Curio evergreen
 
   return (
-    <div className="min-h-screen pb-24 relative" style={{ backgroundColor: getBackgroundColor(isDark, isAmoled) }}>
+    <div className="curio-home-screen min-h-screen pb-24 relative" style={{ backgroundColor: getBackgroundColor(isDark, isAmoled) }}>
       {/* Editorial home header, sharing Explore's visual language */}
       <div className="curio-home-heading-wrap px-4 pt-5 sm:px-6 sm:pt-7 max-w-5xl mx-auto">
         <header className={`curio-home-header relative overflow-hidden p-5 sm:p-7 ${isDark ? "is-dark" : "is-light"}`}>
@@ -75,7 +75,7 @@ const HomeScreen: React.FC = () => {
             <p className="curio-home-greeting text-sm font-semibold">{greeting || 'Welcome back'}</p>
             <h1 className="curio-home-title mt-1 text-[38px] sm:text-[46px] leading-[1.05] font-extrabold tracking-tight"
               style={{ fontFamily: 'Geom, Inter, sans-serif' }}>
-              {displayName}<span style={{ color: '#F05265' }}>.</span>
+              {displayName}<span style={{ color: '#B5D6C8' }}>.</span>
             </h1>
             <p className="curio-home-description mt-3 max-w-md text-sm leading-relaxed">
               A little curiosity goes a long way. Pick up where you left off, or find something new.
@@ -105,7 +105,7 @@ const HomeScreen: React.FC = () => {
         {/* ── 2. Quest Block ─────────────────────────────────────────────── */}
         <div className="px-4 pt-6">
           <button onClick={handleShuffle}
-            className="w-full flex items-center gap-3.5 p-3 rounded-[24px] active:scale-[0.98] transition-transform"
+            className="curio-home-quest w-full flex items-center gap-3.5 p-3 rounded-[24px] active:scale-[0.98] transition-transform"
             style={{
               background: 'transparent',
             }}>
@@ -171,7 +171,7 @@ const RecentEntry: React.FC<{
   const { handlers, pressStyle } = usePressable();
   return (
     <button onClick={onClick} {...handlers}
-      className="w-full text-left flex items-center gap-3 p-3 rounded-xl"
+      className="curio-home-recent-row w-full text-left flex items-center gap-3 p-3 rounded-xl"
       style={{
         background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(59,10,23,0.015)',
         border: `1px solid ${isDark ? 'rgba(255,255,255,0.04)' : 'rgba(59,10,23,0.03)'}`,

@@ -27,6 +27,13 @@ The single, installable Curio website. This directory is both the Vercel project
 - **Account routes:** account HTML pages are under `public/<route>/index.html` so Vite emits them into `dist`; their source assets are under `public/assets/`. Preserve their paths for Supabase email templates.
 - **No topic catalog rewrite:** do not alter discovery topic content as a side effect of UI, PWA or account work.
 
+## Visual System
+
+- The React discovery app uses one shared `UniversalHeader` for Home, Explore, Shuffle, Account and utility routes. Desktop navigation lives in that header; the floating mobile dock remains the compact mobile navigation.
+- Standalone account routes share the `public/assets/theme.css` language. Keep their topbar, buttons, cards and feedback states visually aligned with the React shell.
+- Category accents are owned by `src/data/categories.ts`; category UI uses each category's accent/tint rather than one site-wide red. The brand accent is evergreen (`#416F61`).
+- Keep light and dark themes intentional, responsive, reduced-motion aware and high-contrast. Avoid duplicate navigation and helper copy that does not add information.
+
 ## Work Guidance
 
 - Install with `npm ci`; run `npm run dev`, `npm run lint`, `npm run check` and `npm run build` as appropriate.

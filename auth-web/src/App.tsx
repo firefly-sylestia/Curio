@@ -5,6 +5,7 @@ import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { ThemeProvider } from './theme/ThemeContext';
 import BottomNav from './components/BottomNav';
+import UniversalHeader from './components/UniversalHeader';
 import HomeScreen from './screens/HomeScreen';
 import AccountScreen from './screens/AccountScreen';
 import HelpSupportScreen from './screens/HelpSupportScreen';
@@ -24,6 +25,7 @@ import React, { useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import './index.css';
 import './mcu-interface.css';
+import './curio-redesign.css';
 
 const App: React.FC = () => {
   const location = useLocation();
@@ -50,12 +52,14 @@ const App: React.FC = () => {
   const isImmersiveRoute = immersiveRoutes.some(route => location.pathname.startsWith(route));
   const isUtilityRoute = ['/support', '/privacy', '/terms', '/settings'].includes(location.pathname);
   const showBottomNav = isOnboardingComplete && location.pathname !== '/onboarding' && !isImmersiveRoute && !isUtilityRoute;
+  const showUniversalHeader = isOnboardingComplete && location.pathname !== '/onboarding' && !isImmersiveRoute;
   // Force remount of routes when onboarding state changes
   const onboardKey = isOnboardingComplete ? 'done' : 'pending';
 
   return (
     <ThemeProvider>
       <div className="curio-web-app min-h-screen" key={onboardKey}>
+        {showUniversalHeader && <UniversalHeader />}
         <div className="curio-route-transition" key={`${location.pathname}${location.search}`}>
         <Routes>
           <Route path="/onboarding" element={<OnboardingScreen />} />

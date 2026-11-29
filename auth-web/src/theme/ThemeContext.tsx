@@ -50,7 +50,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     
     // Apply theme to document and keep installed PWA chrome in sync.
     const root = document.documentElement;
-    const themeColor = settings.isDark ? (settings.style === 'amoled' ? '#000000' : '#0B090A') : '#F6F7FB';
+    const themeColor = settings.isDark ? (settings.style === 'amoled' ? '#000000' : '#101815') : '#F5F7F4;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
     document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', settings.isDark ? 'black-translucent' : 'default');
     root.style.colorScheme = settings.isDark ? 'dark' : 'light';
@@ -106,28 +106,28 @@ export const useTheme = () => {
 // Theme-aware color helpers
 export const getBackgroundColor = (isDark: boolean, isAmoled: boolean): string => {
   if (isAmoled) return '#000000';
-  if (isDark) return '#0B090A';
-  return '#F6F7FB';
+  if (isDark) return '#101815';
+  return '#F5F7F4';
 };
 
 export const getSurfaceColor = (isDark: boolean, isAmoled: boolean): string => {
-  if (isAmoled) return '#08090B';
-  if (isDark) return '#161A1D';
+  if (isAmoled) return '#0B100D';
+  if (isDark) return '#1B2621';
   return '#FFFFFF';
 };
 
 export const getCardColor = (isDark: boolean, isAmoled: boolean): string => {
-  if (isAmoled) return '#0B0D10';
-  if (isDark) return '#20252C';
+  if (isAmoled) return '#0B100D';
+  if (isDark) return '#202D26';
   return '#FFFFFF';
 };
 
 export const getTextColor = (isDark: boolean): string => {
-  return isDark ? '#F5F3F4' : '#171B26';
+  return isDark ? '#EEF4EF' : '#192521';
 };
 
 export const getSecondaryTextColor = (isDark: boolean): string => {
-  return isDark ? 'rgba(245,243,244,0.70)' : 'rgba(23,27,38,0.68)';
+  return isDark ? 'rgba(238,244,239,0.70)' : 'rgba(25,37,33,0.68)';
 };
 
 // Pastel color helpers — softens category accents to airy pastels

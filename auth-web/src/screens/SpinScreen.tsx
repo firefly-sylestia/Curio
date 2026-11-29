@@ -11,7 +11,7 @@ import { getQuestSystem } from '../data/QuestSystem';
 import type { CurioCategory, CurioTopic } from '../types';
 import { readShuffleState, writeShuffleState, recordShuffleTopics } from '../data/discoveryPersistence';
 
-const ACCENT = '#DA1E37';
+const ACCENT = '#416F61';
 
 export const SpinScreen: React.FC = () => {
   const navigate = useNavigate();

@@ -9,7 +9,7 @@ import { loadTopicsForCategory } from '../data/topics';
 import { MaterialIcon, CurioWatermarkBackdrop } from '../components/SharedComponents';
 import type { CurioTopic, CurioCategory } from '../types';
 
-const ACCENT = '#DA1E37';
+const ACCENT = '#416F61';
 
 export const TopicRevealScreen: React.FC = () => {
   const navigate = useNavigate();
