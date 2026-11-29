@@ -1,0 +1,2 @@
+FIX:
+- Repository release metadata incremented for the Curio web redesign follow-up. No Android app behavior changed.

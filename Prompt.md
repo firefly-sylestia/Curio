@@ -10,7 +10,7 @@
 
 **DESIGN CONTRACT:** added to `auth-web/AGENTS.md`. The existing `curio-design` skill is Android-specific, so it was reviewed for context but is not the authority for this React/CSS implementation.
 
-**STATUS:** implementation in progress on `main`. Preserve interaction logic and auth callback behavior. Repository push policy requires the standard app version metadata increment on a main-branch push; no Android feature behavior is part of this web redesign.
+**STATUS:** implemented directly on `main` in three commits. The universal React header, responsive mobile dock, 38-category palette, primary discovery/account surfaces, evergreen app theme and icon assets are in place. Supabase/account logic, routes, local-first discovery persistence, and the single Vercel root were preserved. Build/lint remain unverified because this environment could not reach GitHub to clone the repository. No Android feature behavior changed.
 
 ---
 
