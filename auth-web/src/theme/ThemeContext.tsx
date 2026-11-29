@@ -50,7 +50,7 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     
     // Apply theme to document and keep installed PWA chrome in sync.
     const root = document.documentElement;
-    const themeColor = settings.isDark ? (settings.style === 'amoled' ? '#000000' : '#101815') : '#F5F7F4;
+    const themeColor = settings.isDark ? (settings.style === 'amoled' ? '#000000' : '#101815') : '#F5F7F4';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColor);
     document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', settings.isDark ? 'black-translucent' : 'default');
     root.style.colorScheme = settings.isDark ? 'dark' : 'light';
