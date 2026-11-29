@@ -11,8 +11,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait-primary",
-  "background_color": "#F6F7FB",
-  "theme_color": "#F6F7FB",
+  "background_color": "#F5F7F4",
+  "theme_color": "#F5F7F4",
   "categories": [
     "education",
     "lifestyle"

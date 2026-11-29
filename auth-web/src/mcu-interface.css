@@ -4,7 +4,7 @@
   --curio-glass-dark: rgba(18, 22, 29, .86);
   --curio-glass-light: rgba(248, 250, 253, .82);
   --curio-glass-border-dark: rgba(255, 255, 255, .105);
-  --curio-glass-border-light: rgba(23, 27, 38, .10);
+  --curio-glass-border-light: rgba(25, 37, 33, .10);
   --curio-accent: #416F61;
   --curio-accent-deep: #294D43;
   --curio-motion-fast: 180ms;
@@ -16,7 +16,7 @@ html.dark, html.amoled {
   color-scheme: dark;
   --curio-glass: var(--curio-glass-dark);
   --curio-glass-border: var(--curio-glass-border-dark);
-  --curio-text: #F5F3F4;
+  --curio-text: #EEF4EF;
   --curio-muted: rgba(211, 211, 211, .68);
   --curio-shadow: 0 24px 64px -34px rgba(0,0,0,.88), 0 3px 12px rgba(0,0,0,.28);
 }
@@ -24,8 +24,8 @@ html:not(.dark):not(.amoled) {
   color-scheme: light;
   --curio-glass: var(--curio-glass-light);
   --curio-glass-border: var(--curio-glass-border-light);
-  --curio-text: #171B26;
-  --curio-muted: rgba(23,27,38,.62);
+  --curio-text: #192521;
+  --curio-muted: rgba(25,37,33,.62);
   --curio-shadow: 0 24px 60px -38px rgba(45,20,30,.34), 0 2px 10px rgba(45,20,30,.08);
 }
 html.amoled {
@@ -314,11 +314,11 @@ html:not(.dark):not(.amoled) .curio-drawer-panel {
 
 /* MCU mission-control palette and compact geometry */
 :root {
-  --curio-bg-light: #F6F7FB;
-  --curio-bg-dark: #0B090A;
+  --curio-bg-light: #F5F7F4;
+  --curio-bg-dark: #101815;
   --curio-surface-light: #FFFFFF;
-  --curio-surface-dark: #161A1D;
-  --curio-border-light: rgba(23,27,38,.10);
+  --curio-surface-dark: #1B2621;
+  --curio-border-light: rgba(25,37,33,.10);
   --curio-border-dark: rgba(255,255,255,.085);
   --curio-radius-control: 12px;
   --curio-radius-card: 16px;
@@ -333,12 +333,12 @@ html.dark, html.amoled {
 }
 .curio-web-app .min-h-screen {
   background-color: var(--curio-bg-light) !important;
-  color: #171B26;
+  color: #192521;
 }
 html.dark .curio-web-app .min-h-screen,
 html.amoled .curio-web-app .min-h-screen {
   background-color: var(--curio-bg-dark) !important;
-  color: #F5F3F4;
+  color: #EEF4EF;
 }
 .curio-bottom-nav { border-radius: 999px; }
 .curio-nav-blob {
@@ -485,8 +485,8 @@ html.amoled .curio-bottom-nav { background: rgba(8,9,12,.66) !important; }
 
 /* Account — elevated, borderless personal dashboard */
 .curio-account-screen {
-  --account-ink:#171B26;
-  --account-muted:rgba(23,27,38,.58);
+  --account-ink:#192521;
+  --account-muted:rgba(25,37,33,.58);
   --account-panel:rgba(255,255,255,.82);
   --account-panel-strong:#fff;
   --account-soft:rgba(20,27,42,.045);
@@ -497,7 +497,7 @@ html.amoled .curio-bottom-nav { background: rgba(8,9,12,.66) !important; }
   overflow-x:clip;
 }
 html.dark .curio-account-screen,html.amoled .curio-account-screen {
-  --account-ink:#F5F3F4;
+  --account-ink:#EEF4EF;
   --account-muted:rgba(245,243,244,.56);
   --account-panel:rgba(24,27,34,.88);
   --account-panel-strong:#1A1D24;
@@ -615,8 +615,8 @@ html.amoled .curio-account-screen { --account-panel:rgba(14,15,19,.94); --accoun
 
 
 /* Settings dashboard */
-.curio-settings-screen { --settings-ink:#171B26; --settings-muted:rgba(23,27,38,.56); --settings-panel:rgba(255,255,255,.82); --settings-soft:rgba(20,27,42,.045); --settings-shadow:0 15px 36px -27px rgba(22,29,44,.22),0 4px 12px -9px rgba(22,29,44,.10),inset 0 1px 0 rgba(255,255,255,.94); color:var(--settings-ink); isolation:isolate; }
-html.dark .curio-settings-screen,html.amoled .curio-settings-screen { --settings-ink:#F5F3F4; --settings-muted:rgba(245,243,244,.56); --settings-panel:rgba(24,27,34,.88); --settings-soft:rgba(255,255,255,.055); --settings-shadow:0 19px 42px -27px rgba(0,0,0,.78),0 5px 15px -9px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.085); }
+.curio-settings-screen { --settings-ink:#192521; --settings-muted:rgba(25,37,33,.56); --settings-panel:rgba(255,255,255,.82); --settings-soft:rgba(20,27,42,.045); --settings-shadow:0 15px 36px -27px rgba(22,29,44,.22),0 4px 12px -9px rgba(22,29,44,.10),inset 0 1px 0 rgba(255,255,255,.94); color:var(--settings-ink); isolation:isolate; }
+html.dark .curio-settings-screen,html.amoled .curio-settings-screen { --settings-ink:#EEF4EF; --settings-muted:rgba(245,243,244,.56); --settings-panel:rgba(24,27,34,.88); --settings-soft:rgba(255,255,255,.055); --settings-shadow:0 19px 42px -27px rgba(0,0,0,.78),0 5px 15px -9px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.085); }
 html.amoled .curio-settings-screen { --settings-panel:rgba(14,15,19,.94); }
 .curio-settings-content { width:min(100%,900px); margin:0 auto; padding-top:calc(env(safe-area-inset-top,0px) + 22px); }
 .curio-settings-heading { display:flex; align-items:center; gap:15px; margin:0 0 32px; }
@@ -1260,7 +1260,7 @@ html.amoled .curio-bottom-nav button.active { color:rgba(255,255,255,.98)!import
   --curio-text-strong-dark: #f5f6f8;
   --curio-text-body-dark: #d5d9e0;
   --curio-text-muted-dark: #a2aab7;
-  --curio-line-light: rgba(23,27,38,.085);
+  --curio-line-light: rgba(25,37,33,.085);
   --curio-line-dark: rgba(255,255,255,.09);
   --curio-panel-light: rgba(255,255,255,.72);
   --curio-panel-dark: rgba(22,25,32,.72);
@@ -1468,8 +1468,8 @@ html.dark .curio-home-heading-wrap:before,html.amoled .curio-home-heading-wrap:b
 .curio-home-header:before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-22px -24px -16px;border:1px solid color-mix(in srgb,var(--curio-glass-border) 52%,transparent);border-radius:26px;background:linear-gradient(145deg,color-mix(in srgb,var(--curio-glass) 32%,transparent),color-mix(in srgb,var(--curio-glass) 13%,transparent) 56%,transparent);-webkit-backdrop-filter:blur(24px) saturate(142%);backdrop-filter:blur(24px) saturate(142%);opacity:.48;-webkit-mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.7) 62%,transparent);mask-image:linear-gradient(180deg,#000,rgba(0,0,0,.7) 62%,transparent)}
 .curio-home-header:after{display:none!important}
 .curio-home-header .relative{z-index:1}
-.curio-home-header.is-light{--home-primary:#171B26;--home-secondary:rgba(23,27,38,.76);--home-muted:rgba(23,27,38,.58);--home-divider:rgba(23,27,38,.15)}
-.curio-home-header.is-dark{--home-primary:#F5F3F4;--home-secondary:rgba(245,243,244,.82);--home-muted:rgba(245,243,244,.62);--home-divider:rgba(255,255,255,.18)}
+.curio-home-header.is-light{--home-primary:#192521;--home-secondary:rgba(25,37,33,.76);--home-muted:rgba(25,37,33,.58);--home-divider:rgba(25,37,33,.15)}
+.curio-home-header.is-dark{--home-primary:#EEF4EF;--home-secondary:rgba(245,243,244,.82);--home-muted:rgba(245,243,244,.62);--home-divider:rgba(255,255,255,.18)}
 .curio-home-header .curio-home-eyebrow{color:var(--home-muted)}
 .curio-home-header .curio-home-eyebrow>span:first-child{background:#416F61!important}
 .curio-home-header .curio-home-greeting{color:var(--home-secondary)!important}
@@ -1523,11 +1523,11 @@ html.dark .curio-explore-heading-wrap:before,html.amoled .curio-explore-heading-
 .curio-explore-header:after{display:none!important}
 .curio-explore-header .relative{z-index:1}
 .curio-explore-header.is-light{
- --explore-primary:#171B26;--explore-secondary:rgba(23,27,38,.78);
- --explore-muted:rgba(23,27,38,.58);--explore-divider:rgba(23,27,38,.15)
+ --explore-primary:#192521;--explore-secondary:rgba(25,37,33,.78);
+ --explore-muted:rgba(25,37,33,.58);--explore-divider:rgba(25,37,33,.15)
 }
 .curio-explore-header.is-dark{
- --explore-primary:#F5F3F4;--explore-secondary:rgba(245,243,244,.84);
+ --explore-primary:#EEF4EF;--explore-secondary:rgba(245,243,244,.84);
  --explore-muted:rgba(245,243,244,.64);--explore-divider:rgba(255,255,255,.18)
 }
 .curio-explore-header .curio-explore-eyebrow,

@@ -51,9 +51,9 @@ export const SaveCaptureScreen: React.FC = () => {
 
   const dark = isDark || isAmoled;
   const ink = getTextColor(isDark);
-  const muted = dark ? 'rgba(245,243,244,.56)' : 'rgba(23,27,38,.56)';
-  const surface = dark ? '#161A1D' : '#FFFFFF';
-  const border = dark ? 'rgba(255,255,255,.10)' : 'rgba(23,27,38,.10)';
+  const muted = dark ? 'rgba(245,243,244,.56)' : 'rgba(25,37,33,.56)';
+  const surface = dark ? '#1B2621' : '#FFFFFF';
+  const border = dark ? 'rgba(255,255,255,.10)' : 'rgba(25,37,33,.10)';
   const topicTitle = topic?.name || topicName?.replace(/-/g, ' ') || 'A new discovery';
 
   useEffect(() => {
@@ -139,7 +139,7 @@ export const SaveCaptureScreen: React.FC = () => {
       <div className="max-w-2xl mx-auto px-5 relative z-10">
         <header className="flex items-center justify-between pt-4 pb-7" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
           <button onClick={() => navigate(-1)} aria-label="Go back" className="w-10 h-10 rounded-full flex items-center justify-center"
-            style={{ background: dark ? 'rgba(255,255,255,.07)' : 'rgba(23,27,38,.055)', border: `1px solid ${border}` }}>
+            style={{ background: dark ? 'rgba(255,255,255,.07)' : 'rgba(25,37,33,.055)', border: `1px solid ${border}` }}>
             <MaterialIcon name="arrow_back" size={20} />
           </button>
           <div className="text-[10px] uppercase tracking-[.2em] font-bold" style={{ color: muted }}>Curio journal</div>
@@ -187,7 +187,7 @@ export const SaveCaptureScreen: React.FC = () => {
             </div>
             <button onClick={() => fileInput.current?.click()} disabled={photos.length >= MAX_PHOTOS}
               className="shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-40"
-              style={{ background: 'rgba(218,30,55,.10)', color: ACCENT }}>
+              style={{ background: 'rgba(65,111,97,.10)', color: ACCENT }}>
               <MaterialIcon name="add_photo_alternate" size={17} /> Add photos
             </button>
             <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={event => importPhotos(event.target.files)} />
@@ -212,7 +212,7 @@ export const SaveCaptureScreen: React.FC = () => {
 
         <button onClick={saveJournal} disabled={saving || saved || (!note.trim() && photos.length === 0)}
           className="mt-6 w-full h-14 rounded-2xl flex items-center justify-center gap-2 text-sm font-bold text-white disabled:opacity-40"
-          style={{ background: 'linear-gradient(135deg, #E12640, #A9132B)', boxShadow: '0 12px 26px -16px rgba(218,30,55,.75)' }}>
+          style={{ background: 'linear-gradient(135deg, #568975, #294D43)', boxShadow: '0 12px 26px -16px rgba(65,111,97,.75)' }}>
           <MaterialIcon name={saved ? 'check' : 'bookmark'} size={19} />
           {saving ? 'Saving page…' : saved ? 'Saved' : 'Save journal page'}
         </button>
@@ -221,7 +221,7 @@ export const SaveCaptureScreen: React.FC = () => {
       {saved && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-6">
           <div className="w-full max-w-xs rounded-3xl p-7 text-center" style={{ background: surface, color: ink }}>
-            <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center" style={{ background: 'rgba(218,30,55,.10)', color: ACCENT }}>
+            <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center" style={{ background: 'rgba(65,111,97,.10)', color: ACCENT }}>
               <MaterialIcon name="check" size={28} />
             </div>
             <h2 className="mt-4 text-lg font-bold">Page saved</h2>

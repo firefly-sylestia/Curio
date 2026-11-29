@@ -22,9 +22,9 @@ export const TopicRevealScreen: React.FC = () => {
 
   const dark = isDark || isAmoled;
   const ink = getTextColor(isDark);
-  const muted = dark ? 'rgba(245,243,244,.62)' : 'rgba(23,27,38,.62)';
-  const surface = dark ? '#161A1D' : '#FFFFFF';
-  const border = dark ? 'rgba(255,255,255,.09)' : 'rgba(23,27,38,.09)';
+  const muted = dark ? 'rgba(245,243,244,.62)' : 'rgba(25,37,33,.62)';
+  const surface = dark ? '#1B2621' : '#FFFFFF';
+  const border = dark ? 'rgba(255,255,255,.09)' : 'rgba(25,37,33,.09)';
 
   useEffect(() => {
     let active = true;
@@ -111,13 +111,13 @@ export const TopicRevealScreen: React.FC = () => {
       <div className="relative z-10 max-w-2xl mx-auto px-5">
         <header className="flex items-center justify-between pt-4 pb-7" style={{ paddingTop: 'max(16px, env(safe-area-inset-top))' }}>
           <button onClick={() => navigate(-1)} aria-label="Go back" className="w-10 h-10 rounded-full flex items-center justify-center"
-            style={{ background: dark ? 'rgba(255,255,255,.07)' : 'rgba(23,27,38,.055)', border: `1px solid ${border}` }}>
+            style={{ background: dark ? 'rgba(255,255,255,.07)' : 'rgba(25,37,33,.055)', border: `1px solid ${border}` }}>
             <MaterialIcon name="arrow_back" size={20} />
           </button>
           <div className="text-[10px] uppercase tracking-[.2em] font-bold" style={{ color: muted }}>A Curio discovery</div>
           <button onClick={toggleFavorite} aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
             className="w-10 h-10 rounded-full flex items-center justify-center"
-            style={{ background: isFavorited ? 'rgba(218,30,55,.13)' : (dark ? 'rgba(255,255,255,.07)' : 'rgba(23,27,38,.055)'), border: `1px solid ${border}`, color: isFavorited ? ACCENT : muted }}>
+            style={{ background: isFavorited ? 'rgba(65,111,97,.13)' : (dark ? 'rgba(255,255,255,.07)' : 'rgba(25,37,33,.055)'), border: `1px solid ${border}`, color: isFavorited ? ACCENT : muted }}>
             <MaterialIcon name={isFavorited ? 'favorite' : 'favorite_border'} size={19} />
           </button>
         </header>
@@ -161,7 +161,7 @@ export const TopicRevealScreen: React.FC = () => {
 
           <section className="mt-8 rounded-2xl p-5 sm:p-6" style={{ background: surface, border: `1px solid ${border}` }}>
             <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'rgba(218,30,55,.10)', color: ACCENT }}>
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'rgba(65,111,97,.10)', color: ACCENT }}>
                 <MaterialIcon name="lightbulb" size={18} />
               </div>
               <div>
@@ -176,7 +176,7 @@ export const TopicRevealScreen: React.FC = () => {
           <section className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button onClick={() => navigate(`/capture/${category.id.toLowerCase()}/${topic.id}`)}
               className="h-14 rounded-2xl flex items-center justify-center gap-2 font-bold text-sm text-white"
-              style={{ background: 'linear-gradient(135deg, #E12640, #A9132B)', boxShadow: '0 12px 26px -16px rgba(218,30,55,.75)' }}>
+              style={{ background: 'linear-gradient(135deg, #568975, #294D43)', boxShadow: '0 12px 26px -16px rgba(65,111,97,.75)' }}>
               <MaterialIcon name="edit_note" size={19} /> Express yourself
             </button>
             <button onClick={startExploring} className="h-14 rounded-2xl flex items-center justify-center gap-2 font-bold text-sm"

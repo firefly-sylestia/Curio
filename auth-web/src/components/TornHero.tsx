@@ -221,7 +221,7 @@ export const TornHero: React.FC<{
   vpWidth = 400,
   symbols,
   children,
-  sheetColor = '#F6F7FB',
+  sheetColor = '#F5F7F4',
   isDark = false,
 }) => {
   const vpHeight = 400;

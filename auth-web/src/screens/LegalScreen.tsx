@@ -65,15 +65,15 @@ const LegalScreen: React.FC<{ type: LegalType }> = ({ type }) => {
   const { isDark, isAmoled } = useTheme();
   const dark = isDark || isAmoled;
   const ink = getTextColor(isDark);
-  const muted = dark ? 'rgba(255,255,255,.62)' : 'rgba(23,27,38,.62)';
-  const border = dark ? 'rgba(255,255,255,.09)' : 'rgba(23,27,38,.08)';
+  const muted = dark ? 'rgba(255,255,255,.62)' : 'rgba(25,37,33,.62)';
+  const border = dark ? 'rgba(255,255,255,.09)' : 'rgba(25,37,33,.08)';
   const sections = type === 'privacy' ? PRIVACY : TERMS;
   const title = type === 'privacy' ? 'Privacy notice' : 'Terms of use';
   return (
     <main className="min-h-screen px-4 pt-24 pb-14" style={{ background: getBackgroundColor(isDark, isAmoled), color: ink }}>
       <button onClick={() => navigate(-1)} aria-label="Go back"
         className="fixed left-4 top-[max(14px,env(safe-area-inset-top))] z-50 w-11 h-11 rounded-full flex items-center justify-center shadow-lg"
-        style={{ background: dark ? '#161A1D' : '#FFFFFF', border: '1px solid ' + border }}>
+        style={{ background: dark ? '#1B2621' : '#FFFFFF', border: '1px solid ' + border }}>
         <MaterialIcon name="arrow_back" size={20} />
       </button>
       <article className="max-w-2xl mx-auto">
@@ -89,7 +89,7 @@ const LegalScreen: React.FC<{ type: LegalType }> = ({ type }) => {
         </header>
         {type === 'terms' && (
           <aside className="rounded-2xl p-4 mb-6 text-sm leading-relaxed"
-            style={{ background: dark ? 'rgba(218,30,55,.10)' : 'rgba(218,30,55,.055)', border: '1px solid ' + border, color: muted }}>
+            style={{ background: dark ? 'rgba(65,111,97,.10)' : 'rgba(65,111,97,.055)', border: '1px solid ' + border, color: muted }}>
             This is an operational product policy, not legal advice. Before public launch, the operator must obtain legal review in each launch market and publish its legal identity, contact address, governing law and dispute process where required.
           </aside>
         )}

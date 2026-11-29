@@ -41,10 +41,10 @@ export const SpinScreen: React.FC = () => {
 
   const dark = isDark || isAmoled;
   const ink = getTextColor(isDark);
-  const muted = dark ? 'rgba(245,243,244,.62)' : 'rgba(23,27,38,.58)';
-  const surface = dark ? '#161A1D' : '#FFFFFF';
-  const border = dark ? 'rgba(255,255,255,.10)' : 'rgba(23,27,38,.09)';
-  const backdrop = dark ? '#0B090A' : '#F6F7FB';
+  const muted = dark ? 'rgba(245,243,244,.62)' : 'rgba(25,37,33,.58)';
+  const surface = dark ? '#1B2621' : '#FFFFFF';
+  const border = dark ? 'rgba(255,255,255,.10)' : 'rgba(25,37,33,.09)';
+  const backdrop = dark ? '#101815' : '#F5F7F4';
 
   useEffect(() => {
     if (!categorySlug) return;
@@ -258,13 +258,13 @@ export const SpinScreen: React.FC = () => {
               <button onClick={closeSheets} aria-label="Close" className="px-3 py-2 text-sm" style={{ color: muted }}>Close</button>
             </div>
             <div className="overflow-y-auto max-h-[65dvh] grid grid-cols-2 gap-2 pb-2">
-              <button onClick={chooseAllCategories} className="p-3 rounded-xl text-left text-sm font-bold col-span-2" style={{ color: allCategories ? ACCENT : ink, background: allCategories ? `${ACCENT}18` : (dark ? 'rgba(255,255,255,.045)' : 'rgba(23,27,38,.035)'), border: `1px solid ${allCategories ? `${ACCENT}66` : border}` }}><MaterialIcon name="all_inclusive" size={18} /> <span className="ml-2">All categories</span><span className="block text-xs font-normal opacity-60 mt-1">Mix discoveries from every available lane</span></button>
+              <button onClick={chooseAllCategories} className="p-3 rounded-xl text-left text-sm font-bold col-span-2" style={{ color: allCategories ? ACCENT : ink, background: allCategories ? `${ACCENT}18` : (dark ? 'rgba(255,255,255,.045)' : 'rgba(25,37,33,.035)'), border: `1px solid ${allCategories ? `${ACCENT}66` : border}` }}><MaterialIcon name="all_inclusive" size={18} /> <span className="ml-2">All categories</span><span className="block text-xs font-normal opacity-60 mt-1">Mix discoveries from every available lane</span></button>
               {ALL_CATEGORIES.filter(category => category.isReady && !category.isHidden).map(category => (
                 <button key={category.id} onClick={() => chooseCategory(category)}
                   className="p-3 rounded-xl text-left text-sm font-semibold"
                   style={{
                     color: ink,
-                    background: activeCategory.id === category.id ? `${category.accent}18` : (dark ? 'rgba(255,255,255,.045)' : 'rgba(23,27,38,.035)'),
+                    background: activeCategory.id === category.id ? `${category.accent}18` : (dark ? 'rgba(255,255,255,.045)' : 'rgba(25,37,33,.035)'),
                     border: `1px solid ${activeCategory.id === category.id ? `${category.accent}66` : border}`,
                   }}>
                   {category.displayName}
@@ -298,14 +298,14 @@ export const SpinScreen: React.FC = () => {
       )}
 
       <style>{`
-        .curio-shuffle-multi-control{display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:0 2px;color:var(--curio-muted);font-size:11px}.curio-shuffle-multi-control>span{font-size:9px;font-weight:800;letter-spacing:.15em;margin-right:4px}.curio-shuffle-multi-control button{min-width:36px;height:32px;padding:0 10px;border-radius:999px;background:var(--curio-glass);color:var(--curio-text);font-weight:700;font-size:11px;border:1px solid var(--curio-glass-border)}.curio-shuffle-multi-control button[aria-pressed=true]{background:rgba(218,30,55,.13);border-color:rgba(218,30,55,.42);color:#DA1E37}.curio-shuffle-multi-control small{font-size:10px}.curio-shuffle-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:18px 0}.curio-shuffle-result{display:flex;align-items:center;gap:12px;min-width:0;padding:10px;border-radius:17px;background:var(--curio-glass);border:1px solid var(--curio-glass-border);box-shadow:0 12px 30px -26px rgba(0,0,0,.55);backdrop-filter:blur(18px)}.curio-shuffle-result-image,.curio-shuffle-result-placeholder{width:62px;height:62px;flex:none;border-radius:12px;overflow:hidden;background:rgba(120,130,145,.12);display:grid;place-items:center;color:var(--curio-muted)}.curio-shuffle-result-image img{width:100%;height:100%;object-fit:cover}.curio-shuffle-result-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.curio-shuffle-result-copy small{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--curio-muted);font-weight:800}.curio-shuffle-result-copy strong{font-size:13px;color:var(--curio-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.curio-shuffle-result-copy span{font-size:11px;color:var(--curio-muted)}.curio-shuffle-result>button:last-child{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(218,30,55,.10);color:#DA1E37;flex:none}.curio-shuffle-feature-image{position:relative;display:block;width:min(100%,440px);height:210px;margin:18px auto 4px;border-radius:20px;overflow:hidden;background:rgba(120,130,145,.12)}.curio-shuffle-feature-image img{width:100%;height:100%;object-fit:cover}.curio-shuffle-feature-image span{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:99px;background:rgba(8,10,14,.68);color:white;font-size:10px;backdrop-filter:blur(12px)}
+        .curio-shuffle-multi-control{display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:0 2px;color:var(--curio-muted);font-size:11px}.curio-shuffle-multi-control>span{font-size:9px;font-weight:800;letter-spacing:.15em;margin-right:4px}.curio-shuffle-multi-control button{min-width:36px;height:32px;padding:0 10px;border-radius:999px;background:var(--curio-glass);color:var(--curio-text);font-weight:700;font-size:11px;border:1px solid var(--curio-glass-border)}.curio-shuffle-multi-control button[aria-pressed=true]{background:rgba(65,111,97,.13);border-color:rgba(65,111,97,.42);color:#416F61}.curio-shuffle-multi-control small{font-size:10px}.curio-shuffle-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px;margin:18px 0}.curio-shuffle-result{display:flex;align-items:center;gap:12px;min-width:0;padding:10px;border-radius:17px;background:var(--curio-glass);border:1px solid var(--curio-glass-border);box-shadow:0 12px 30px -26px rgba(0,0,0,.55);backdrop-filter:blur(18px)}.curio-shuffle-result-image,.curio-shuffle-result-placeholder{width:62px;height:62px;flex:none;border-radius:12px;overflow:hidden;background:rgba(120,130,145,.12);display:grid;place-items:center;color:var(--curio-muted)}.curio-shuffle-result-image img{width:100%;height:100%;object-fit:cover}.curio-shuffle-result-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.curio-shuffle-result-copy small{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--curio-muted);font-weight:800}.curio-shuffle-result-copy strong{font-size:13px;color:var(--curio-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.curio-shuffle-result-copy span{font-size:11px;color:var(--curio-muted)}.curio-shuffle-result>button:last-child{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(65,111,97,.10);color:#416F61;flex:none}.curio-shuffle-feature-image{position:relative;display:block;width:min(100%,440px);height:210px;margin:18px auto 4px;border-radius:20px;overflow:hidden;background:rgba(120,130,145,.12)}.curio-shuffle-feature-image img{width:100%;height:100%;object-fit:cover}.curio-shuffle-feature-image span{position:absolute;right:10px;bottom:10px;display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:99px;background:rgba(8,10,14,.68);color:white;font-size:10px;backdrop-filter:blur(12px)}
 
         .curio-draw-card { animation: curio-draw-enter 320ms cubic-bezier(.2,.75,.25,1) both; transform-origin: 50% 58%; }
         .curio-draw-card.is-drawing { animation: curio-deck-shake 180ms ease-in-out infinite alternate; }
         .curio-draw-card.has-result { animation: curio-card-land 520ms cubic-bezier(.16,1,.3,1) both; }
         .curio-rolling-title { animation: curio-title-flicker 100ms linear both; }
         .curio-shuffle-track { height: 3px; display: flex; gap: 5px; align-items: center; overflow: hidden; }
-        .curio-shuffle-track span { height: 3px; flex: 1; border-radius: 9px; background: #DA1E37; opacity: .25; animation: curio-track 650ms ease-in-out infinite alternate; }
+        .curio-shuffle-track span { height: 3px; flex: 1; border-radius: 9px; background: #416F61; opacity: .25; animation: curio-track 650ms ease-in-out infinite alternate; }
         .curio-shuffle-track span:nth-child(2n) { animation-delay: 90ms; }
         .curio-shuffle-track span:nth-child(3n) { animation-delay: 180ms; }
         @keyframes curio-draw-enter { from { opacity: .55; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
