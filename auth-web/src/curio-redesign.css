@@ -305,3 +305,20 @@ body .curio-bottom-nav-v2 {
 @media (prefers-reduced-motion:reduce) {
   .curio-home-v3-family,.curio-home-v3-recent,.curio-home-v3-actions button,.curio-home-v3-discover button { transition:none !important; }
 }
+
+
+/* Home hero proportions: keep the opening panel compact and balanced. */
+.curio-home-v3-intro {
+  min-height: 320px;
+  padding: clamp(26px, 4vw, 44px);
+}
+.curio-home-v3-greeting { margin-top: 21px; }
+.curio-home-v3-description { margin-top: 14px; }
+.curio-home-v3-actions { margin-top: 21px; }
+@media (max-width: 640px) {
+  .curio-home-v3 { padding-top: 18px; }
+  .curio-home-v3-intro { min-height: 330px; padding: 22px 19px; }
+  .curio-home-v3-greeting { margin-top: 24px; }
+  .curio-home-v3-description { margin-top: 12px; }
+  .curio-home-v3-actions { margin-top: 19px; }
+}
