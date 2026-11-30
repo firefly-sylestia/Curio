@@ -197,7 +197,6 @@ const HomeScreen: React.FC = () => {
             <span className="curio-home-v3-overline">NO PLAN NEEDED</span>
             <h2>Let curiosity<br />pick the next thing.</h2>
             <p>One shuffle. One unexpected idea. A new rabbit hole to follow.</p>
-            <button onClick={chooseRandom}>Shuffle the deck <MaterialIcon name="arrow_forward" size={16} /></button>
           </div>
           <div className="curio-home-v3-discover-art" aria-hidden="true">
             <span className="discover-spark spark-a">✳</span><span className="discover-spark spark-b">✦</span>
