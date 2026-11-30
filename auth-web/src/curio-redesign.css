@@ -68,3 +68,116 @@ html.dark .curio-bottom-nav{box-shadow:0 20px 54px -26px rgba(0,0,0,.72),inset 0
 @media(max-width:760px){.topbar{align-items:flex-start;flex-direction:column;gap:.6rem}.topnav{width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.topnav a{white-space:nowrap}}
 @media(max-width:520px){.curio-universal-header{padding:max(7px,env(safe-area-inset-top)) 14px 6px}.curio-universal-header-inner{min-height:42px}.curio-brand-word{font-size:19px}.curio-brand-mark{width:27px;height:27px}.curio-theme-toggle{width:36px;height:36px}.curio-bottom-nav{width:calc(100% - 22px);min-height:62px;bottom:max(9px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.curio-header-nav button,.curio-theme-toggle,.curio-nav-blob{transition-duration:.01ms}}
+
+
+/* ── Curio mobile navigation: complete replacement ────────────────────────
+   The previous sliding-blob capsule is intentionally retired. The new dock
+   uses four independent destinations, a restrained active tile, and category
+   hues rather than a single moving accent.
+*/
+.curio-bottom-nav { display: none !important; }
+.curio-bottom-nav-v2 {
+  --nav-home: #57977D;
+  --nav-explore: #5C8FC7;
+  --nav-shuffle: #C28A45;
+  --nav-account: #8D79B9;
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(480px, calc(100% - 28px));
+  padding: 7px;
+  border: 1px solid color-mix(in srgb, var(--curio-glass-border) 88%, transparent);
+  border-radius: 25px;
+  background: color-mix(in srgb, var(--curio-glass) 88%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(165%);
+  backdrop-filter: blur(30px) saturate(165%);
+  box-shadow: 0 18px 48px -27px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.20);
+  transform: translate3d(-50%,0,0);
+  isolation: isolate;
+}
+.curio-bottom-nav-v2::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.13), transparent 58%);
+  z-index: -1;
+}
+.curio-bottom-nav-v2-inner {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  align-items: center;
+  gap: 4px;
+}
+.curio-bottom-nav-v2 button {
+  --destination-accent: var(--nav-home);
+  position: relative;
+  min-width: 0;
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 19px;
+  color: var(--curio-muted);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 180ms ease, background 180ms ease, transform 180ms var(--curio-motion-ease);
+}
+.curio-bottom-nav-v2 button[data-destination="explore"] { --destination-accent: var(--nav-explore); }
+.curio-bottom-nav-v2 button[data-destination="shuffle"] { --destination-accent: var(--nav-shuffle); }
+.curio-bottom-nav-v2 button[data-destination="account"] { --destination-accent: var(--nav-account); }
+.curio-bottom-nav-v2 button:active { transform: scale(.95); }
+.curio-bottom-nav-v2-icon {
+  width: 38px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  color: currentColor;
+  transition: background 180ms ease, color 180ms ease, transform 220ms var(--curio-motion-ease);
+}
+.curio-bottom-nav-v2-label {
+  font-size: 10px;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: .015em;
+  transition: color 180ms ease;
+}
+.curio-bottom-nav-v2 button.is-active { color: var(--destination-accent); }
+.curio-bottom-nav-v2 button.is-active .curio-bottom-nav-v2-icon {
+  background: color-mix(in srgb, var(--destination-accent) 16%, transparent);
+  transform: translateY(-1px);
+}
+.curio-bottom-nav-v2 button.is-active .curio-bottom-nav-v2-label { color: var(--curio-text); }
+.curio-bottom-nav-v2 button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--destination-accent) 72%, transparent);
+  outline-offset: 1px;
+}
+html.dark .curio-bottom-nav-v2,
+html.amoled .curio-bottom-nav-v2 {
+  background: rgba(20,25,23,.84);
+  border-color: rgba(255,255,255,.12);
+  box-shadow: 0 18px 48px -24px rgba(0,0,0,.78), inset 0 1px 0 rgba(255,255,255,.09);
+}
+html.amoled .curio-bottom-nav-v2 { background: rgba(12,14,13,.91); }
+@media (min-width: 900px) {
+  .curio-bottom-nav-v2 { display: none !important; }
+}
+@media (max-width: 520px) {
+  .curio-bottom-nav-v2 { width: calc(100% - 24px); bottom: max(9px, env(safe-area-inset-bottom)); padding: 6px; border-radius: 23px; }
+  .curio-bottom-nav-v2 button { min-height: 59px; border-radius: 17px; }
+  .curio-bottom-nav-v2-icon { width: 36px; height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .curio-bottom-nav-v2 button,
+  .curio-bottom-nav-v2-icon,
+  .curio-bottom-nav-v2-label { transition: none !important; }
+}
