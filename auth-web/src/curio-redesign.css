@@ -583,3 +583,13 @@ html.dark .curio-home-v3-discover {
   html.dark .curio-header-nav { grid-column:1;grid-row:1;justify-self:end; }
   html.dark .curio-theme-toggle { width:36px;height:36px; }
 }
+
+/* Three-part header alignment with the restored theme control. */
+.curio-universal-header-inner { grid-template-columns:1fr auto 1fr; }
+.curio-header-nav { justify-self:center; }
+.curio-header-actions { justify-self:end; }
+@media (max-width:640px) {
+  .curio-universal-header-inner { grid-template-columns:1fr auto auto;gap:7px; }
+  .curio-header-nav { justify-self:end; }
+  .curio-header-actions { justify-self:end; }
+}
