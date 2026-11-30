@@ -493,3 +493,93 @@ body .curio-bottom-nav-v2 {
   .curio-explore-header { padding:22px!important;border-radius:24px!important; }
   .curio-explore-title { font-size:clamp(29px,8vw,38px)!important; }
 }
+
+
+/* Dark mode: deep ink surfaces with restrained, layered glass. Light mode is untouched. */
+html.dark .curio-web-app {
+  background: #0c1210 !important;
+}
+html.dark .curio-web-app::before { opacity: .12; }
+html.dark .curio-universal-header {
+  background: rgba(12,18,16,.66);
+  border-bottom: 1px solid rgba(197,224,207,.055);
+  -webkit-backdrop-filter: blur(30px) saturate(135%);
+  backdrop-filter: blur(30px) saturate(135%);
+}
+html.dark .curio-universal-header-inner { grid-template-columns:1fr auto 1fr; }
+html.dark .curio-header-nav {
+  background: rgba(28,39,33,.48);
+  border: 1px solid rgba(190,220,199,.09);
+  box-shadow: 0 12px 34px -24px rgba(0,0,0,.85), inset 0 1px 0 rgba(225,245,231,.055);
+  -webkit-backdrop-filter: blur(24px) saturate(125%);
+  backdrop-filter: blur(24px) saturate(125%);
+}
+html.dark .curio-header-nav button { color:rgba(221,235,225,.64); }
+html.dark .curio-header-nav button:hover { color:#f0f7f1;background:rgba(137,183,151,.09); }
+html.dark .curio-header-nav button.is-active {
+  color:#eff8f1;
+  background:rgba(91,139,107,.27);
+  border:1px solid rgba(147,193,157,.14);
+  box-shadow:inset 0 1px 0 rgba(226,247,230,.09),0 7px 22px -18px rgba(0,0,0,.9);
+}
+html.dark .curio-header-actions { justify-self:end; }
+html.dark .curio-theme-toggle {
+  width:42px;height:42px;
+  color:#dcebe0;
+  border:1px solid rgba(190,220,199,.10);
+  background:rgba(31,44,36,.56);
+  box-shadow:inset 0 1px 0 rgba(231,248,235,.06),0 10px 28px -22px #000;
+  -webkit-backdrop-filter:blur(22px) saturate(130%);
+  backdrop-filter:blur(22px) saturate(130%);
+}
+html.dark .curio-theme-toggle:hover { background:rgba(54,78,62,.7);transform:translateY(-1px); }
+html.dark .curio-home-v3 {
+  background:transparent;
+  --home-line:rgba(196,224,204,.095);
+  --home-panel:rgba(25,36,30,.48);
+}
+html.dark .curio-home-v3-intro {
+  background:linear-gradient(130deg,rgba(29,48,37,.78),rgba(20,29,25,.82) 62%,rgba(32,34,43,.68));
+  border-color:rgba(194,224,202,.10);
+  box-shadow:0 28px 80px -52px rgba(0,0,0,.88),inset 0 1px 0 rgba(224,245,229,.07);
+  -webkit-backdrop-filter:blur(28px) saturate(125%);
+  backdrop-filter:blur(28px) saturate(125%);
+}
+html.dark .curio-home-v3-intro::after {
+  background:radial-gradient(circle,rgba(89,145,108,.13),rgba(89,145,108,0) 70%);
+}
+html.dark .curio-home-v3-card {
+  border-color:rgba(218,239,224,.16);
+  box-shadow:0 24px 56px -32px rgba(0,0,0,.78),inset 0 1px 0 rgba(240,250,242,.14);
+}
+html.dark .curio-home-v3-card.card-back { background:linear-gradient(145deg,#51466a,#302b40);color:#d2c2f2; }
+html.dark .curio-home-v3-card.card-middle { background:linear-gradient(145deg,#66513d,#3d3026);color:#f0c99b; }
+html.dark .curio-home-v3-card.card-front { background:linear-gradient(145deg,#344b3c,#202f27);color:#a8d7b6; }
+html.dark .curio-home-v3-family,
+html.dark .curio-home-v3-recent,
+html.dark .curio-home-v3-empty {
+  background:rgba(24,35,29,.52);
+  border-color:rgba(195,223,202,.085);
+  box-shadow:inset 0 1px 0 rgba(227,245,231,.035);
+  -webkit-backdrop-filter:blur(18px) saturate(120%);
+  backdrop-filter:blur(18px) saturate(120%);
+}
+html.dark .curio-home-v3-family:hover,
+html.dark .curio-home-v3-recent:hover {
+  background:rgba(34,51,41,.68);
+  border-color:rgba(142,190,153,.2);
+}
+html.dark .curio-home-v3-stats { border-color:rgba(194,224,202,.09); }
+html.dark .curio-home-v3-stats>div { border-color:rgba(194,224,202,.09); }
+html.dark .curio-home-v3-footer { border-color:rgba(194,224,202,.09); }
+html.dark .curio-home-v3-discover {
+  background:linear-gradient(115deg,rgba(30,48,37,.78),rgba(27,32,42,.72));
+  border-color:rgba(194,224,202,.09);
+  box-shadow:inset 0 1px 0 rgba(224,245,229,.055),0 26px 70px -52px rgba(0,0,0,.85);
+}
+@media (max-width:640px) {
+  html.dark .curio-universal-header-inner { grid-template-columns:1fr auto; }
+  html.dark .curio-header-actions { grid-column:2;grid-row:1; }
+  html.dark .curio-header-nav { grid-column:1;grid-row:1;justify-self:end; }
+  html.dark .curio-theme-toggle { width:36px;height:36px; }
+}
