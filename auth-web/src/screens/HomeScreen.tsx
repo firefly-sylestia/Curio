@@ -181,7 +181,7 @@ const HomeScreen: React.FC = () => {
           </div>
           <div className="curio-home-v3-family-grid">
             {families.map(family => (
-              <button key={family.id} className="curio-home-v3-family" onClick={() => navigate('/browse')}
+              <button key={family.id} className="curio-home-v3-family" onClick={() => navigate(`/browse?mood=${encodeURIComponent(family.id)}`)}
                 style={{ '--family-accent': family.color } as React.CSSProperties}>
                 <span className="curio-home-v3-family-icon"><MaterialIcon name={family.icon} size={21} /></span>
                 <span className="curio-home-v3-family-copy"><strong>{family.title}</strong><small>{family.count} {family.count === 1 ? 'lane' : 'lanes'}</small></span>
