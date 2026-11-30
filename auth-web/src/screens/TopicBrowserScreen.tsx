@@ -2,7 +2,7 @@
 // A paginated, searchable catalogue designed for quick browsing.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme, getBackgroundColor, getTextColor } from '../theme/ThemeContext';
 import { ALL_CATEGORIES } from '../data/categories';
 import { loadTopicsForCategory } from '../data/topics';
@@ -18,6 +18,8 @@ const ACCENT = '#416F61';
 
 export const TopicBrowserScreen: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const moodFamily = searchParams.get('mood');
   const { isDark, isAmoled } = useTheme();
   const [query, setQuery] = useState('');
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
@@ -47,10 +49,12 @@ export const TopicBrowserScreen: React.FC = () => {
 
   useEffect(() => { setPage(1); }, [query, selectedCat, sortMode]);
 
-  const totalTopics = catalog.reduce((sum, lane) => sum + lane.topics.length, 0);
+  const visibleCatalog = moodFamily ? catalog.filter(lane => lane.category.family === moodFamily) : catalog;
+  const moodTitle = moodFamily ? ({ MUSIC: 'Sound & music', MOVIES: 'Film & screen', BOOKS: 'Words & ideas', VISUAL_ART: 'Visual arts', SCIENCE: 'Science & nature', ANIME_COMICS: 'Anime & comics', GAMES: 'Games', MYTHOLOGY: 'Mythology', SPORTS: 'Sports', FOOD: 'Food', INTERNET: 'Internet culture', WILDCARD: 'Wildcard' } as Record<string, string>)[moodFamily] || 'Explore by mood' : null;
+  const totalTopics = visibleCatalog.reduce((sum, lane) => sum + lane.topics.length, 0);
   const filtered = useMemo<TopicRow[]>(() => {
     const needle = query.trim().toLocaleLowerCase();
-    const lanes = selectedCat ? catalog.filter(lane => lane.category.id === selectedCat) : catalog;
+    const lanes = selectedCat ? visibleCatalog.filter(lane => lane.category.id === selectedCat) : visibleCatalog;
     const rows: TopicRow[] = [];
     lanes.forEach(({ category, topics }) => {
       topics.forEach(topic => {
@@ -66,7 +70,7 @@ export const TopicBrowserScreen: React.FC = () => {
     if (sortMode === 'az') rows.sort((a, b) => a.topic.name.localeCompare(b.topic.name));
     if (sortMode === 'za') rows.sort((a, b) => b.topic.name.localeCompare(a.topic.name));
     return rows;
-  }, [catalog, query, selectedCat, sortMode]);
+  }, [visibleCatalog, query, selectedCat, sortMode]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -98,15 +102,15 @@ export const TopicBrowserScreen: React.FC = () => {
               <div className="flex items-center justify-between mb-7">
                 <div className="curio-explore-eyebrow flex items-center gap-2 text-[10px] font-bold tracking-[.22em] uppercase">
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: ACCENT }} />
-                  Curio / Discovery index
+                  {moodTitle ? `Curio / ${moodTitle}` : 'Curio / Discovery index'}
                 </div>
                 <span className="curio-explore-index text-[10px] tracking-widest uppercase">01 — Explore</span>
               </div>
               <h1 className="curio-explore-title text-[34px] sm:text-[42px] leading-none font-extrabold tracking-tight" style={{ fontFamily: 'Geom, Inter, sans-serif' }}>
-                Explore<span style={{ color: '#B5D6C8' }}>.</span>
+                {moodTitle || 'Explore'}<span style={{ color: '#B5D6C8' }}>.</span>
               </h1>
               <p className="curio-explore-description mt-3 max-w-2xl text-sm leading-relaxed">
-                Follow a curiosity. Find a new favourite. There is always something worth discovering.
+                {moodTitle ? `A focused collection of ${moodTitle.toLowerCase()} ideas, ready for your next rabbit hole.` : 'Follow a curiosity. Find a new favourite. There is always something worth discovering.'}
               </p>
               <div className="mt-6 flex items-end gap-6">
                 <div>
@@ -126,7 +130,7 @@ export const TopicBrowserScreen: React.FC = () => {
             <div className="flex items-center justify-between mb-3">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[.2em]" style={{ color: ACCENT }}>The catalogue</div>
-                <h2 className="mt-1 text-xl font-bold tracking-tight" style={{ color: getTextColor(isDark) }}>Find your next rabbit hole</h2>
+                <h2 className="mt-1 text-xl font-bold tracking-tight" style={{ color: getTextColor(isDark) }}>{moodTitle ? `Explore ${moodTitle.toLowerCase()}` : 'Find your next rabbit hole'}</h2>
               </div>
               <button onClick={() => { setQuery(''); setSelectedCat(null); setSortMode('curated'); setPage(1); }}
                 className="text-xs font-semibold px-3 py-2 rounded-full transition-colors"
@@ -151,13 +155,13 @@ export const TopicBrowserScreen: React.FC = () => {
 
             <div className="mt-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] font-bold uppercase tracking-[.17em]" style={{ color: muted }}>Browse by lane</span>
+                <span className="text-[10px] font-bold uppercase tracking-[.17em]" style={{ color: muted }}>{moodTitle ? 'Browse within this mood' : 'Browse by lane'}</span>
                 <span className="text-[10px]" style={{ color: subtle }}>{selectedCat ? '1 lane selected' : 'All lanes'}</span>
               </div>
               <div className="flex gap-2 overflow-x-auto pb-2 curio-explore-lanes">
                 <LaneButton label="Everything" count={totalTopics} selected={selectedCat === null}
                   onClick={() => selectCategory(null)} isDark={isDark} />
-                {catalog.map(({ category, topics }) => (
+                {visibleCatalog.map(({ category, topics }) => (
                   <LaneButton key={category.id} label={category.displayName} count={topics.length}
                     selected={selectedCat === category.id} accent={category.accent}
                     onClick={() => selectCategory(category.id)} isDark={isDark} />
@@ -170,7 +174,7 @@ export const TopicBrowserScreen: React.FC = () => {
             <div className="flex items-end justify-between gap-3 mb-3">
               <div>
                 <h3 className="text-base font-bold" style={{ color: getTextColor(isDark) }}>
-                  {selectedCat ? catalog.find(lane => lane.category.id === selectedCat)?.category.displayName : query ? 'Search results' : 'All discoveries'}
+                  {selectedCat ? visibleCatalog.find(lane => lane.category.id === selectedCat)?.category.displayName : query ? 'Search results' : moodTitle || 'All discoveries'}
                 </h3>
                 <p className="text-xs mt-1" style={{ color: subtle }}>
                   {loading ? 'Loading the catalogue…' : `${filtered.length.toLocaleString()} ${filtered.length === 1 ? 'result' : 'results'} · showing ${filtered.length ? (safePage - 1) * PAGE_SIZE + 1 : 0}–${Math.min(safePage * PAGE_SIZE, filtered.length)}`}
