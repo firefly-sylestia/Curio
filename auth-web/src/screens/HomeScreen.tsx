@@ -159,13 +159,12 @@ const HomeScreen: React.FC = () => {
               </button>
             </div>
           </div>
-          <div className="curio-home-v3-orbit" aria-hidden="true">
-            <div className="curio-home-v3-orbit-ring ring-one" />
-            <div className="curio-home-v3-orbit-ring ring-two" />
-            <span className="orbit-dot dot-one" />
-            <span className="orbit-dot dot-two" />
-            <span className="orbit-dot dot-three" />
-            <div className="curio-home-v3-orbit-core"><MaterialIcon name="auto_awesome" size={42} /></div>
+          <div className="curio-home-v3-card-art" aria-hidden="true">
+            <span className="curio-home-v3-card-spark spark-one">✳</span>
+            <span className="curio-home-v3-card-spark spark-two">✦</span>
+            <div className="curio-home-v3-card card-back"><span>✧</span></div>
+            <div className="curio-home-v3-card card-middle"><span>✳</span></div>
+            <div className="curio-home-v3-card card-front"><MaterialIcon name="auto_awesome" size={38} /></div>
           </div>
         </section>
 
@@ -189,18 +188,6 @@ const HomeScreen: React.FC = () => {
                 <MaterialIcon name="arrow_upward" size={15} className="curio-home-v3-family-arrow" />
               </button>
             ))}
-          </div>
-        </section>
-
-        <section className="curio-home-v3-discover">
-          <div className="curio-home-v3-discover-copy">
-            <span className="curio-home-v3-overline">NO PLAN NEEDED</span>
-            <h2>Let curiosity<br />pick the next thing.</h2>
-            <p>One shuffle. One unexpected idea. A new rabbit hole to follow.</p>
-          </div>
-          <div className="curio-home-v3-discover-art" aria-hidden="true">
-            <span className="discover-spark spark-a">✳</span><span className="discover-spark spark-b">✦</span>
-            <div className="discover-card card-back" /><div className="discover-card card-front"><MaterialIcon name="auto_awesome" size={38} /></div>
           </div>
         </section>
 
