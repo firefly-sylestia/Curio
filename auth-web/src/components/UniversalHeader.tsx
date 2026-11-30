@@ -13,7 +13,7 @@ const destinations = [
 const UniversalHeader: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isDark, setDark, isAmoled } = useTheme();
+  const { isDark, setDark } = useTheme();
   const isActive = (path: string) => path === '/'
     ? location.pathname === '/' || location.pathname === '/home'
     : location.pathname === path || location.pathname.startsWith(path + '/');
