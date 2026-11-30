@@ -461,3 +461,35 @@ body .curio-bottom-nav-v2 {
   .curio-home-v3-family-icon { width: 32px; height: 32px; flex-basis: 32px; }
   .curio-home-v3-family-copy strong { font-size: 10px; }
 }
+
+
+/* Curio header refinement: wordmark only, no star mark or theme shortcut. */
+.curio-universal-header { padding: max(7px,env(safe-area-inset-top)) clamp(16px,4vw,42px) 7px; }
+.curio-universal-header-inner { min-height:60px; grid-template-columns:auto 1fr; gap:clamp(18px,4vw,56px); }
+.curio-brand { padding:5px 2px; gap:0; }
+.curio-brand-word { font-size:25px; font-weight:820; letter-spacing:-.085em; }
+.curio-brand-word>span { color:var(--curio-brand); }
+.curio-header-nav { justify-self:end; gap:4px; padding:4px; border:0; border-radius:999px; background:color-mix(in srgb,var(--curio-glass) 88%,transparent); box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 8px 24px -22px rgba(10,30,18,.3); }
+.curio-header-nav button { min-height:38px; padding:0 clamp(11px,1.7vw,18px); gap:7px; }
+@media (max-width:640px) {
+  .curio-universal-header { padding: max(7px,env(safe-area-inset-top)) 15px 6px; }
+  .curio-universal-header-inner { min-height:49px; grid-template-columns:1fr auto; gap:8px; }
+  .curio-brand-word { font-size:23px; }
+  .curio-header-nav { gap:1px; padding:3px; }
+  .curio-header-nav button { min-height:36px; padding:0 9px; gap:4px; font-size:10px; }
+  .curio-header-nav button svg,.curio-header-nav button .material-symbols-outlined { width:16px;height:16px;font-size:16px; }
+}
+@media (max-width:380px) {
+  .curio-header-nav button { padding:0 7px; }
+  .curio-header-nav button span { display:none; }
+  .curio-header-nav button svg,.curio-header-nav button .material-symbols-outlined { width:19px;height:19px;font-size:19px; }
+}
+
+/* Dedicated mood views retain the same catalogue system with focused context. */
+.curio-explore-header { min-width:0; }
+.curio-explore-title { overflow-wrap:anywhere; }
+@media (max-width:640px) {
+  .curio-explore-heading-wrap { padding-left:12px!important;padding-right:12px!important; }
+  .curio-explore-header { padding:22px!important;border-radius:24px!important; }
+  .curio-explore-title { font-size:clamp(29px,8vw,38px)!important; }
+}
