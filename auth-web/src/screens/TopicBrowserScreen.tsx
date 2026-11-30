@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useTheme, getBackgroundColor, getTextColor } from '../theme/ThemeContext';
+import { useTheme, getBackgroundColor } from '../theme/ThemeContext';
 import { ALL_CATEGORIES } from '../data/categories';
 import { loadTopicsForCategory } from '../data/topics';
 import { MaterialIcon } from '../components/SharedComponents';
@@ -78,6 +78,7 @@ export const TopicBrowserScreen: React.FC = () => {
     return Array.from({ length: Math.min(5, totalPages) }, (_, i) => start + i);
   }, [safePage, totalPages]);
   const featured = !query && !selectedCat && sortMode === 'curated' ? filtered[0] : undefined;
+  const displayRows = featured && safePage === 1 ? pageRows.filter(row => row.topic.id !== featured.topic.id) : pageRows;
   const resultStart = filtered.length ? (safePage - 1) * PAGE_SIZE + 1 : 0;
   const reset = () => { setQuery(''); setSelectedCat(null); setSortMode('curated'); setPage(1); };
   const chooseCategory = (id: string | null) => { setSelectedCat(id); setPage(1); setMobileFiltersOpen(false); };
@@ -111,7 +112,6 @@ export const TopicBrowserScreen: React.FC = () => {
               <MaterialIcon name="search" size={21} />
               <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search topics, people, ideas…" aria-label="Search topics" />
               {query && <button onClick={() => setQuery('')} aria-label="Clear search"><MaterialIcon name="close" size={18} /></button>}
-              <kbd>⌘ K</kbd>
             </div>
             <button className="curio-explore-v4-filter-toggle" onClick={() => setMobileFiltersOpen(v => !v)} aria-expanded={mobileFiltersOpen}>
               <MaterialIcon name="tune" size={18} /> Filters
@@ -196,7 +196,7 @@ export const TopicBrowserScreen: React.FC = () => {
                 </div>
               ) : (
                 <div className="curio-explore-v4-grid">
-                  {pageRows.map(({ topic, category }, index) => (
+                  {displayRows.map(({ topic, category }, index) => (
                     <button key={topic.id} className="curio-explore-v4-topic" onClick={() => openTopic({ topic, category })} style={{ '--topic-accent': category.accent, animationDelay: `${Math.min(index, 10) * 24}ms` } as React.CSSProperties}>
                       <span className="curio-explore-v4-topic-mark"><MaterialIcon name={category.iconGlyph} size={20} /></span>
                       <span className="curio-explore-v4-topic-body">
