@@ -1,6 +1,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MaterialIcon } from './SharedComponents';
+import { useTheme } from '../theme/ThemeContext';
 
 const destinations = [
   { path: '/', label: 'Home', icon: 'home' },
@@ -12,6 +13,7 @@ const destinations = [
 const UniversalHeader: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { isDark, setDark, isAmoled } = useTheme();
   const isActive = (path: string) => path === '/'
     ? location.pathname === '/' || location.pathname === '/home'
     : location.pathname === path || location.pathname.startsWith(path + '/');
@@ -30,6 +32,13 @@ const UniversalHeader: React.FC = () => {
             </button>;
           })}
         </nav>
+        <div className="curio-header-actions">
+          <button type="button" className="curio-theme-toggle" onClick={() => setDark(!isDark)}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
+            <MaterialIcon name={isDark ? 'light_mode' : 'dark_mode'} size={19} />
+          </button>
+        </div>
       </div>
     </header>
   );
