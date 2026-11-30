@@ -119,7 +119,7 @@ export const TopicBrowserScreen: React.FC = () => {
                 </div>
                 <div className="curio-explore-stat-divider h-8 w-px" />
                 <div>
-                  <div className="text-2xl font-bold tabular-nums">{loading ? '—' : catalog.length}</div>
+                  <div className="text-2xl font-bold tabular-nums">{loading ? '—' : visibleCatalog.length}</div>
                   <div className="mt-0.5 text-[10px] uppercase tracking-[.16em] text-white/45">Curated lanes</div>
                 </div>
               </div>
