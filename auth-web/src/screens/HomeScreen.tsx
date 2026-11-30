@@ -1,191 +1,238 @@
-// Curio Web App - Home Screen
-// Editorial discovery home with daily quest and recent entries
+// Curio Web App — Home
+// A fresh, category-led discovery dashboard. Local activity stays on this device.
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useTheme, getBackgroundColor, getTextColor } from '../theme/ThemeContext';
+import { useTheme } from '../theme/ThemeContext';
 import { ALL_CATEGORIES } from '../data/categories';
 import { getQuestSystem } from '../data/QuestSystem';
 import { MaterialIcon } from '../components/SharedComponents';
 import { captureRepository } from '../db/database';
-import { ScreenEntrance, usePressable } from '../animations';
-import InstallAppCard from '../components/InstallAppCard';
 import { getShuffleRecents } from '../data/discoveryPersistence';
+
+type RecentItem = {
+  id: string;
+  name: string;
+  categoryId: string;
+  subtype: string;
+  timestamp: number;
+  isShuffle: boolean;
+};
+
+const FAMILY_LABELS: Record<string, string> = {
+  MUSIC: 'Sound & music',
+  MOVIES: 'Film & screen',
+  BOOKS: 'Words & ideas',
+  VISUAL_ART: 'Visual arts',
+  SCIENCE: 'Science & nature',
+  ANIME_COMICS: 'Anime & comics',
+  GAMES: 'Games',
+  MYTHOLOGY: 'Mythology',
+  SPORTS: 'Sports',
+  FOOD: 'Food',
+  INTERNET: 'Internet culture',
+  WILDCARD: 'Wildcard',
+};
+
+const FAMILY_COLORS: Record<string, string> = {
+  MUSIC: '#9B78C8',
+  MOVIES: '#D17B73',
+  BOOKS: '#BD9258',
+  VISUAL_ART: '#D17E9C',
+  SCIENCE: '#57977D',
+  ANIME_COMICS: '#8B79C5',
+  GAMES: '#658BC4',
+  MYTHOLOGY: '#C18A50',
+  SPORTS: '#559B8B',
+  FOOD: '#C77E59',
+  INTERNET: '#638FB8',
+  WILDCARD: '#B18A48',
+};
 
 const HomeScreen: React.FC = () => {
   const navigate = useNavigate();
   const { isDark, isAmoled } = useTheme();
-  const [questSystem] = useState(() => getQuestSystem());
-  const [stats, setStats] = useState({ streak: 0, saved: 0, topics: '6,480+' });
-  const [recents, setRecents] = useState<Array<{ id: string; name: string; categoryId: string; subtype: string; daysAgo: number; isShuffle?: boolean; timestamp: number }>>([]);
-  const [greeting, setGreeting] = useState('');
+  const [savedCount, setSavedCount] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [recents, setRecents] = useState<RecentItem[]>([]);
   const [displayName] = useState(() => localStorage.getItem('curio-display-name') || 'Explorer');
+  const dark = isDark || isAmoled;
 
-  useEffect(() => {
-    const h = new Date().getHours();
-    setGreeting(h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening');
+  const families = useMemo(() => {
+    const seen = new Set<string>();
+    return ALL_CATEGORIES.filter(category => {
+      if (seen.has(category.family)) return false;
+      seen.add(category.family);
+      return true;
+    }).map(category => ({
+      id: category.family,
+      title: FAMILY_LABELS[category.family] || category.family.replace(/_/g, ' '),
+      color: FAMILY_COLORS[category.family] || category.accent,
+      icon: category.iconGlyph,
+      count: ALL_CATEGORIES.filter(item => item.family === category.family).length,
+    }));
   }, []);
 
   useEffect(() => {
+    let mounted = true;
     const load = async () => {
       try {
         const entries = await captureRepository.getAll();
-        const captured = entries.map(e => ({ id: e.id, name: e.topicName, categoryId: e.categoryId, subtype: e.topicSubtype, daysAgo: Math.floor((Date.now() - e.capturedAtMillis) / 86400000), isShuffle: false, timestamp: e.capturedAtMillis }));
-        const shuffled = getShuffleRecents().map(item => ({ id: item.id, name: item.name, categoryId: item.categoryId, subtype: item.subtype, daysAgo: Math.floor((Date.now() - item.drawnAt) / 86400000), isShuffle: true, timestamp: item.drawnAt }));
-        setRecents([...captured, ...shuffled].sort((a, b) => b.timestamp - a.timestamp).filter((item, index, all) => all.findIndex(other => other.id === item.id && other.categoryId === item.categoryId) === index).slice(0, 5));
-        setStats(s => ({ ...s, saved: entries.length }));
-      } catch {}
+        const captured: RecentItem[] = entries.map(entry => ({
+          id: entry.id,
+          name: entry.topicName,
+          categoryId: entry.categoryId,
+          subtype: entry.topicSubtype,
+          timestamp: entry.capturedAtMillis,
+          isShuffle: false,
+        }));
+        const shuffled: RecentItem[] = getShuffleRecents().map(item => ({
+          id: item.id,
+          name: item.name,
+          categoryId: item.categoryId,
+          subtype: item.subtype,
+          timestamp: item.drawnAt,
+          isShuffle: true,
+        }));
+        if (!mounted) return;
+        setSavedCount(entries.length);
+        setRecents([...captured, ...shuffled]
+          .sort((a, b) => b.timestamp - a.timestamp)
+          .filter((item, index, all) => all.findIndex(other => other.id === item.id && other.categoryId === item.categoryId) === index)
+          .slice(0, 4));
+      } catch {
+        // Keep the discovery homepage usable when local history is unavailable.
+      }
     };
-    const qs = questSystem.getState();
-    setStats({ streak: qs.bestStreak || 0, saved: 0, topics: '6,480+' });
+    try {
+      setStreak(getQuestSystem().getState().bestStreak || 0);
+    } catch {}
     load();
-  }, [questSystem]);
-
-  useEffect(() => {
     const refresh = () => {
-      const latest = getShuffleRecents().map(item => ({ id: item.id, name: item.name, categoryId: item.categoryId, subtype: item.subtype, daysAgo: Math.floor((Date.now() - item.drawnAt) / 86400000), isShuffle: true, timestamp: item.drawnAt }));
-      setRecents(previous => [...previous.filter(item => !item.isShuffle), ...latest].sort((a, b) => b.timestamp - a.timestamp).slice(0, 5));
+      const latest: RecentItem[] = getShuffleRecents().map(item => ({
+        id: item.id, name: item.name, categoryId: item.categoryId,
+        subtype: item.subtype, timestamp: item.drawnAt, isShuffle: true,
+      }));
+      setRecents(previous => [...previous.filter(item => !item.isShuffle), ...latest]
+        .sort((a, b) => b.timestamp - a.timestamp).slice(0, 4));
     };
     window.addEventListener('curio:shuffle-recents-updated', refresh);
-    return () => window.removeEventListener('curio:shuffle-recents-updated', refresh);
+    return () => {
+      mounted = false;
+      window.removeEventListener('curio:shuffle-recents-updated', refresh);
+    };
   }, []);
 
-  const handleShuffle = () => {
-    const cats = ALL_CATEGORIES.filter(c => c.isReady);
-    const pick = cats[Math.floor(Math.random() * cats.length)];
+  const chooseRandom = () => {
+    const ready = ALL_CATEGORIES.filter(category => category.isReady);
+    if (!ready.length) return navigate('/spin');
+    const pick = ready[Math.floor(Math.random() * ready.length)];
     navigate(`/spin/${pick.id.toLowerCase()}`);
   };
 
-  const heroAccent = '#416F61'; // Curio evergreen
+  const openRecent = (item: RecentItem) => navigate(
+    item.isShuffle
+      ? `/reveal/${item.categoryId.toLowerCase()}/${encodeURIComponent(item.id)}`
+      : `/detail/${item.id}`
+  );
+
+  const greeting = (() => {
+    const hour = new Date().getHours();
+    return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  })();
 
   return (
-    <div className="curio-home-screen min-h-screen pb-24 relative" style={{ backgroundColor: getBackgroundColor(isDark, isAmoled) }}>
-      {/* Editorial home header, sharing Explore's visual language */}
-      <div className="curio-home-heading-wrap px-4 pt-5 sm:px-6 sm:pt-7 max-w-5xl mx-auto">
-        <header className={`curio-home-header relative overflow-hidden p-5 sm:p-7 ${isDark ? "is-dark" : "is-light"}`}>
-          <div className="curio-home-ambient absolute -right-7 -top-9 w-48 h-48 rounded-full pointer-events-none" aria-hidden="true" />
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-8">
-              <div className="curio-home-eyebrow flex items-center gap-2 text-[10px] font-bold tracking-[.22em] uppercase">
-                <span className="w-1.5 h-1.5 rounded-full" style={{ background: heroAccent }} />
-                Curio / Your space
-              </div>
-              <button type="button" onClick={() => navigate('/browse')} className="curio-home-explore-link inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[10px] font-bold tracking-[.14em] uppercase text-white/85" aria-label="Explore topics">Explore <MaterialIcon name="arrow_forward" size={14} /></button>
-            </div>
-            <p className="curio-home-greeting text-sm font-semibold">{greeting || 'Welcome back'}</p>
-            <h1 className="curio-home-title mt-1 text-[38px] sm:text-[46px] leading-[1.05] font-extrabold tracking-tight"
-              style={{ fontFamily: 'Geom, Inter, sans-serif' }}>
-              {displayName}<span style={{ color: '#B5D6C8' }}>.</span>
-            </h1>
-            <p className="curio-home-description mt-3 max-w-md text-sm leading-relaxed">
-              A little curiosity goes a long way. Pick up where you left off, or find something new.
-            </p>
-            <div className="curio-home-stats mt-7 flex items-end gap-6">
-              <div>
-                <div className="text-2xl font-bold tabular-nums">{stats.streak}</div>
-                <div className="curio-home-stat-label mt-0.5 text-[10px] uppercase tracking-[.16em]">Streak</div>
-              </div>
-              <div className="curio-home-stat-divider h-8 w-px" />
-              <div>
-                <div className="text-2xl font-bold tabular-nums">{stats.saved}</div>
-                <div className="curio-home-stat-label mt-0.5 text-[10px] uppercase tracking-[.16em]">Saved</div>
-              </div>
-              <div className="curio-home-stat-divider h-8 w-px" />
-              <div>
-                <div className="text-2xl font-bold tabular-nums">{stats.topics}</div>
-                <div className="curio-home-stat-label mt-0.5 text-[10px] uppercase tracking-[.16em]">Topics</div>
-              </div>
+    <main className={`curio-home-v3 ${dark ? 'is-dark' : 'is-light'}`}>
+      <div className="curio-home-v3-inner">
+        <section className="curio-home-v3-intro">
+          <div className="curio-home-v3-intro-copy">
+            <span className="curio-home-v3-kicker"><span /> A SPACE FOR CURIOSITY</span>
+            <p className="curio-home-v3-greeting">{greeting}, {displayName}</p>
+            <h1>Follow what<br /><span>fascinates you.</span></h1>
+            <p className="curio-home-v3-description">A world of ideas, stories and little rabbit holes. Start anywhere.</p>
+            <div className="curio-home-v3-actions">
+              <button className="curio-home-v3-primary" onClick={() => navigate('/browse')}>
+                Explore topics <MaterialIcon name="arrow_forward" size={17} />
+              </button>
+              <button className="curio-home-v3-secondary" onClick={chooseRandom}>
+                <MaterialIcon name="shuffle" size={17} /> Surprise me
+              </button>
             </div>
           </div>
-        </header>
-      </div>
-
-      <InstallAppCard />
-      <ScreenEntrance>
-        {/* ── 2. Quest Block ─────────────────────────────────────────────── */}
-        <div className="px-4 pt-6">
-          <button onClick={handleShuffle}
-            className="curio-home-quest w-full flex items-center gap-3.5 p-3 rounded-[24px] active:scale-[0.98] transition-transform"
-            style={{
-              background: 'transparent',
-            }}>
-            {/* Quest icon */}
-            <div className="w-[46px] h-[46px] rounded-full flex items-center justify-center flex-shrink-0"
-              style={{ background: `${heroAccent}18` }}>
-              <MaterialIcon name="pets" size={22} style={{ color: heroAccent }} />
-            </div>
-            <div className="flex-1 text-left min-w-0">
-              <p className="text-[10px] font-extrabold tracking-[1.6px] uppercase mb-1"
-                style={{ color: isDark ? '#F06A7B' : '#A4161A' }}>Today's Quest</p>
-              <p className="text-lg font-extrabold truncate" style={{ color: getTextColor(isDark) }}>Shuffle the deck</p>
-              <p className="text-xs truncate" style={{ color: isDark ? 'rgba(245,243,244,0.58)' : 'rgba(23,27,38,0.58)' }}>
-                A fresh mix of ideas, picked for you
-              </p>
-            </div>
-            <div className="w-[54px] h-[54px] rounded-full flex items-center justify-center flex-shrink-0"
-              style={{ background: heroAccent }}>
-              <MaterialIcon name="casino" size={25} style={{ color: '#fff' }} />
-            </div>
-          </button>
-        </div>
-
-        {/* ── 3. Recents ────────────────────────────────────────────────── */}
-        <div className="px-4 mt-6">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-semibold" style={{ color: getTextColor(isDark) }}>Recents</h3>
+          <div className="curio-home-v3-orbit" aria-hidden="true">
+            <div className="curio-home-v3-orbit-ring ring-one" />
+            <div className="curio-home-v3-orbit-ring ring-two" />
+            <span className="orbit-dot dot-one" />
+            <span className="orbit-dot dot-two" />
+            <span className="orbit-dot dot-three" />
+            <div className="curio-home-v3-orbit-core"><MaterialIcon name="auto_awesome" size={42} /></div>
           </div>
+        </section>
 
-          {recents.length === 0 ? (
-            <div className="text-center py-10 rounded-2xl"
-              style={{ background: isDark ? 'rgba(255,255,255,0.035)' : 'rgba(23,27,38,0.025)' }}>
-              <MaterialIcon name="auto_awesome" size={36} style={{ color: heroAccent, opacity: 0.6 }} />
-              <p className="mt-3 text-sm font-medium" style={{ color: getTextColor(isDark) }}>
-                Your journey starts here
-              </p>
-              <p className="mt-1 text-xs" style={{ color: isDark ? 'rgba(245,243,244,0.48)' : 'rgba(23,27,38,0.48)' }}>
-                Shuffle the deck to discover your first topic
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {recents.map(e => {
-                const cat = ALL_CATEGORIES.find(c => c.id === e.categoryId);
-                return (
-                  <RecentEntry key={e.id} entry={e} cat={cat} isDark={isDark}
-                    onClick={() => navigate(e.isShuffle ? `/reveal/${e.categoryId.toLowerCase()}/${e.id}` : `/detail/${e.id}`)} />
-                );
+        <section className="curio-home-v3-stats" aria-label="Your activity">
+          <div><strong>{ALL_CATEGORIES.length}</strong><span>Curiosity lanes</span></div>
+          <div><strong>{savedCount}</strong><span>Saved notes</span></div>
+          <div><strong>{streak}</strong><span>Best streak</span></div>
+        </section>
+
+        <section className="curio-home-v3-section">
+          <div className="curio-home-v3-section-heading">
+            <div><span className="curio-home-v3-overline">FIND YOUR THREAD</span><h2>Explore by mood</h2></div>
+            <button onClick={() => navigate('/browse')}>All topics <MaterialIcon name="arrow_forward" size={15} /></button>
+          </div>
+          <div className="curio-home-v3-family-grid">
+            {families.map(family => (
+              <button key={family.id} className="curio-home-v3-family" onClick={() => navigate('/browse')}
+                style={{ '--family-accent': family.color } as React.CSSProperties}>
+                <span className="curio-home-v3-family-icon"><MaterialIcon name={family.icon} size={21} /></span>
+                <span className="curio-home-v3-family-copy"><strong>{family.title}</strong><small>{family.count} {family.count === 1 ? 'lane' : 'lanes'}</small></span>
+                <MaterialIcon name="arrow_upward" size={15} className="curio-home-v3-family-arrow" />
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="curio-home-v3-discover">
+          <div className="curio-home-v3-discover-copy">
+            <span className="curio-home-v3-overline">NO PLAN NEEDED</span>
+            <h2>Let curiosity<br />pick the next thing.</h2>
+            <p>One shuffle. One unexpected idea. A new rabbit hole to follow.</p>
+            <button onClick={chooseRandom}>Shuffle the deck <MaterialIcon name="arrow_forward" size={16} /></button>
+          </div>
+          <div className="curio-home-v3-discover-art" aria-hidden="true">
+            <span className="discover-spark spark-a">✳</span><span className="discover-spark spark-b">✦</span>
+            <div className="discover-card card-back" /><div className="discover-card card-front"><MaterialIcon name="auto_awesome" size={38} /></div>
+          </div>
+        </section>
+
+        <section className="curio-home-v3-section curio-home-v3-recents">
+          <div className="curio-home-v3-section-heading">
+            <div><span className="curio-home-v3-overline">PICK UP THE THREAD</span><h2>Recently explored</h2></div>
+            <button onClick={() => navigate('/history')}>History <MaterialIcon name="arrow_forward" size={15} /></button>
+          </div>
+          {recents.length ? (
+            <div className="curio-home-v3-recent-list">
+              {recents.map(item => {
+                const category = ALL_CATEGORIES.find(cat => cat.id === item.categoryId);
+                const accent = category?.accent || '#57977D';
+                return <button key={`${item.categoryId}-${item.id}`} className="curio-home-v3-recent" onClick={() => openRecent(item)}>
+                  <span className="curio-home-v3-recent-icon" style={{ color: accent, background: `${accent}18` }}><MaterialIcon name={category?.iconGlyph || 'auto_awesome'} size={20} /></span>
+                  <span className="curio-home-v3-recent-copy"><strong>{item.name}</strong><small>{category?.displayName || item.categoryId} · {item.isShuffle ? 'Discovered' : 'Saved'}</small></span>
+                  <MaterialIcon name="chevron_right" size={19} />
+                </button>;
               })}
             </div>
+          ) : (
+            <div className="curio-home-v3-empty">
+              <span><MaterialIcon name="explore" size={24} /></span>
+              <div><strong>Your next discovery starts here.</strong><p>Explore a category or shuffle the deck to find something unexpected.</p></div>
+              <button onClick={() => navigate('/browse')}>Explore</button>
+            </div>
           )}
-        </div>
-      </ScreenEntrance>
-
-    </div>
-  );
-};
-
-const RecentEntry: React.FC<{
-  entry: { id: string; name: string; categoryId: string; subtype: string; daysAgo: number; isShuffle?: boolean; timestamp: number };
-  cat: any; isDark: boolean; onClick: () => void;
-}> = ({ entry, cat, isDark, onClick }) => {
-  const { handlers, pressStyle } = usePressable();
-  return (
-    <button onClick={onClick} {...handlers}
-      className="curio-home-recent-row w-full text-left flex items-center gap-3 p-3 rounded-xl"
-      style={{
-        background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(59,10,23,0.015)',
-        border: `1px solid ${isDark ? 'rgba(255,255,255,0.04)' : 'rgba(59,10,23,0.03)'}`,
-        ...pressStyle,
-      }}>
-      <MaterialIcon name={cat?.iconGlyph || 'edit_note'} size={22} style={{ color: isDark ? '#AEB8C6' : '#586579' }} />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold truncate" style={{ color: getTextColor(isDark) }}>{entry.name}</p>
-        <p className="text-xs" style={{ color: isDark ? 'rgba(255,255,255,0.4)' : 'rgba(59,10,23,0.4)' }}>
-          {cat?.displayName} · {entry.subtype} · {entry.isShuffle ? 'Shuffled' : 'Saved'} · {entry.daysAgo === 0 ? 'today' : entry.daysAgo === 1 ? 'yesterday' : `${entry.daysAgo}d ago`}
-        </p>
+        </section>
+        <footer className="curio-home-v3-footer">Stay curious. The world is full of little wonders.</footer>
       </div>
-      <MaterialIcon name="chevron_right" size={16} style={{ color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(59,10,23,0.3)' }} />
-    </button>
+    </main>
   );
 };
 
