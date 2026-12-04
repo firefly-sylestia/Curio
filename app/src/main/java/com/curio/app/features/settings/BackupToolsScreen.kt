@@ -80,6 +80,16 @@ fun BackupToolsScreen(navController: NavController) {
     // What the auto-backup row said the last time one ran (or failed).
     var autoBackupStatus by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     var autoBackupBusy by remember { mutableStateOf(false) }
+    // ── Account backup (v520) — the member's own writing, copied to the
+    // account so a lost phone is not a lost diary. OFF until they say so.
+    var accountBackupEnabled by remember {
+        mutableStateOf(com.curio.app.data.AppPreferences.isAccountBackupEnabled(context))
+    }
+    var accountBackupBusy by remember { mutableStateOf(false) }
+    var accountBackupStatus by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var accountBackupLastAt by remember {
+        mutableStateOf(com.curio.app.data.AppPreferences.getAccountBackupLastAtMillis(context))
+    }
 
     /**
      * Writes the SAME complete archive "Back up now" writes into the
@@ -506,6 +516,145 @@ val glassBackdrop = rememberLayerBackdrop()
                 }
                 }
             }
+            item { SettingsSectionHeading("Diary backup") }
+            item {
+                // THE ACCOUNT'S COPY (v520). Not a file the member has to keep
+                // somewhere: their writing, as text, under their own account and
+                // nobody else's (the table's every policy is `owner_id = auth.uid()`).
+                SettingsOptionCard {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SettingsOptionSwitchRow(
+                            CurioIcons.Public,
+                            "Back up my diary to my account",
+                            if (accountBackupEnabled) {
+                                "Your writing and captures, as text, follow your account."
+                            } else {
+                                "Off — nothing leaves this phone."
+                            },
+                            accountBackupEnabled
+                        ) { enabled ->
+                            accountBackupEnabled = enabled
+                            com.curio.app.data.AppPreferences
+                                .setAccountBackupEnabled(context, enabled)
+                            accountBackupStatus = null
+                            if (!enabled) return@SettingsOptionSwitchRow
+                            val token = com.curio.app.data.supabase.OnlineAccount
+                                .state.session?.accessToken
+                            if (token == null) {
+                                accountBackupStatus = false to
+                                    "Sign in to back up to your account."
+                                return@SettingsOptionSwitchRow
+                            }
+                            scope.launch {
+                                accountBackupBusy = true
+                                com.curio.app.data.PersonalBackup.backupNow(context, token)
+                                    .fold(
+                                        onSuccess = { count ->
+                                            accountBackupLastAt = com.curio.app.data.AppPreferences
+                                                .getAccountBackupLastAtMillis(context)
+                                            accountBackupStatus = true to
+                                                "Backed up $count page(s) to your account."
+                                        },
+                                        onFailure = { failure ->
+                                            accountBackupStatus = false to
+                                                (failure.message ?: "The backup did not go through.")
+                                        }
+                                    )
+                                accountBackupBusy = false
+                            }
+                        }
+                        if (accountBackupEnabled) {
+                            SettingsOptionDivider()
+                            SettingsOptionRow(
+                                CurioIcons.Backup,
+                                "Back up now",
+                                "Your writing and captures, as plain text"
+                            ) {
+                                val token = com.curio.app.data.supabase.OnlineAccount
+                                    .state.session?.accessToken
+                                if (token == null) {
+                                    accountBackupStatus = false to
+                                        "Sign in to back up to your account."
+                                } else {
+                                    scope.launch {
+                                        accountBackupBusy = true
+                                        com.curio.app.data.PersonalBackup
+                                            .backupNow(context, token).fold(
+                                                onSuccess = { count ->
+                                                    accountBackupLastAt =
+                                                        com.curio.app.data.AppPreferences
+                                                            .getAccountBackupLastAtMillis(context)
+                                                    accountBackupStatus = true to
+                                                        "Backed up $count page(s) to your account."
+                                                },
+                                                onFailure = { failure ->
+                                                    accountBackupStatus = false to
+                                                        (failure.message
+                                                            ?: "The backup did not go through.")
+                                                }
+                                            )
+                                        accountBackupBusy = false
+                                    }
+                                }
+                            }
+                            SettingsOptionDivider()
+                            SettingsOptionRow(
+                                CurioIcons.Restore,
+                                "Restore from my account",
+                                "Brings back writing this phone does not have"
+                            ) {
+                                val token = com.curio.app.data.supabase.OnlineAccount
+                                    .state.session?.accessToken
+                                if (token == null) {
+                                    accountBackupStatus = false to
+                                        "Sign in to restore from your account."
+                                } else {
+                                    scope.launch {
+                                        accountBackupBusy = true
+                                        com.curio.app.data.PersonalBackup
+                                            .restore(context, token).fold(
+                                                onSuccess = { report ->
+                                                    accountBackupStatus = true to buildString {
+                                                        append("Restored ")
+                                                        append(report.notesRestored)
+                                                        append(" page(s). Your account also holds ")
+                                                        append(report.capturesHeld)
+                                                        append(" capture(s).")
+                                                    }
+                                                },
+                                                onFailure = { failure ->
+                                                    accountBackupStatus = false to
+                                                        (failure.message
+                                                            ?: "The restore did not go through.")
+                                                }
+                                            )
+                                        accountBackupBusy = false
+                                    }
+                                }
+                            }
+                            SettingsOptionDivider()
+                            val accountLabel = if (accountBackupLastAt > 0L) {
+                                SimpleDateFormat("MMM d, yyyy · h:mm a", locale)
+                                    .format(Date(accountBackupLastAt))
+                            } else "Never"
+                            SettingsOptionInfoRow(
+                                CurioIcons.History,
+                                "Last account backup",
+                                accountLabel
+                            )
+                        }
+                        accountBackupStatus?.let { (ok, message) ->
+                            SettingsOptionDivider()
+                            SettingsOptionInfoRow(
+                                if (ok) CurioIcons.Check else CurioIcons.Warning,
+                                if (ok) "Done" else "Not done",
+                                message
+                            )
+                        }
+                    }
+                }
+            }
+
             item { SettingsSectionHeading("Legacy import") }
             item {
                 SettingsOptionCard {

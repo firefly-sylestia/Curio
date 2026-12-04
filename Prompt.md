@@ -1,5 +1,32 @@
 # Prompt.md — the running log of the current request
 
+## §120 — THE WALL LEAVES FORMS TOO, AND THE DIARY GETS AN ACCOUNT COPY (v520)
+
+> "also in forms in moderation remove the wall from home screen its useless. also when i ran scema with
+> rls on it didnt run Error: ... schema \"new\" does not exist it ran with rls off also add diary text backup
+> with the account,"
+
+**FORMS → MODERATION:** the live form's "Post the result" pill wrote the tally to the wall as a note. It is
+gone (`postResult` deleted, its pill deleted, the tab's doc comment corrected, now-unused imports dropped —
+`getValue`/`setValue` kept, they are what `by remember` delegates need).
+
+**THE SCHEMA IS NOT BROKEN — THE RUN WAS A FRAGMENT.** `new.` is legal only inside a trigger body; a run whose
+text begins inside a `$$ … $$` body makes `new` parse as a SCHEMA name, which is exactly `3F000 schema "new"
+does not exist`. Proof, not opinion: Postgres 15 in Docker, `auth`/`auth.uid()`/roles/`supabase_realtime`
+stubbed, the WHOLE file pasted with `ON_ERROR_STOP=1` → exit 0, every self-check PASS, and a SECOND paste also
+clean (only the pre-existing "constraint already exists" notices). So: select all before Run.
+
+**DIARY BACKUP (asked and answered: Settings toggle; everything + captures).** New §7 `public.personal_backups`
+(owner-only RLS, `(owner_id, kind, local_id)` key), `PersonalBackupApi` (push = upsert, pull), `PersonalBackup`
+(snapshot / backupNow / restore / requestQuietBackup), two DAO backup queries, the AppPreferences switch, and the
+"Diary backup" card in `BackupToolsScreen`. `PersonalPage.writePage` fires the quiet copy after every save.
+Restore writes back ONLY pages this phone does not have.
+
+**VERIFIED:** schema on real Postgres (twice), brace/paren balance on every touched Kotlin file, no dangling
+`postResult`/`HomeSocialCard` references. NOT compiled here (no SDK). Not pushed.
+
+---
+
 ## §119 — THE WALL LEAVES HOME, THE SOCIAL TAB IS REALLY ON, AND WHERE THE DIARY WENT (v520)
 
 > "why theres a The wall in home screen bruh. the buttom nav social page, that one i asked you to turn it

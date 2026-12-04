@@ -3343,6 +3343,72 @@ grant execute on function public.curio_moderate_member_history(uuid) to authenti
 -- ─────────────────────────────────────────────────────────────────�����────────
 -- 8. Self-check
 -- ───────────────────────────────────────────────────────────────────────────
+-- ───────────────────────────────────────────────────────────────────────────
+-- 7. The member's own writing, backed up to their account (v520)
+-- ───────────────────────────────────────────────────────────────────────────
+-- NOT the wall. This table exists because a phone can be lost, and the one
+-- thing Curio must never take with it is what the member wrote. One row is a
+-- piece of personal writing — a diary day, a book's note, a chapter review —
+-- or a saved capture, reduced to the TEXT the member can read.
+--
+-- Deliberately NOT here: images, audio, the catalog, the queue. A backup is
+-- text; the rest can be rebuilt.
+--
+-- `local_id` is the ROOM id, so the same page written twice is one row and the
+-- newer `updated_millis` wins (PersonalBackupApi upserts on the key).
+-- `deleted` travels too: a page removed on the phone must not come back from
+-- the cloud on the next restore.
+create table if not exists public.personal_backups (
+    owner_id       uuid not null references auth.users (id) on delete cascade,
+    -- 'note' = personal_notes (journal, book note, chapter review),
+    -- 'capture' = captures.
+    kind           text not null check (kind in ('note', 'capture')),
+    local_id       text not null,
+    title          text not null default '',
+    body           text not null default '',
+    -- note: the day it belongs to; capture: when it was captured.
+    at_millis      bigint not null default 0,
+    -- the device's own updatedAtMillis / capturedAtMillis: the tie-break
+    -- that decides which copy is newer on a restore.
+    updated_millis bigint not null default 0,
+    deleted        boolean not null default false,
+    -- the small facts that place the row again (mood, page kind, topic, format,
+    -- tags): a flat object, never the document itself.
+    extra          jsonb not null default '{}'::jsonb,
+    backed_up_at   timestamptz not null default now(),
+    primary key (owner_id, kind, local_id)
+);
+
+create index if not exists personal_backups_owner_idx
+    on public.personal_backups (owner_id, updated_millis desc);
+
+alter table public.personal_backups enable row level security;
+
+-- The whole table is one account's own pages: every policy is that one line.
+drop policy if exists pb_select_own on public.personal_backups;
+create policy pb_select_own on public.personal_backups
+    for select to authenticated
+    using (owner_id = auth.uid());
+
+drop policy if exists pb_insert_own on public.personal_backups;
+create policy pb_insert_own on public.personal_backups
+    for insert to authenticated
+    with check (owner_id = auth.uid());
+
+drop policy if exists pb_update_own on public.personal_backups;
+create policy pb_update_own on public.personal_backups
+    for update to authenticated
+    using (owner_id = auth.uid())
+    with check (owner_id = auth.uid());
+
+drop policy if exists pb_delete_own on public.personal_backups;
+create policy pb_delete_own on public.personal_backups
+    for delete to authenticated
+    using (owner_id = auth.uid());
+
+grant select, insert, update, delete on public.personal_backups to authenticated;
+revoke all on public.personal_backups from anon;
+
 do $$
 declare
     rls_off text;
@@ -3355,7 +3421,7 @@ begin
       join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public'
        and c.relname in ('profiles','cloud_captures','community_cards',
-                         'member_blocks',
+                         'personal_backups','member_blocks',
                          'community_reactions','community_comments',
                          'community_comment_reactions',
                          'community_reports','friend_requests','dm_messages',
@@ -3394,7 +3460,8 @@ begin
                         'community_reports','friend_requests','dm_messages',
                         'dm_typing','dm_reactions','member_blocks',
                         'dm_conversation_hidden','feedback_forms',
-                        'feedback_answers','feedback_skips']) as t
+                        'feedback_answers','feedback_skips',
+                        'personal_backups']) as t
      where not exists (
         select 1 from pg_class c
           join pg_namespace n on n.oid = c.relnamespace

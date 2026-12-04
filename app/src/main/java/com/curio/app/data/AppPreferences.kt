@@ -2268,6 +2268,7 @@ object AppPreferences {
         petPartTransformsState = isPetPartTransformsEnabled(context)
         updateCheckerEnabledState = isUpdateCheckerEnabled(context)
         autoBackupEnabledState = isAutoBackupEnabled(context)
+        accountBackupEnabledState = isAccountBackupEnabled(context)
         autoBackupFrequencyDaysState = getAutoBackupFrequencyDays(context)
         onlineModeEnabledState = isOnlineModeEnabled(context)
         communityTabEnabledState = isCommunityTabEnabled(context)
@@ -4716,6 +4717,40 @@ object AppPreferences {
     fun setAutoBackupEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_AUTO_BACKUP_ENABLED, enabled).apply()
         autoBackupEnabledState = enabled
+    }
+
+    // ── Account backup (v520) ────────────────────────────────────────────
+    // The member's own writing, copied to their ACCOUNT rather than to a
+    // folder: a diary that survives a lost phone. OFF by default — nothing
+    // leaves the device until this is switched on, and the switch is the whole
+    // gate (see PersonalBackup).
+    private const val KEY_ACCOUNT_BACKUP_ENABLED = "account_backup_enabled"
+    private const val KEY_ACCOUNT_BACKUP_LAST_AT = "account_backup_last_at"
+    private const val KEY_ACCOUNT_BACKUP_LAST_COUNT = "account_backup_last_count"
+
+    var accountBackupEnabledState by mutableStateOf(false)
+        private set
+
+    fun isAccountBackupEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ACCOUNT_BACKUP_ENABLED, false)
+
+    fun setAccountBackupEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ACCOUNT_BACKUP_ENABLED, enabled).apply()
+        accountBackupEnabledState = enabled
+    }
+
+    fun getAccountBackupLastAtMillis(context: Context): Long =
+        prefs(context).getLong(KEY_ACCOUNT_BACKUP_LAST_AT, 0L)
+
+    fun setAccountBackupLastAtMillis(context: Context, atMillis: Long) {
+        prefs(context).edit().putLong(KEY_ACCOUNT_BACKUP_LAST_AT, atMillis).apply()
+    }
+
+    fun getAccountBackupLastCount(context: Context): Int =
+        prefs(context).getInt(KEY_ACCOUNT_BACKUP_LAST_COUNT, 0)
+
+    fun setAccountBackupLastCount(context: Context, count: Int) {
+        prefs(context).edit().putInt(KEY_ACCOUNT_BACKUP_LAST_COUNT, count).apply()
     }
 
     /** The persisted auto-backup destination URI string, or "" when unset. */

@@ -461,7 +461,13 @@ internal fun PersonalWritingPage(
                     accentArgb = page.accentArgb,
                     pagePainted = page.pagePainted
                 )
-            )
+            ).also {
+                // v520 — THE ACCOUNT'S QUIET COPY. The write has landed, so the
+                // page is now on disk and can be copied to the member's account.
+                // The switch is read INSIDE (`requestQuietBackup`), so an off
+                // toggle or a signed-out session costs this line nothing.
+                com.curio.app.data.PersonalBackup.requestQuietBackup(context)
+            }
         }
 
     /**

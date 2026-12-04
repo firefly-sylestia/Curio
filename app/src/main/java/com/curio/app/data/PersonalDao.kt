@@ -49,6 +49,15 @@ interface PersonalDao {
     )
     suspend fun journals(): List<PersonalNoteEntity>
 
+    /**
+     * v520 — EVERY page, deleted ones included: the account backup's read.
+     * The bin's own queries filter `deletedAt IS NULL` because the bin is what
+     * the member sees; a backup must carry the deletion too, or a removed page
+     * comes back the next time a new phone restores.
+     */
+    @Query("SELECT * FROM personal_notes")
+    suspend fun personalPagesForBackup(): List<PersonalNoteEntity>
+
     // ── A book's reviews ───────────────────────────────────────────────
 
     @Query("SELECT * FROM personal_notes WHERE deletedAt IS NULL AND bookId = :bookId ORDER BY chapterIndex ASC")

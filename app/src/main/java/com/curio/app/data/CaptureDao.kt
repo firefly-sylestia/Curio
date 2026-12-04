@@ -132,4 +132,12 @@ interface CaptureDao {
 
     @Query("SELECT COUNT(*) FROM captures WHERE deletedAt IS NOT NULL")
     suspend fun countTrashed(): Int
+
+    /**
+     * v520 — EVERY capture, deleted ones included: the account backup's read.
+     * The catalog queries filter the bin out because the bin is what the member
+     * sees; a backup carries the deletion, or the page returns on a restore.
+     */
+    @Query("SELECT * FROM captures")
+    suspend fun capturesForBackup(): List<CaptureEntity>
 }

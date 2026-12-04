@@ -39,21 +39,14 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.curio.app.data.AppPreferences
 import com.curio.app.data.supabase.FeedbackApi
-import com.curio.app.data.supabase.FeedbackAnswer
 import com.curio.app.data.supabase.FeedbackDraft
 import com.curio.app.data.supabase.FeedbackForm
 import com.curio.app.data.supabase.FeedbackKinds
 import com.curio.app.data.supabase.FeedbackQuestion
 import com.curio.app.data.supabase.FeedbackResults
 import com.curio.app.data.supabase.FeedbackWrittenAnswer
-import com.curio.app.data.supabase.CommunityApi
-import com.curio.app.data.supabase.CommunityCardDraft
-import com.curio.app.data.supabase.KIND_NOTE
-import com.curio.app.data.supabase.communityMessage
 import com.curio.app.features.feedback.FeedbackFormSheet
-import com.curio.app.ui.theme.CurioColors
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionButtonColors
@@ -61,7 +54,6 @@ import com.curio.app.ui.theme.curioDialogContainerColor
 import com.curio.app.ui.theme.CurioDialogShape
 import com.curio.app.ui.theme.curioRoseInk
 import com.curio.app.ui.theme.curioSheetMaxWidth
-import com.curio.app.ui.theme.isCurioDarkTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -73,7 +65,7 @@ import kotlinx.coroutines.launch
  * owner can override that, and a new publication closes the one before it. The
  * answers come back here as percentages, with the written ones underneath —
  * each signed with the member who wrote it, with a door straight into a direct
- * chat with them — and the whole result can be posted to the wall as a note.
+ * chat with them. The result is NOT posted to the wall (v520).
  *
  * Everything that actually decides any of this lives in the database (see
  * `supabase/schema.sql` §6f): this screen only draws the doors.
@@ -214,50 +206,6 @@ internal fun ModerationFormsTab(
         }
     }
 
-    /** Posts the live form's result to the wall as a plain note. */
-    fun postResult(form: FeedbackForm, tally: FeedbackResults) {
-        busy = true
-        val handle = AppPreferences.getUsername(context).ifBlank { "A curious soul" }
-        scope.launch {
-            val lines = form.questions.map { question ->
-                val best = question.options.indices
-                    .maxByOrNull { tally.votesFor(question.id, it) }
-                val share = best?.let { (tally.shareFor(question.id, it) * 100).toInt() } ?: 0
-                val option = best?.let { question.options.getOrNull(it) }.orEmpty()
-                "· ${question.prompt}\n   $option ($share%)"
-            }.joinToString("\n")
-            val body = buildString {
-                append("We asked, and ")
-                append(tally.answered)
-                append(if (tally.answered == 1) " member answered" else " members answered")
-                append(".\n\n")
-                append(lines)
-                if (tally.skips("never") > 0) {
-                    append("\n\n")
-                    append(tally.skips("never"))
-                    append(" asked never to be asked again, and that is respected.")
-                }
-            }
-            CommunityApi.post(
-                accessToken = accessToken,
-                draft = CommunityCardDraft(
-                    topicName = "",
-                    categoryName = "",
-                    categorySlug = "",
-                    categoryGlyph = "",
-                    accentHex = "",
-                    factText = body.take(CommunityApi.MAX_FACT_CHARS),
-                    kind = KIND_NOTE
-                ),
-                handle = handle
-            ).fold(
-                onSuccess = { notice = "Posted to the wall." },
-                onFailure = { error = communityMessage(it) }
-            )
-            busy = false
-        }
-    }
-
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         SocialCard {
             SocialCardHeading(
@@ -323,13 +271,11 @@ internal fun ModerationFormsTab(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SocialPill(
-                        label = "Post the result",
-                        onClick = { tally?.let { postResult(live, it) } },
-                        icon = CurioIcons.Hub,
-                        tone = SocialPillTone.ACCENT,
-                        enabled = tally != null && !busy
-                    )
+                    // v520 — "Post the result" is GONE. It wrote the tally to
+                    // the wall as a note, and the wall is not where a form's
+                    // answer belongs (the member's words: remove the wall, it
+                    // is useless). The result stays here, and a written answer
+                    // still has its own door straight into a chat.
                     SocialPill(
                         label = "Close it",
                         onClick = { closeLive(live) },

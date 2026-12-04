@@ -9200,6 +9200,38 @@ only ever catches taps that mean "not in any of these".
   eight 2022–2024 albums, Hades II / Metaphor: ReFantazio / Dave the Diver,
   and Piranesi / Klara and the Sun.
 
+## The account's copy of the member's writing (v520)
+
+- **`public.personal_backups` is the diary's other half.** `CurioBackupManager`
+  writes the complete archive to a file the member picks a folder for; this
+  table is the copy that follows the ACCOUNT, so a lost phone is not a lost
+  diary. One row is a page's TEXT (`title`, `body`) plus the facts that place
+  it again (`at_millis`, `extra` = mood / page kind / book / topic / format /
+  tags). Photos, audio and the catalog are deliberately absent: a backup is the
+  words, and a row carrying a photo library would be a download.
+- **The key is `(owner_id, kind, local_id)` and the client UPSERTS.** `local_id`
+  is the Room id, so backing up twice is an UPDATE, not a duplicate-key refusal
+  (`Prefer: resolution=merge-duplicates`). `deleted` travels too — a page removed
+  on the phone must not return from the cloud.
+- **`PersonalBackup` (data) is the only writer.** `snapshot()` reads both DAOs'
+  backup queries (`personal_notes`, `captures` — the ones WITHOUT the bin
+  filter); `backupNow()` pushes and stamps the timestamp; `restore()` writes
+  back ONLY pages this phone does not have, because the account holds the
+  plain-text projection and overwriting a live document with it would drop
+  every photo and voice note in that page. `requestQuietBackup(context)` is the
+  fire-and-forget hook in `PersonalPage.writePage`; it reads the switch itself,
+  so it is cheap and silent when the member has it off.
+- **The switch is OFF by default** — `AppPreferences.isAccountBackupEnabled`,
+  the "Back up my diary to my account" row in `BackupToolsScreen`. Nothing
+  leaves the phone until the member turns it on.
+- **The paste error `3F000 schema "new" does not exist` is a FRAGMENT, not a
+  schema bug.** `new.` is only legal inside a trigger function body, so a run
+  whose text begins mid-body makes `new` parse as a SCHEMA name. The file was
+  verified end to end on a real Postgres 15 with the Supabase `auth` schema
+  stubbed (all self-checks PASS), so the answer to that report is: select the
+  whole file (Ctrl+A) before Run — a partial selection that starts inside a
+  `$$ … $$` body produces exactly that error.
+
 ## Cabinet covers, the open book and the art lane (v407)
 
 - **A persisted cover URL is a HINT, never a verdict.**

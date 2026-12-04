@@ -1,4 +1,5 @@
 ADD:
+- Backup: your diary and captures copy to your account, as text, when you turn it on.
 - Topics: twenty newer entries across artists, albums, games and books, 2020s on.
 - Topic browser: a Latest pill, so the newest things sort to the top.
 - Curie: holding the pet opens a small menu, play a game or hide her for now.
@@ -9,4 +10,5 @@ FIX:
 - Onboarding: Curie mentions that holding her starts a game.
 
 REMOVE:
+- Forms: a result can no longer be posted to the wall.
 - Releases: two files per edition now, the universal APK and the arm64 one.
