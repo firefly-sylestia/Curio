@@ -11,7 +11,6 @@ type CatalogLane = { category: CurioCategory; topics: CurioTopic[] };
 type TopicRow = { topic: CurioTopic; category: CurioCategory };
 
 const PAGE_SIZE = 18;
-const ACCENT = '#416F61';
 const FAMILY_NAMES: Record<string, string> = {
   MUSIC: 'Music', MOVIES: 'Film & TV', BOOKS: 'Books & ideas', VISUAL_ART: 'Visual art',
   SCIENCE: 'Science & nature', ANIME_COMICS: 'Anime & comics', GAMES: 'Games',
