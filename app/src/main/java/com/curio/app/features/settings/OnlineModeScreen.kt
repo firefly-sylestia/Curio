@@ -162,19 +162,18 @@ fun OnlineModeScreen(navController: NavController) {
             item { SettingsSectionHeading("Social") }
             item {
                 SettingsOptionCard {
-                    // Strictly opt-in, and turned ON for you the moment Online
-                    // mode goes on (see OnlineAccount.enableOnlineMode), since
-                    // the wall is what most members came here for.
+                    // v520 — THIS SWITCH IS THE WHOLE GATE. It used to be
+                    // ANDed with Online Mode, so turning Online Mode off hid
+                    // the tab the member had opted into (and left this switch
+                    // disabled-but-checked, which reads as broken). Social is
+                    // now in the nav whenever this is on; the wall itself says
+                    // what it needs when nobody is signed in.
                     SettingsOptionSwitchRow(
                         icon = CurioIcons.Public,
                         title = "Social tab",
-                        subtitle = if (onlineMode && account.signedIn) {
-                            "Show Social in the app navigation. It is turned on with Online mode."
-                        } else {
-                            "Turn on Online mode and sign in to show Social."
-                        },
-                        checked = AppPreferences.communityTabVisible,
-                        enabled = onlineMode && account.signedIn,
+                        subtitle = "Show Social in the app navigation.",
+                        checked = AppPreferences.communityTabEnabledState,
+                        enabled = true,
                         onCheckedChange = { wanted ->
                             AppPreferences.setCommunityTabEnabled(context, wanted)
                         }

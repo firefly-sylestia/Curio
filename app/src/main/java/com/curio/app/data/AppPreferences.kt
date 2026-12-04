@@ -1628,12 +1628,19 @@ object AppPreferences {
 
     /**
      * Whether the Community tab belongs on the bottom nav right now.
-     * Requires BOTH switches: Online Mode (the account layer is live) and the
-     * explicit "show it in the nav" opt-in. The gate is a getter so every
-     * caller — nav bar, rail, glass tab bar — reads the same answer.
+     *
+     * v520 — the member's own opt-in decides, and nothing else: “the buttom
+     * nav social page, that one i asked you to turn it on.” It used to be
+     * ANDed with Online Mode, so switching Online Mode off quietly removed a
+     * nav entry the member had chosen to keep — which is why the tab looked
+     * switched off when it was not. The PAGE already says what it needs when
+     * nobody is signed in, so the TAB does not have to vanish to say it.
+     *
+     * The gate is a getter so every caller — nav bar, rail, glass tab bar —
+     * reads the same answer.
      */
     val communityTabVisible: Boolean
-        get() = communityTabEnabledState && onlineModeEnabledState
+        get() = communityTabEnabledState
 
     // Liquid-glass navigation pills experiment (v227) — OPT-IN (default
     // OFF): the three floating nav-style capsules (bottom tab bar, Topic

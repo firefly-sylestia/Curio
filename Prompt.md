@@ -1,5 +1,35 @@
 # Prompt.md — the running log of the current request
 
+## §119 — THE WALL LEAVES HOME, THE SOCIAL TAB IS REALLY ON, AND WHERE THE DIARY WENT (v520)
+
+> "why theres a The wall in home screen bruh. the buttom nav social page, that one i asked you to turn it
+> on. bruh. alsoooo why my data is gone, my previous data of diary and all???"
+
+**I MADE THE WRONG THING.** v518 answered "turn on the social page" with a *second door* — a quiet wall row on
+Home — and left the tab itself gated. The row is gone (`features/home/HomeSocialCard.kt` deleted, Home keeps its
+shape) and the tab is the surface the member asked for.
+
+**WHY THE TAB LOOKED OFF.** `AppPreferences.communityTabVisible` was `communityTabEnabledState &&
+onlineModeEnabledState`. The opt-in defaulted to true (v516) — but with Online Mode off the tab vanished anyway,
+and `OnlineModeScreen`'s switch rendered disabled-BUT-checked, at the same time telling the member to "turn on
+Online mode and sign in". The getter now reads the opt-in alone; the switch reads the same opt-in, is always
+enabled, and its subtitle is just "Show Social in the app navigation." `liveTabPrefixes`, `visibleItems()`, the rail
+and Community's `asTab` all follow that one getter.
+
+**THE DATA IS ALMOST CERTAINLY NOT DELETED — IT IS IN THE OTHER EDITION.** There are two installable apps:
+`core` = `com.curio.app`, `full` = `com.curio.app.full`, same keystore, side by side. Each has its OWN data
+directory, so installing the other edition opens a FRESH app with an empty `curio_database` while the old one
+stays on the device with every note intact. Nothing in `app/` can wipe it: migrations 1→24 are all registered,
+`fallbackToDestructiveMigration(false)` means a missing migration THROWS instead of dropping tables, and no code
+path calls `clearAllTables`/`deleteDatabase`. The next step is the member telling us which edition the previous
+install was (Settings shows `BuildConfig.EDITION`), so the right APK can be rebuilt from the same source.
+
+**CHECKED:** bracket/string-aware balance on `HomeScreen.kt`, `AppPreferences.kt`, `OnlineModeScreen.kt`;
+`grep -rn HomeSocialCard app/src` returns nothing; changelog bullet swapped (the Home row never shipped — no
+REMOVE note). Not compiled here (no SDK), not pushed (member: "dont push this").
+
+---
+
 ## §118 — NEWER TOPICS AND A “LATEST” PILL (v519 / `1.5.27` / `20260970`; COMMITTED, NOT PUSHED)
 
 > "updating topics, latest artist option and more"

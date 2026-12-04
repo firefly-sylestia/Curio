@@ -1127,22 +1127,11 @@ fun HomeScreen(navController: NavController) {
                 Spacer(Modifier.height(12.dp))
             }
 
-            // ── v518 — THE WALL, ONE ROW FROM HOME ────────────────────────
-            // The social page used to be reachable only through the nav
-            // opt-in. This is the always-there door: it opens the wall when
-            // the account is signed in and Online Mode is on, and otherwise
-            // explains itself in a dialog instead of doing nothing.
-            HomeSocialCard(
-                navController = navController,
-                modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .widthIn(
-                        max = if (windowWidthSizeClass().isWide) WideContentMaxWidth
-                        else Dp.Infinity
-                    )
-                    .align(Alignment.CenterHorizontally)
-            )
-            Spacer(Modifier.height(12.dp))
+            // v520 — THE WALL ROW IS GONE FROM HOME. The member asked for the
+            // SOCIAL PAGE (the nav tab) to be switched on, not for a second
+            // door on Home: “why theres a The wall in home screen bruh. the
+            // buttom nav social page, that one i asked you to turn it on.”
+            // Home keeps its own shape; the tab is the surface.
 
             // ── 2. Currently exploring — live session card ──────────────
             val activeSession = ExploreSessionStore.activeSessionState

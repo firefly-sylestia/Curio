@@ -9128,7 +9128,7 @@ only ever catches taps that mean "not in any of these".
   is live. A member who is signed out is told to turn Online mode on rather
   than being shown a form they cannot send.
 
-## The pet's options, the wall on Home, and the chat delta fix (v518)
+## The pet's options, the Social tab, and the chat delta fix (v518–v520)
 
 - **A hold on Curie opens a menu, it does not start a game.** `onLongPress` in
   `CurioFloatingPet` sets `optionsOpen`, and `PetOptionsMenu` draws a
@@ -9143,12 +9143,30 @@ only ever catches taps that mean "not in any of these".
 - **Onboarding introduces the gesture.** `OnboardingSlideData.curie` is an
   optional line rendered under the slide's subtext (last intro slide: "Did you
   know you can play games with me? Just hold on me.").
-- **Home carries the wall.** `features/home/HomeSocialCard.kt`: one quiet row,
-  no feed and NO network read. Signed in + Online Mode → navigates to
-  `CurioRoutes.COMMUNITY`; otherwise it opens a dialog explaining the wall with
-  a Sign in door to `CurioRoutes.SETTINGS_ONLINE`. The Community tab itself is
-  still governed by `AppPreferences.communityTabVisible`; Home's row is
-  independent of the nav opt-in.
+- **THE WALL IS NOT ON HOME (v520), and the Social TAB is the whole gate.**
+  v518 added `features/home/HomeSocialCard.kt` — one quiet row on Home as a
+  second door to the wall. The member's answer: *“why theres a The wall in home
+  screen bruh. the buttom nav social page, that one i asked you to turn it on.”*
+  The file is deleted and Home keeps its own shape; the nav tab is the surface.
+  **The real fault was `AppPreferences.communityTabVisible`, which ANDed the
+  opt-in with `onlineModeEnabledState`:** an opted-in member whose Online Mode
+  was off saw no tab, and then found the Settings switch disabled-BUT-checked.
+  It now reads `communityTabEnabledState` alone; `OnlineModeScreen`'s switch
+  reads that same opt-in and is always enabled, and its subtitle no longer asks
+  for Online Mode. Every gate on the tab lives INSIDE `communityTabVisible` —
+  `liveTabPrefixes()`, `CurioBottomNav.visibleItems()`, the wide rail and
+  Community's own `asTab` chrome all read that one getter, so a new condition
+  goes in the getter, never at a call site.
+- **TWO EDITIONS MEANS TWO DATA DIRECTORIES — this is the first thing to check
+  when a member says their diary is gone.** `core` is `com.curio.app` and
+  `full` is `com.curio.app.full`, both signed by the same key, both installable
+  side by side. Installing the OTHER edition does not upgrade anything: it
+  opens a fresh app with an empty `curio_database`, while the original stays
+  installed with its notes intact. Room cannot be the cause — `CurioDatabase`
+  registers migrations 1→24 and calls `fallbackToDestructiveMigration(false)`,
+  so a missing migration throws instead of dropping tables, and no code path in
+  `app/` calls `clearAllTables`/`deleteDatabase`. Ask which edition the old
+  install was before touching any storage code.
 - **`SocialApi.messagesSince` — the peer scope MUST be inside the `and(...)`.**
   It used to build `or=(and(sender,recipient),created_at.gt.X,…)`, and PostgREST
   reads those commas as a TOP-LEVEL or-list, so each stamp branch lost its peer
