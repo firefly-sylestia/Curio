@@ -15,9 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1237,15 +1235,35 @@ private fun CapsuleClock(
  * ONE UNIT OF THE CLOCK — a label on the left, that unit's own card on the right,
  * and the gesture that turns it.
  *
- * **A SIDEWAYS DRAG TURNS THIS ROW'S UNIT AND NOTHING ELSE** ([onStep] is the
- * row's own). The drag is read on whichever axis is doing the work, so a thumb that
- * sets off slightly uphill still turns the card instead of being ignored (v507's
- * fault), and one notch is [NOTCH] of travel — about a thumb's width.
+ * ── v521 — THE DRAG LIVES ON THE CARD, IS SIDEWAYS ONLY, AND IS COUNTED ───────
  *
- * **A TAP OPENS THE PICKER FOR THIS ROW'S FAMILY** (the calendar for the date rows,
- * the clock for the time rows). The press-detection pointer input sits BEFORE the
- * click in the chain (the project's modifier-order rule), and a drag consumes its
- * own movement, so a real drag never fires the tap.
+ * The member: *"time capsule gesture chnage is bad no haptics, and not individual
+ * chnage sometimes the whole thing chnages. also difficult to scholl just make the
+ * small card area swip eto chnage not the whole area"*. Three faults, all in the
+ * one `detectDragGestures` that used to sit on the ROW with a `Modifier.fillMaxWidth()`:
+ *
+ * 1. **IT OWNED THE WHOLE ROW, WHICH IS MOST OF THE PAGE.** Five full-width rows of
+ *    a scrolling page each grabbing every touch meant a thumb could almost never
+ *    start a scroll — the page was "difficult to scroll" because the rows were
+ *    eating it. The gesture now sits on the CARD (`Modifier.width(CARD_WIDTH)`),
+ *    so the label, the gaps and everything else on the page scroll normally, and
+ *    only the small card is the dial. The card's modifier order still puts press
+ *    detection BEFORE the row's click (the project's rule 6).
+ * 2. **IT ACCEPTED BOTH AXES, AND READ VERTICAL AS A TURN.** `detectDragGestures`
+ *    claims the gesture on touch slop in ANY direction, so an uphill thumb turned
+ *    the card while also blocking the page. `detectHorizontalDragGestures` waits
+ *    for HORIZONTAL slop only: a vertical drag on the card is never consumed and
+ *    falls through to the page's own scroll. One axis, one meaning.
+ * 3. **A FLICK RAN THE WHOLE VALUE.** Every event fed its whole travel in, so a
+ *    200dp drag stepped the month nine times in a single frame and the value read
+ *    as "the whole thing changed". A gesture may now spend at most
+ *    [MAX_STEPS_PER_GESTURE] notches; the rest is discarded until the thumb lifts.
+ *    Each notch it DOES spend ticks the haptic at the row ([onStep] is the row's
+ *    own unit, so a drag may only ever turn the thing it is over).
+ *
+ * **A TAP STILL OPENS THE PICKER FOR THIS ROW'S FAMILY** (the calendar for the date
+ * rows, the clock for the time rows): the card consumes horizontal movement only,
+ * so a tap never consumes anything and reaches the row's own click.
  */
 @Composable
 private fun ClockUnitRow(
@@ -1260,6 +1278,10 @@ private fun ClockUnitRow(
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
     val notch = with(density) { NOTCH.toPx() }
+    // v521 — the tick that says a notch was spent. It belongs to the step, not to
+    // the flip that follows it: a step the flip animation happens to absorb still
+    // has to be FELT, which is the member's "no haptics".
+    val haptics = LocalHapticFeedback.current
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = scheme.surfaceContainer,
@@ -1268,28 +1290,6 @@ private fun ClockUnitRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .pointerInput(Unit) {
-                    var travel = 0f
-                    detectDragGestures(
-                        onDragStart = { travel = 0f },
-                        onDragEnd = { travel = 0f },
-                        onDragCancel = { travel = 0f }
-                    ) { change, drag ->
-                        travel += if (kotlin.math.abs(drag.x) >= kotlin.math.abs(drag.y)) {
-                            drag.x
-                        } else {
-                            -drag.y
-                        }
-                        val notches = (travel / notch).toInt()
-                        if (notches != 0) {
-                            travel -= notches * notch
-                            onStep(notches)
-                            // The movement is spent, so the page's own scroll does
-                            // not act on it as well.
-                            change.consume()
-                        }
-                    }
-                }
                 .clickable(onClickLabel = clickLabel, onClick = onTap)
                 .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1308,7 +1308,39 @@ private fun ClockUnitRow(
                 caption = "",
                 plate = plate,
                 ink = ink,
-                modifier = Modifier.width(CARD_WIDTH)
+                modifier = Modifier
+                    .width(CARD_WIDTH)
+                    // v521 — THE DIAL IS THE CARD, AND ONLY THE CARD. Horizontal
+                    // slop only, so a vertical drag here still scrolls the page.
+                    .pointerInput(Unit) {
+                        var travel = 0f
+                        var spent = 0
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                travel = 0f
+                                spent = 0
+                            },
+                            onDragEnd = { travel = 0f },
+                            onDragCancel = { travel = 0f }
+                        ) { change, dragX ->
+                            travel += dragX
+                            val notches = (travel / notch).toInt()
+                            if (notches == 0) return@detectHorizontalDragGestures
+                            val room = MAX_STEPS_PER_GESTURE - spent
+                            val step = notches.coerceIn(-room, room)
+                            if (step == 0) {
+                                // This gesture has already spent its steps; hold
+                                // the remainder so the card does not creep.
+                                travel = 0f
+                                return@detectHorizontalDragGestures
+                            }
+                            travel -= step * notch
+                            spent += kotlin.math.abs(step)
+                            onStep(step)
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            change.consume()
+                        }
+                    }
             )
         }
     }
@@ -1358,6 +1390,17 @@ private fun capsuleOn(fill: Color): Color =
  * notch is about a thumb's own width of travel, which is what a dial should be.
  */
 private val NOTCH = 22.dp
+
+/**
+ * How many notches ONE gesture may spend (v521).
+ *
+ * Uncapped, a 200dp flick stepped the month nine times before the thumb left the
+ * glass — the member's *"sometimes the whole thing chnages"*. Three is the same
+ * ceiling the riffle puts on a fling (three cards), so a decisive swipe still reads
+ * as decisive while the value can never be thrown past what the thumb meant. To go
+ * further, lift and drag again.
+ */
+private const val MAX_STEPS_PER_GESTURE = 3
 
 /**
  * ONE CARD OF THE DECK, AND ONLY HALF OF IT TURNS.

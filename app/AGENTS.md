@@ -11535,3 +11535,29 @@ Prompt.md for whether it is on origin).
   inside composition, so every recomposition of a search row handed Coil a NEW request instance and restarted the
   load — the blink/blank beat in that list. `remember(cover, context)` now.
   **The rule: a Coil model built in composition must be remembered on its data, or every redraw reloads it.**
+
+### v513 — CHOOSING A GAME STARTS IT, AND THE CAPSULE CLOCK'S DIAL IS THE CARD
+
+**Curie's game menu.** `PetOptionsMenu`'s "Play a game" used to only set `gameMode = true` and speak a line, and
+the round began when the pet was tapped *again* — the member's *"i would have to tap it again for it to start the
+game"*. The choice now requests the round itself (`gameRequest = nextGameModeGame()`, `gameMode = false`) with a
+`LongPress` tick, and the wander loop's wait gained `gameRequest == null` so a pending round starts on the next
+200ms beat instead of after a 2–3s wander beat. Each round also speaks its instruction unconditionally now — the
+four intros used to go out behind `shouldSpeak(0.8f)`, so roughly one round in five began explaining nothing.
+
+**The capsule clock's gesture.** The member: *"time capsule gesture chnage is bad no haptics, and not individual
+chnage sometimes the whole thing chnages. also difficult to scholl just make the small card area swip eto chnage
+not the whole area"*. All three were one modifier: `ClockUnitRow` carried `detectDragGestures` on a
+`fillMaxWidth()` ROW, read **both** axes (vertical travel was applied as `-drag.y`), and passed its whole
+accumulated travel to `onStep` in one call, so a fast flick stepped the month up to nine times at once.
+
+- **The dial is the card.** The pointer input moved from the Row to `FlipCard`'s own `Modifier.width(CARD_WIDTH)`,
+  so the label, the gaps and the rest of the page scroll normally. ⚠️ **Never put this drag back on the row** — a
+  full-width gesture owner inside a `verticalScroll` column is what made the page unscrollable, five times over.
+- **One axis, one meaning.** `detectHorizontalDragGestures` waits for HORIZONTAL slop only; a vertical drag is
+  never consumed and falls through to the page. The row's tap still opens the picker, because the card consumes
+  horizontal movement only and a tap consumes nothing.
+- **A gesture may spend at most `MAX_STEPS_PER_GESTURE` (3) notches**, the same ceiling the riffle puts on a
+  fling. Past it the remainder is discarded until the thumb lifts, so a violent swipe cannot throw the value.
+- **Every notch ticks** (`TextHandleMove`) at the row, beside the `FlipCard` landing clack. A step the flip
+  animation absorbs still has to be felt; that was the "no haptics" complaint.

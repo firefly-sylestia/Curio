@@ -3217,3 +3217,19 @@ prompt stays below it.)*
 *(The prompt that sat here — the drawer-star / book-cover batch and the desktop+iOS request — is ANSWERED for the
 Android half in **§104** (v512, committed not pushed); the desktop+iOS half is NOT started and is waiting on the
 member's stack answers (§104's OPEN note). No pending prompt; the next one goes here.)*
+
+**§121 — THE CAPSULE CLOCK'S GESTURE (the member's answer to "plan the next big update").** Asked to pick a
+big-update theme, the member answered with a live defect instead: *"time capsule gesture chnage is bad no
+haptics, and not individual chnage sometimes the whole thing chnages. also difficult to scholl just make the
+small card area swip eto chnage not the whole area"* — and, asked how a new measure ships, **"Always on"**.
+
+- **Three faults, one cause.** `ClockUnitRow` put `detectDragGestures` on a `fillMaxWidth()` ROW, accepted both
+  axes (vertical read as a turn), and fed every event's whole travel into `onStep`, so a flick stepped the month
+  nine times at once. A 112dp-wide page of five such rows ate the scroll.
+- **Fixed:** the drag is on the CARD only (`Modifier.width(CARD_WIDTH)`), `detectHorizontalDragGestures` so
+  vertical drags fall through to the page, at most `MAX_STEPS_PER_GESTURE` (3) notches per gesture, and one
+  `TextHandleMove` tick per notch at the row.
+- **Also in this push:** Curie's "Play a game" starts the round immediately instead of arming a second tap.
+- **State:** `1.5.29` / `20260972`, `changelogs/20260972.txt`.
+- **The big-update list is recorded and unstarted** — A memory v2, B one vocabulary of touch, C Your Curiosity
+  interactive, D the sheet of paper, E the accessibility pass, F nothing gets lost. The member has not picked one.
