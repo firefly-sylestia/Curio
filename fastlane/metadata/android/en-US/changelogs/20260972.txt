@@ -1,4 +1,4 @@
-Curio 1.5.29 · 20260972
+Curio 1.5.3 · 20260972
 
 ADD:
 - Backup: your diary and captures copy to your account, as text, when you turn it on.
