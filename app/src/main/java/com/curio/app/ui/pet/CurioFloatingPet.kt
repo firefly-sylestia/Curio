@@ -66,7 +66,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -501,6 +503,9 @@ fun CurioFloatingPet(
         // waits.
         var lastPokeAt by remember { mutableStateOf(0L) }
         val appear = remember { Animatable(0f) }
+        // v521 — the tick that says a round has started. It belongs to the
+        // START, not to the tap that chose the game: the choice is the action.
+        val haptics = LocalHapticFeedback.current
         // v9.x — chameleon-game opacity: the pet fades to a faint outline
         // ("camouflage"), then pops back at a fresh spot. Multiplied into
         // the sprite's own alpha so the two fades compose cleanly.
@@ -902,7 +907,10 @@ fun CurioFloatingPet(
              */
             suspend fun playHideSeek() {
                 CurioPet.notePlay(context, react = false)
-                if (CurioPet.shouldSpeak(0.8f)) queueReaction(CurioPet.findMePromptLine())
+                // v521 — EACH ROUND SAYS WHAT TO DO, every time. These lines
+                // used to go out on a chance roll, so half the rounds began
+                // with no instruction at all and the member had to guess.
+                speakNow(CurioPet.findMePromptLine())
                 squishKey++
                 val from = pos
                 burstPoof(from)
@@ -964,7 +972,8 @@ fun CurioFloatingPet(
              */
             suspend fun playChameleon() {
                 CurioPet.notePlay(context, react = false)
-                if (CurioPet.shouldSpeak(0.6f)) queueReaction(CurioPet.findMePromptLine())
+                // v521 — always said, never rolled (see playHideSeek).
+                speakNow(CurioPet.findMePromptLine())
                 squishKey++
                 // Poof out where it stands, hop to a random on-screen spot,
                 // then fade to the ghost outline there.
@@ -1051,7 +1060,8 @@ fun CurioFloatingPet(
              */
             suspend fun playStarGame() {
                 CurioPet.notePlay(context, react = false)
-                if (CurioPet.shouldSpeak(0.8f)) queueReaction(CurioPet.sparkLine())
+                speakNow("Catch the falling stars — tap one and I'll run for it!")
+                if (CurioPet.shouldSpeak(0.5f)) queueReaction(CurioPet.sparkLine())
                 squishKey++
                 starRound = true
                 starScore = 0
@@ -1147,7 +1157,8 @@ fun CurioFloatingPet(
              */
             suspend fun playBubbleGame() {
                 CurioPet.notePlay(context, react = false)
-                if (CurioPet.shouldSpeak(0.85f)) queueReaction(CurioPet.popPromptLine())
+                speakNow("Pop the shiny bubbles — leave the dark prickly ones!")
+                if (CurioPet.shouldSpeak(0.5f)) queueReaction(CurioPet.popPromptLine())
                 squishKey++
                 bubbleRound = true
                 bubbleScore = 0
@@ -1313,6 +1324,11 @@ fun CurioFloatingPet(
                 val waitMs = Random.nextLong(2000, 3200)
                 var waited = 0L
                 while (waited < waitMs && playDartTarget == null &&
+                    // v521 — a requested round (the options menu's "Play a
+                    // game") must not wait out the whole wander beat: the loop
+                    // wakes on it, so the round starts on the next 200ms tick
+                    // instead of up to three seconds later.
+                    gameRequest == null &&
                     !dragged && !watching && !gliding && !typingReaction && CurioPet.awake
                 ) {
                     delay(200)
@@ -1937,10 +1953,17 @@ fun CurioFloatingPet(
                 }
                 .onSizeChanged { optionsSize = it },
             onPlay = {
+                // v521 — CHOOSING THE GAME STARTS IT. This used to only ARM
+                // game mode and say "tap me", so the member had to tap the pet
+                // a SECOND time before a round began (the report: "i would
+                // have to tap it again for it to start the game"). The choice
+                // they just made is the start; the request is picked up by the
+                // wander loop on its next beat.
                 optionsOpen = false
-                gameMode = true
+                gameMode = false
+                gameRequest = nextGameModeGame()
                 heartsKey++
-                speakNow(CurioPet.playInitiation())
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             },
             onHide = {
                 optionsOpen = false

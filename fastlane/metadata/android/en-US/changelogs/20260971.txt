@@ -1,0 +1,15 @@
+ADD:
+- Backup: your diary and captures copy to your account, as text, when you turn it on.
+- Curie: picking a game starts it straight away, and she says what to do.
+- Topics: twenty newer entries across artists, albums, games and books, 2020s on.
+- Topic browser: a Latest pill, so the newest things sort to the top.
+- Curie: holding the pet opens a small menu, play a game or hide her for now.
+- Social: the tab is in the navigation whenever you have it switched on, no longer only with Online mode.
+
+FIX:
+- Chats: a message from one friend no longer appears in another conversation.
+- Onboarding: Curie mentions that holding her starts a game.
+
+REMOVE:
+- Forms: a result can no longer be posted to the wall.
+- Releases: two files per edition now, the universal APK and the arm64 one.
