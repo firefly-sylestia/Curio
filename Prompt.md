@@ -1,5 +1,36 @@
 # Prompt.md — the running log of the current request
 
+## §118 — NEWER TOPICS AND A “LATEST” PILL (v519 / `1.5.27` / `20260970`; COMMITTED, NOT PUSHED)
+
+> "updating topics, latest artist option and more"
+> (then, asked to scope it) — "Add newer topics to the catalog, Add a \"Latest\" sort option to the topic
+> browser, no working in windows yet, aloso no window release"; mechanism: **"Data only"**.
+
+**SCOPE:** data + one sort control on Android. Nothing in `curio_flutter/`, no Windows release, and
+**nothing pushed** (the member: "dont push this") — so the version stayed at `20260970` and this work rides
+the commit that is already sitting on `main` locally.
+
+**DATA (+20 rows, appended, never re-serialized):** artists Doechii, Fontaines D.C., Laufey, Victoria Monét,
+Megan Moroney, Shaboozey, Tommy Richman; albums The Rise and Fall of a Midwest Princess, Hit Me Hard and Soft,
+Cowboy Carter, Radical Optimism, SOS, Guts, This Is Why, The Land Is Inhospitable and So Are We; games Hades II,
+Metaphor: ReFantazio, Dave the Diver; books Piranesi, Klara and the Sun. Films needed nothing — the lane already
+carried all of 2023–24 (80 rows with a recent year).
+
+**A MISTAKE WORTH KEEPING:** the first pass loaded each file and wrote it back with `json.dump(…, indent=1)`,
+which reflowed the whole catalog (195,887 insertions / 195,523 deletions across five files) for 20 real rows. It
+was reverted and re-done by splicing text before the final `]`, preserving the files' 2-space format — the diff
+is now 432 lines. **Never re-serialize a catalog file to add rows.**
+
+**BROWSER:** `sortLatest` (in `TopicBrowserSession`) rides the hero as a **Latest** pill beside Category. It
+flattens the selected lanes into one run and sorts by `topicYear` descending, unknowns last, then by name. The
+flag is part of `browseLanesKey` so `BrowseRowsCache` cannot serve the other order.
+
+**OPEN:** tallies/`publicationYear` are read from the name's `(YYYY)`, the target line, then a decade tag — the new
+**artists** only have a year through their `2020s` tag, so they sort as 2020 in Latest. If the member wants real
+dates for people, that needs a new field, which is a schema change for the whole catalog.
+
+---
+
 ## §117 — THE PET'S OPTIONS, THE WALL ON HOME, THE CHAT DELTA, AND TWO RELEASES (v519 / `1.5.27` / `20260970`)
 
 > "now instead of directly starting a game when tapping and holding the curie pet, user will get beautifully

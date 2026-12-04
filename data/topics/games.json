@@ -3276,5 +3276,71 @@
     },
     "tier": 2,
     "byline": ""
+  },
+  {
+    "id": "game-hades-2-2024",
+    "categoryId": "GAMES",
+    "subtype": "Game",
+    "name": "Hades II (2024)",
+    "teaser": "Supergiant's sequel, in early access first and built around a new protagonist who fights the same war from the other side. It is the rare roguelike where the story is the reason to keep dying.",
+    "imageUrl": "",
+    "byline": "Supergiant Games",
+    "exploreAction": {
+      "verb": "Watch",
+      "targetName": "Hades II (2024) first run",
+      "durationMinutes": 45,
+      "instruction": "Watch a first run and notice that every death sends you back to people who have something new to say about it. The loop is the plot."
+    },
+    "tags": [
+      "Roguelike",
+      "Action",
+      "2020s",
+      "Mythology"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "game-metaphor-refantazio-2024",
+    "categoryId": "GAMES",
+    "subtype": "Game",
+    "name": "Metaphor: ReFantazio (2024)",
+    "teaser": "Atlus's fantasy RPG from the Persona team, about a kingdom choosing its next ruler by popular vote. It has the best battle music of 2024 and a calendar that will eat your evenings.",
+    "imageUrl": "",
+    "byline": "Atlus",
+    "exploreAction": {
+      "verb": "Watch",
+      "targetName": "Metaphor: ReFantazio (2024) opening hours",
+      "durationMinutes": 90,
+      "instruction": "Watch the first dungeon and listen to the battle theme — the chanting is the hook. Then notice that the game's politics are not a backdrop: the election is the plot."
+    },
+    "tags": [
+      "RPG",
+      "Turn-Based",
+      "2020s",
+      "Fantasy"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "game-dave-the-diver-2023",
+    "categoryId": "GAMES",
+    "subtype": "Game",
+    "name": "Dave the Diver (2023)",
+    "teaser": "Half diving game, half restaurant management, and somehow neither half feels like the minigame. You catch fish in the morning and serve them at night.",
+    "imageUrl": "",
+    "byline": "Mintrocket",
+    "exploreAction": {
+      "verb": "Watch",
+      "targetName": "Dave the Diver (2023) first day",
+      "durationMinutes": 40,
+      "instruction": "Watch one full in-game day: a dive, then a dinner service. The pleasure is in how the two halves feed each other, and how quickly the menu gets out of hand."
+    },
+    "tags": [
+      "Management",
+      "Adventure",
+      "2020s",
+      "Indie"
+    ],
+    "tier": 1
   }
 ]

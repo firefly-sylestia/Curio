@@ -9161,6 +9161,26 @@ only ever catches taps that mean "not in any of these".
   plus `isUniversalApk = true`; the universal keeps both arm ABIs from
   `ndk.abiFilters`, so 32-bit phones still have a file. `release.yml`'s guard
   loop checks `universal` and `arm64-v8a` only.
+- **The browser has ONE sort option (v519): Latest.** `sortLatest` lives in
+  `TopicBrowserSession` (it survives closing the screen) and rides the hero as
+  a second `SettingsHeroActionPill` beside Category, emphasized while on. It
+  FLATTENS the selected lanes into one run — section headers would break a
+  global year order — sorted by `topicYear` descending with unknowns last
+  (`Int.MIN_VALUE`), then by name. The mode is part of `browseLanesKey`, or
+  `BrowseRowsCache` would serve the previous order. `topicYear` is
+  `CurioTopic.publicationYear()`, so a topic's year is read from its name's
+  `(YYYY)`, then its target line, then a decade tag — which is why the new
+  artists carry a `2020s` tag: without a year they can never place in Latest.
+- **Adding topics is DATA ONLY (v519), deliberately.** New rows are appended to
+  `data/topics/*.json` in the file's own 2-space format — never re-serialized
+  with `json.dump` for the whole file, which rewrote 195k lines the first time
+  it was tried. Every row needs `id` + `name` (unique), `teaser`, `byline`,
+  `exploreAction` (verb / targetName / durationMinutes / instruction), `tags`
+  and `tier`; films and games carry the year IN the name (`Dune: Part Two
+  (2024)`), books add `pageCount`. The 2020s batch added Doechii, Fontaines
+  D.C., Laufey, Victoria Monét, Megan Moroney, Shaboozey and Tommy Richman,
+  eight 2022–2024 albums, Hades II / Metaphor: ReFantazio / Dave the Diver,
+  and Piranesi / Klara and the Sun.
 
 ## Cabinet covers, the open book and the art lane (v407)
 

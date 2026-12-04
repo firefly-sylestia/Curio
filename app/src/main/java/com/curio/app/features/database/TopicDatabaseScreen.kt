@@ -171,6 +171,8 @@ object TopicBrowserSession {
     var savedPage by mutableIntStateOf(0)
     var savedScrollIndex by mutableIntStateOf(0)
     var savedScrollOffset by mutableIntStateOf(0)
+    // v519 — the browser's one sort option. False is the default lane order.
+    var sortLatest by mutableStateOf(false)
 }
 
 @Composable
@@ -203,8 +205,14 @@ fun TopicDatabaseScreen(navController: NavController) {
     fun commitCats(update: (Set<CategoryId>) -> Set<CategoryId>) {
         selectedCatsKey = update(selectedCats).joinToString(",") { it.name }
     }
-    // v105 — the sort control is removed; the browser keeps its default
+    // v105 — the sort dropdown is gone; the browser keeps its default
     // per-lane A–Z order (see the rows builder).
+    // v519 — ONE sort option comes back, as a pill rather than a dropdown:
+    // "Latest", newest publication first. It flattens the lanes into a single
+    // run (headers would break a global year order) and an unreadable year
+    // sorts last, so the control can never bury the things that HAVE a date.
+    var sortLatest by rememberSaveable { mutableStateOf(TopicBrowserSession.sortLatest) }
+    LaunchedEffect(sortLatest) { TopicBrowserSession.sortLatest = sortLatest }
     // v26 — hero search: the search pill morphs the hero into a search field
     // (the Cabinet's search-morph contract) so search/sort/filters all live
     // in the header instead of scrolling inside the list.
@@ -439,9 +447,12 @@ fun TopicDatabaseScreen(navController: NavController) {
     // v387 — the lane signature of the last browse build (see
     // [BrowseRowsCache]): "ALL" or the selected lanes, sorted. Declared here
     // (before the row pass that writes the cache).
-    val browseLanesKey: String = remember(effectiveCats) {
-        if (effectiveCats.isEmpty()) "ALL"
-        else effectiveCats.sorted().joinToString(",") { it.name }
+    val browseLanesKey: String = remember(effectiveCats, sortLatest) {
+        (if (effectiveCats.isEmpty()) "ALL"
+        else effectiveCats.sorted().joinToString(",") { it.name }) +
+            // The ORDER is part of the cache's identity: without this the cached
+            // A–Z page would be served after a tap on Latest (or the reverse).
+            (if (sortLatest) "|LATEST" else "")
     }
 
     // Filtered rows — section headers while browsing All, topic rows always.
@@ -516,7 +527,7 @@ fun TopicDatabaseScreen(navController: NavController) {
     // A cached pass is already RENDERABLE, so the loading slot must not appear
     // over it while the background rebuild runs behind.
     var searchPassReady by remember { mutableStateOf(cachedBrowseRows != null) }
-    LaunchedEffect(catalog, indexedTopics, effectiveCats, needle, doneTopics) {
+    LaunchedEffect(catalog, indexedTopics, effectiveCats, needle, doneTopics, sortLatest) {
         val next = withContext(Dispatchers.Default) {
             if (needle.isEmpty()) {
                 // BROWSE MODE: per-lane with section headers, read straight
@@ -525,6 +536,32 @@ fun TopicDatabaseScreen(navController: NavController) {
                 // browsing (v387). A lane switch only walks the SELECTED
                 // lanes' lists.
                 val rows = buildList {
+                    // v519 — LATEST: one flat run, newest publication first.
+                    // Section headers would break a global year order, so this
+                    // is the same flattening a non-default sort always needed.
+                    if (sortLatest) {
+                        val flat = ArrayList<Pair<CurioCategory, CurioTopic>>()
+                        catalog.forEach { (cat, laneTopics) ->
+                            if (effectiveCats.isNotEmpty() && cat.id !in effectiveCats) return@forEach
+                            laneTopics.forEach { flat += cat to it }
+                        }
+                        flat.sortWith(
+                            compareByDescending<Pair<CurioCategory, CurioTopic>> {
+                                topicYear(it.second) ?: Int.MIN_VALUE
+                            }.thenBy { it.second.name.lowercase() }
+                        )
+                        val doneCount = doneTopics.size
+                        flat.forEach { (cat, topic) ->
+                            add(
+                                DatabaseRow(
+                                    key = topic.id,
+                                    topic = topic,
+                                    done = doneCount > 0 &&
+                                        "${cat.id.name}::${topic.name}" in doneTopics
+                                )
+                            )
+                        }
+                    } else {
                     // v387 — the lane's OWN parsed list (file order), the same
                     // order the index used to hand back: reading it directly is
                     // what keeps a 16k IndexedTopic build out of every open.
@@ -553,6 +590,7 @@ fun TopicDatabaseScreen(navController: NavController) {
                                 )
                             )
                         }
+                    }
                     }
                 }
                 // v387 — remembered for the next open (see [BrowseRowsCache]).
@@ -875,30 +913,54 @@ fun TopicDatabaseScreen(navController: NavController) {
                 // v42 — the Category pill lives INSIDE the hero beside the
                 // title, directly under the Sort/Search pills.
                 titleTrailing = { ink ->
-                    SettingsHeroActionPill(
-                        onClick = {
-                            if (categoryPanelOpen) catPanelQuery = ""
-                            categoryPanelOpen = !categoryPanelOpen
-                        },
-                        glyph = CurioIcons.Tune,
-                        label = if (selectedCats.isEmpty()) "Category · All"
-                                else "Categories · ${selectedCats.size}",
-                        ink = ink,
-                        // v292h — liquid glass category pill
-                        modifier = if (heroGlassOn)
-                            Modifier.liquidGlassCapsule(
-                                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
-                                backdrop = chipGlassBackdrop
-                            )
-                        else Modifier,
-                        // v314 — chevron flips with the panel: ▾ closed, ▴ open.
-                        trailingGlyph = if (categoryPanelOpen)
-                            CurioIcons.KeyboardArrowUp
-                        else CurioIcons.KeyboardArrowDown,
-                        trailingContentDescription = if (categoryPanelOpen) "Hide category options"
-                            else "Show category options",
-                        emphasized = categoryPanelOpen || selectedCats.isNotEmpty()
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        SettingsHeroActionPill(
+                            onClick = {
+                                if (categoryPanelOpen) catPanelQuery = ""
+                                categoryPanelOpen = !categoryPanelOpen
+                            },
+                            glyph = CurioIcons.Tune,
+                            label = if (selectedCats.isEmpty()) "Category · All"
+                                    else "Categories · ${selectedCats.size}",
+                            ink = ink,
+                            // v292h — liquid glass category pill
+                            modifier = if (heroGlassOn)
+                                Modifier.liquidGlassCapsule(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                                    backdrop = chipGlassBackdrop
+                                )
+                            else Modifier,
+                            // v314 — chevron flips with the panel: ▾ closed, ▴ open.
+                            trailingGlyph = if (categoryPanelOpen)
+                                CurioIcons.KeyboardArrowUp
+                            else CurioIcons.KeyboardArrowDown,
+                            trailingContentDescription = if (categoryPanelOpen) "Hide category options"
+                                else "Show category options",
+                            emphasized = categoryPanelOpen || selectedCats.isNotEmpty()
+                        )
+                        // v519 — the Latest toggle. Emphasized while it is on,
+                        // which is the same language the Category pill uses for
+                        // "this filter is doing something".
+                        SettingsHeroActionPill(
+                            onClick = { sortLatest = !sortLatest },
+                            glyph = CurioIcons.Schedule,
+                            label = "Latest",
+                            ink = ink,
+                            modifier = if (heroGlassOn)
+                                Modifier.liquidGlassCapsule(
+                                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                                    backdrop = chipGlassBackdrop
+                                )
+                            else Modifier,
+                            contentDescription = if (sortLatest)
+                                "Newest first, tap for the lane order"
+                            else "Sort newest first",
+                            emphasized = sortLatest
+                        )
+                    }
                 },
                 // Passed as a NAMED argument (not trailing-lambda syntax): the
                 // @Composable slot isn't the last parameter, and the trailing

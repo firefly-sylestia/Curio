@@ -63103,5 +63103,51 @@
       "durationMinutes": 30,
       "instruction": "Start reading Predictably Irrational. Focus on the themes and ideas that resonate with you."
     }
+  },
+  {
+    "id": "book-piranesi-2020",
+    "categoryId": "BOOKS",
+    "subtype": "Novel",
+    "name": "Piranesi",
+    "teaser": "Susanna Clarke's second novel, narrated by a man who lives in an infinite house of statues and tides and keeps a journal because he is told to. It is a mystery about a room you are already inside.",
+    "imageUrl": "",
+    "byline": "Susanna Clarke",
+    "exploreAction": {
+      "verb": "Read",
+      "targetName": "Piranesi (2020) in full",
+      "durationMinutes": 240,
+      "instruction": "Read the first two journal entries without trying to solve anything. The narrator's voice is the puzzle: he is precise about everything except the one thing that would explain his life."
+    },
+    "tags": [
+      "Fantasy",
+      "Mystery",
+      "2020s",
+      "British"
+    ],
+    "tier": 1,
+    "pageCount": 245
+  },
+  {
+    "id": "book-klara-and-the-sun-2021",
+    "categoryId": "BOOKS",
+    "subtype": "Novel",
+    "name": "Klara and the Sun",
+    "teaser": "Kazuo Ishiguro's novel told by an Artificial Friend in a shop window, who watches the sun and the people outside and builds a theory of both. It is about love, and about being replaceable.",
+    "imageUrl": "",
+    "byline": "Kazuo Ishiguro",
+    "exploreAction": {
+      "verb": "Read",
+      "targetName": "Klara and the Sun (2021) in full",
+      "durationMinutes": 300,
+      "instruction": "Read the shop-window chapters closely — Klara's understanding of the sun is the whole novel in miniature. Then read the ending and notice what the book refuses to give her."
+    },
+    "tags": [
+      "Literary Fiction",
+      "Sci-Fi",
+      "2020s",
+      "British"
+    ],
+    "tier": 1,
+    "pageCount": 303
   }
 ]

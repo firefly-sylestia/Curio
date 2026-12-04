@@ -87354,5 +87354,174 @@
     ],
     "geniusUrl": "https://genius.com/albums/unkle/psyence-fiction",
     "synopsis": "UNKLE was the project of DJ Shadow and James Lavelle, and this debut album, released in 1998, was one of the most anticipated records of the trip-hop era. The record features an astonishing cast of guest vocalists, including Thom Yorke, Richard Ashcroft and Ian Brown, and its sound, built on DJ Shadow's sample-based production, was a dark, cinematic blend of hip-hop, rock and electronic music. The centerpiece, 'Rabbit in Your Headlights', with Thom Yorke's haunted vocals and its famous video, became an instant classic, and the album was hailed as a landmark. It is the sound of two geniuses colliding, and it remains one of the great records of the trip-hop era."
+  },
+  {
+    "id": "album-chappell-roan-midwest-princess",
+    "categoryId": "ALBUMS",
+    "subtype": "Album",
+    "name": "The Rise and Fall of a Midwest Princess",
+    "teaser": "Chappell Roan's debut, released in 2023 and only a hit much later — a decade of failed label deals compressed into 14 songs about wanting to be kissed and wanting to be seen.",
+    "imageUrl": "",
+    "byline": "Chappell Roan",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "The Rise and Fall of a Midwest Princess (2023) end-to-end",
+      "durationMinutes": 49,
+      "instruction": "Play 'Good Luck, Babe!' after this album, not before — it was written later and it answers the record. Then listen to 'Red Wine Supernova' and count the key changes in the last chorus."
+    },
+    "tags": [
+      "Pop",
+      "2020s",
+      "Synth-Pop"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "album-billie-eilish-hit-me-hard-and-soft",
+    "categoryId": "ALBUMS",
+    "subtype": "Album",
+    "name": "Hit Me Hard and Soft",
+    "teaser": "Billie Eilish's third album: ten tracks, no singles released ahead of it, produced with her brother Finneas. It is the quietest loud record of 2024.",
+    "imageUrl": "",
+    "byline": "Billie Eilish",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Hit Me Hard and Soft (2024) end-to-end",
+      "durationMinutes": 43,
+      "instruction": "Listen on headphones, in order, because the bass is mixed below the vocal on purpose. 'Lunch' is the obvious one; 'Birds of a Feather' is the one that will still be played in ten years."
+    },
+    "tags": [
+      "Pop",
+      "2020s",
+      "Alternative"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "album-beyonce-cowboy-carter",
+    "categoryId": "ALBUMS",
+    "subtype": "Album",
+    "name": "Cowboy Carter",
+    "teaser": "Beyoncé's country record, made after the genre told her she did not belong in it. Twenty-seven tracks that use the form to argue with the form.",
+    "imageUrl": "",
+    "byline": "Beyoncé",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Cowboy Carter (2024) end-to-end",
+      "durationMinutes": 78,
+      "instruction": "Start with 'Texas Hold 'Em', then go straight to 'Ya Ya' and hear how far the album is willing to leave the genre behind. The cover of 'Blackbird' is the thesis."
+    },
+    "tags": [
+      "Country",
+      "Pop",
+      "2020s",
+      "Americana"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "album-dua-lipa-radical-optimism",
+    "categoryId": "ALBUMS",
+    "subtype": "Album",
+    "name": "Radical Optimism",
+    "teaser": "Dua Lipa's third album, built with a band rather than a producer and recorded live in places — a disco record that keeps its instruments audible.",
+    "imageUrl": "",
+    "byline": "Dua Lipa",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Radical Optimism (2024) end-to-end",
+      "durationMinutes": 36,
+      "instruction": "Play 'Houdini' and listen to the bassline rather than the vocal — it is the part doing the work. Then compare it with 'Don't Start Now' and hear what changed when she stopped chasing the radio."
+    },
+    "tags": [
+      "Pop",
+      "Dance",
+      "2020s"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "album-sza-sos",
+    "categoryId": "ALBUMS",
+    "subtype": "Album",
+    "name": "SOS",
+    "teaser": "SZA's second album: twenty-three tracks that refuse to settle into one mood, and a record-breaking run at No. 1 on the R&B chart.",
+    "imageUrl": "",
+    "byline": "SZA",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "SOS (2022) end-to-end",
+      "durationMinutes": 68,
+      "instruction": "Start with 'Kill Bill', then play 'Nobody Gets Me' and notice how little the two songs share beyond her voice. The album is a mixtape in the old sense: a place to try things."
+    },
+    "tags": [
+      "R&B",
+      "2020s",
+      "Alternative R&B"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "album-olivia-rodrigo-guts",
+    "categoryId": "ALBUMS",
+    "subtype": "Album",
+    "name": "Guts",
+    "teaser": "Olivia Rodrigo's second album, written in the gap between being a teenager and being a person people watch. Twelve songs, no ballads where a guitar would do.",
+    "imageUrl": "",
+    "byline": "Olivia Rodrigo",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Guts (2023) end-to-end",
+      "durationMinutes": 39,
+      "instruction": "Play 'Bad Idea Right?' and follow the spoken verses — the jokes are load-bearing. Then play 'Vampire' and listen to how the piano turns into a guitar without anyone announcing it."
+    },
+    "tags": [
+      "Pop",
+      "Rock",
+      "2020s"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "album-paramore-this-is-why",
+    "categoryId": "ALBUMS",
+    "subtype": "Album",
+    "name": "This Is Why",
+    "teaser": "Paramore's sixth album, made after a long pause — a post-punk record about being too anxious to leave the house, and the sound of a band arguing with its own legacy.",
+    "imageUrl": "",
+    "byline": "Paramore",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "This Is Why (2023) end-to-end",
+      "durationMinutes": 36,
+      "instruction": "Play the title track and listen to the bass — it carries the melody while the guitar refuses to. Then go back to 'Misery Business' and hear how far the band moved."
+    },
+    "tags": [
+      "Rock",
+      "Post-Punk",
+      "2020s"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "album-mitski-land-inhospitable",
+    "categoryId": "ALBUMS",
+    "subtype": "Album",
+    "name": "The Land Is Inhospitable and So Are We",
+    "teaser": "Mitski's seventh album, recorded with a full orchestra and a choir, and her warmest-sounding record on purpose. Eleven songs about loving something you cannot keep.",
+    "imageUrl": "",
+    "byline": "Mitski",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "The Land Is Inhospitable and So Are We (2023) end-to-end",
+      "durationMinutes": 38,
+      "instruction": "Start with 'My Love Mine All Mine' and listen to how little happens — one chord, one promise. Then play 'I'm Your Man' and hear the same stillness used as a threat."
+    },
+    "tags": [
+      "Indie",
+      "Folk",
+      "2020s"
+    ],
+    "tier": 1
   }
 ]

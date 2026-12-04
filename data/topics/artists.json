@@ -21368,5 +21368,154 @@
     ],
     "tier": 1,
     "byline": ""
+  },
+  {
+    "id": "artist-doechii",
+    "categoryId": "ARTISTS",
+    "subtype": "Artist",
+    "name": "Doechii",
+    "teaser": "Tampa-raised rapper whose 'Alligator Bites Never Heal' mixtape took Best Rap Album at the 2025 Grammys, only the third woman ever to win that category. 'Denial Is a River' plays like a therapy session set to a beat.",
+    "imageUrl": "",
+    "byline": "",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Alligator Bites Never Heal (2024) end-to-end",
+      "durationMinutes": 45,
+      "instruction": "Start with 'Denial Is a River' and follow the voices: she is playing both sides of an argument, and the switch between them is the whole song. Then play 'Anxiety' and notice how little the beat does under her — the words are the instrument."
+    },
+    "tags": [
+      "Hip-Hop",
+      "Rap",
+      "2020s",
+      "Florida"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "artist-fontaines-dc",
+    "categoryId": "ARTISTS",
+    "subtype": "Artist",
+    "name": "Fontaines D.C.",
+    "teaser": "Dublin band that began as a poetry group before becoming the sharpest post-punk act of its generation. 'Dogrel' (2019) is a love letter to a city, and 'Romance' (2024) deliberately stopped sounding like the band that wrote it.",
+    "imageUrl": "",
+    "byline": "",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Romance (2024) end-to-end",
+      "durationMinutes": 37,
+      "instruction": "Play 'Starburster' first — the gasping delivery is a panic attack written as a chorus. Then go back to 'Boys in the Better Land' and hear how much cleaner and angrier they sounded five years earlier."
+    },
+    "tags": [
+      "Post-Punk",
+      "Rock",
+      "Irish",
+      "2020s"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "artist-laufey",
+    "categoryId": "ARTISTS",
+    "subtype": "Artist",
+    "name": "Laufey",
+    "teaser": "Icelandic-Chinese singer who writes jazz standards as if the Great American Songbook never closed, and won Best Traditional Pop Vocal Album for 'Bewitched' (2023).",
+    "imageUrl": "",
+    "byline": "",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Bewitched (2023) end-to-end",
+      "durationMinutes": 48,
+      "instruction": "Listen to 'From the Start' and count how many times the song changes feel — it keeps slipping between bossa nova and torch ballad. Then play 'Valentine' and hear the same trick used sadder."
+    },
+    "tags": [
+      "Jazz",
+      "Pop",
+      "2020s",
+      "Iceland"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "artist-victoria-monet",
+    "categoryId": "ARTISTS",
+    "subtype": "Artist",
+    "name": "Victoria Monét",
+    "teaser": "Spent a decade writing hits for other people before 'Jaguar II' (2023) made her a star in her own right and took Best New Artist at the 2024 Grammys.",
+    "imageUrl": "",
+    "byline": "",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Jaguar II (2023) end-to-end",
+      "durationMinutes": 37,
+      "instruction": "Play 'On My Mama' and listen to the vocal stacking — the chorus is her voice four times, doing four different jobs. Then read the credits on any Ariana Grande album from the last decade and see how long this took."
+    },
+    "tags": [
+      "R&B",
+      "Pop",
+      "2020s"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "artist-megan-moroney",
+    "categoryId": "ARTISTS",
+    "subtype": "Artist",
+    "name": "Megan Moroney",
+    "teaser": "Georgia country singer who built a following one honest breakup song at a time. 'Tennessee Orange' turns on a single detail — wearing a rival team's colours for a boy — and 'Lucky' (2023) made her a headline act.",
+    "imageUrl": "",
+    "byline": "",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Lucky (2023) end-to-end",
+      "durationMinutes": 41,
+      "instruction": "Start with 'Tennessee Orange' and notice that the whole song turns on the shirt instead of a confession. Then play 'I'm Not Pretty' and see the same trick used sharper."
+    },
+    "tags": [
+      "Country",
+      "2020s"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "artist-shaboozey",
+    "categoryId": "ARTISTS",
+    "subtype": "Artist",
+    "name": "Shaboozey",
+    "teaser": "Virginia singer-rapper whose 'A Bar Song (Tipsy)' rode a J-Kwon sample to 19 weeks at No. 1 on the Hot 100, tying the longest run in the chart's history. It is a country song, a hip-hop song and a drinking song at once.",
+    "imageUrl": "",
+    "byline": "",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Where I've Been, Isn't Where I'm Going (2024) end-to-end",
+      "durationMinutes": 42,
+      "instruction": "Play 'A Bar Song' once for the chorus, then again for the banjo. The sample and the steel guitar are doing the same job, which is why the record crossed over without changing a thing."
+    },
+    "tags": [
+      "Country",
+      "Hip-Hop",
+      "2020s"
+    ],
+    "tier": 1
+  },
+  {
+    "id": "artist-tommy-richman",
+    "categoryId": "ARTISTS",
+    "subtype": "Artist",
+    "name": "Tommy Richman",
+    "teaser": "Virginia singer whose falsetto on 'Million Dollar Baby' (2024) made a bedroom-recorded single the most inescapable snippet of its year before it even had a video.",
+    "imageUrl": "",
+    "byline": "",
+    "exploreAction": {
+      "verb": "Listen",
+      "targetName": "Million Dollar Baby (2024) single",
+      "durationMinutes": 3,
+      "instruction": "Listen for the moment the beat drops out under the falsetto — the whole song is built around that one hole. Then play it next to a 2000s Timbaland record and hear the same space being used."
+    },
+    "tags": [
+      "R&B",
+      "Pop",
+      "2020s"
+    ],
+    "tier": 1
   }
 ]
