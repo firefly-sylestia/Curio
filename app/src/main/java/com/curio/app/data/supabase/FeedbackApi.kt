@@ -130,15 +130,30 @@ data class FeedbackResults(
 }
 
 /**
+ * One written answer, with the member who wrote it. [authorId] is null only on
+ * answers given before forms were signed; they read as "Anonymous" forever.
+ */
+data class FeedbackWrittenAnswer(
+    val questionId: String,
+    val text: String,
+    val authorId: String? = null,
+    val authorName: String = "",
+    val authorHandle: String = "",
+    val createdAtMillis: Long = 0L
+) {
+    val signed: Boolean get() = !authorId.isNullOrBlank()
+}
+
+/**
  * The feedback forms' REST layer — the only place the app talks to
  * `feedback_forms`, `feedback_answers` and `feedback_skips`.
  *
  * Every rule the UI enforces (the team's forms switch, the one-form-at-a-time
  * rule, the fourteen-day clock, the question and option ceilings) is enforced
  * again in `supabase/schema.sql`. This layer never assumes the client is the
- * guard, and it never sends anything that could identify the member who
- * answered: [FeedbackAnswer] carries no user, device or account field, and the
- * schema has nowhere to put one.
+ * guard. Answers are SIGNED: each one carries the member who gave it, read from
+ * the session's OWN token rather than from a caller, so the team can read a
+ * written answer and reply to the person who wrote it. Skips stay unattributed.
  */
 object FeedbackApi {
 
@@ -346,8 +361,9 @@ object FeedbackApi {
         }
 
     /**
-     * Sends the member's answers. Anonymous by construction: the payload is the
-     * answers and the form, and there is no identity column to add to it.
+     * Sends the member's answers, signed with the session's own account so the
+     * team can read who wrote a written answer and reply to them. The id comes
+     * from the token, never from a caller, and the schema re-checks it.
      */
     suspend fun submit(
         accessToken: String,
@@ -382,6 +398,11 @@ object FeedbackApi {
             val payload = JSONObject()
                 .put("form_id", formId)
                 .put("answers", array)
+            // Pinned again server-side: `author_id = auth.uid()` is the insert
+            // policy's own check, so a modified client can never sign someone
+            // else's answer.
+            val authorId = SupabaseClient.userIdFromAccessToken(accessToken)
+            if (!authorId.isNullOrBlank()) payload.put("author_id", authorId)
             val request = SupabaseClient.requestBuilder(ANSWERS, accessToken)
                 .header("Prefer", "return=minimal")
                 .post(payload.toString().toRequestBody(jsonMediaType))
@@ -435,34 +456,71 @@ object FeedbackApi {
         }
 
     /**
-     * The written answers themselves, in the order they arrived — the team
-     * reads these beside the tally. Newest first, capped, and only readable by
-     * a member with the forms switch (RLS refuses everyone else).
+     * The written answers themselves, newest first, each with the member who
+     * wrote it — the team reads these beside the tally, and a written answer is
+     * the one place the team may want to reply, so the author travels with it.
+     * Only a member with the forms switch can read them (RLS refuses everyone
+     * else), and the names are resolved live from `profiles`.
      */
     suspend fun writtenAnswers(
         accessToken: String,
         formId: String,
-        limit: Int = 120
-    ): Result<List<Pair<String, String>>> = withContext(Dispatchers.IO) {
-        mapped {
-            val path = "$ANSWERS?select=answers,created_at&form_id=eq.$formId" +
-                "&order=created_at.desc&limit=$limit"
-            val request = SupabaseClient.requestBuilder(path, accessToken).get().build()
-            val rows = JSONArray(SupabaseClient.executeBody(request))
-            buildList {
-                for (index in 0 until rows.length()) {
-                    val row = rows.optJSONObject(index) ?: continue
-                    val answers = row.optJSONArray("answers") ?: continue
-                    for (a in 0 until answers.length()) {
-                        val entry = answers.optJSONObject(a) ?: continue
-                        val text = entry.optString("text")
-                        if (text.isNotBlank() && text != "null") {
-                            add(entry.optString("id") to text)
-                        }
-                    }
-                }
+        limit: Int = 200
+    ): Result<List<FeedbackWrittenAnswer>> = withContext(Dispatchers.IO) {
+        val parsed = mapped { parseWrittenAnswers(accessToken, formId, limit) }
+        if (parsed.isFailure) {
+            return@withContext Result.failure(parsed.exceptionOrNull()!!)
+        }
+        val raw = parsed.getOrThrow()
+        if (raw.isEmpty()) return@withContext Result.success(raw)
+        // One request for every distinct author — outside [mapped], because
+        // `mapped` is not a suspend block and the names come over the network.
+        // A deleted profile simply leaves the answer unnamed, never fails it.
+        val people = SocialApi.people(
+            accessToken,
+            raw.mapNotNull { it.authorId }.distinct()
+        ).getOrDefault(emptyMap())
+        Result.success(
+            raw.map { answer ->
+                val person = answer.authorId?.let { people[it] } ?: return@map answer
+                answer.copy(
+                    authorName = person.displayName.ifBlank { person.handle },
+                    authorHandle = person.handle
+                )
+            }
+        )
+    }
+
+    /** Reads the answer rows and flattens them, author and all. Never suspends. */
+    private fun parseWrittenAnswers(
+        accessToken: String,
+        formId: String,
+        limit: Int
+    ): List<FeedbackWrittenAnswer> {
+        val path = "$ANSWERS?select=answers,created_at,author_id&form_id=eq.$formId" +
+            "&order=created_at.desc&limit=$limit"
+        val request = SupabaseClient.requestBuilder(path, accessToken).get().build()
+        val rows = JSONArray(SupabaseClient.executeBody(request))
+        val raw = ArrayList<FeedbackWrittenAnswer>()
+        for (index in 0 until rows.length()) {
+            val row = rows.optJSONObject(index) ?: continue
+            val answers = row.optJSONArray("answers") ?: continue
+            val authorId = row.optString("author_id")
+                .takeIf { it.isNotBlank() && it != "null" }
+            val at = epochMillis(row.optString("created_at"))
+            for (a in 0 until answers.length()) {
+                val entry = answers.optJSONObject(a) ?: continue
+                val text = entry.optString("text")
+                if (text.isBlank() || text == "null") continue
+                raw += FeedbackWrittenAnswer(
+                    questionId = entry.optString("id"),
+                    text = text,
+                    authorId = authorId,
+                    createdAtMillis = at
+                )
             }
         }
+        return raw
     }
 
     // ── parsing ──────────────────────────────────────────────────────────

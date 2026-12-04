@@ -2251,12 +2251,17 @@ alter table public.dm_messages drop column if exists migration_state;
 -- Online Mode on: it shows on Home and lives in Support for later.
 --
 -- SECURITY / PRIVACY RULES (read before changing anything here):
---  • ANONYMOUS. `feedback_answers` carries NO user id, no device id and no
---    session of any kind — there is deliberately nothing here that could link
---    an answer to an account, and nothing may ever be added. The app keeps a
---    local "already answered" flag per form; the server cannot (and must not)
---    enforce one-answer-per-member, because enforcing it is exactly what would
---    make the answers traceable.
+--  • SIGNED ANSWERS (v1.5.26). `feedback_answers` carries `author_id`, the
+--    account that sent it, so the team can read a written answer and reply to
+--    the member who wrote it. The column is PINNED to the caller by the insert
+--    policy (`author_id = auth.uid()`), so a client can never sign an answer
+--    with somebody else's name. Answers given before this column existed keep
+--    a NULL author and read as "Anonymous" — nothing back-fills them.
+--  • SKIPS STAY ANONYMOUS. `feedback_skips` carries no identity of any kind:
+--    "not now" is a gesture, not a message, and there is nothing to reply to.
+--  • The app keeps a local "already answered" flag per form; the server does
+--    not enforce one-answer-per-member, because that would turn the answer
+--    into a lookup rather than something the team may read.
 --  • WRITE-ONLY FOR MEMBERS: a member with a signed-in token may INSERT an
 --    answer or a skip while the form is LIVE, and may never SELECT either
 --    table. Reading is the team's (`curio_admin_can('forms')`).
@@ -2300,15 +2305,22 @@ create index if not exists feedback_forms_live_idx
     on public.feedback_forms (published_at desc)
     where status = 'live';
 
--- One member's answers to one form. NO identity columns, by design.
+-- One member's answers to one form, signed with the member who sent them.
 create table if not exists public.feedback_answers (
     id         uuid primary key default gen_random_uuid(),
     form_id    uuid not null references public.feedback_forms (id) on delete cascade,
+    -- The account that sent it. NULL only on rows written before v1.5.26.
+    author_id  uuid references auth.users (id) on delete set null,
     answers    jsonb not null,
     created_at timestamptz not null default now(),
     check (jsonb_typeof(answers) = 'array'),
     check (jsonb_array_length(answers) between 1 and 5)
 );
+
+-- `create table if not exists` leaves an EXISTING table alone, so a deployment
+-- that predates the column gets it added here rather than assumed.
+alter table public.feedback_answers
+    add column if not exists author_id uuid references auth.users (id) on delete set null;
 
 create index if not exists feedback_answers_form_idx
     on public.feedback_answers (form_id, created_at desc);
@@ -2362,7 +2374,9 @@ drop policy if exists fa_insert_while_live on public.feedback_answers;
 create policy fa_insert_while_live on public.feedback_answers
     for insert to authenticated
     with check (
-        exists (
+        -- An answer is always signed by the account that sends it.
+        author_id = auth.uid()
+        and exists (
             select 1 from public.feedback_forms f
              where f.id = form_id
                and (
@@ -3392,23 +3406,38 @@ begin
         raise warning 'FAIL  missing tables: %', missing;
     end if;
 
-    -- ── the forms are anonymous, and stay that way ────────────────────────
-    -- The whole promise of the feedback form is that an answer cannot be
-    -- traced to the account that gave it. A future column named for a user
-    -- (id, owner, author, device, session…) on either answer table would
-    -- break that promise silently, so it breaks the paste instead.
-    select string_agg(c.relname || '.' || a.attname, ', ')
+    -- ── answers are SIGNED, skips are not ─────────────────────────────────
+    -- v1.5.26 reversed the old anonymity rule on purpose: the team reads a
+    -- written answer and replies to its author, so the answer table MUST carry
+    -- one. The skip table must NOT — a "not now" has nobody to reply to, and
+    -- an identity column there would break the paste.
+    if exists (
+        select 1
+          from pg_attribute a
+          join pg_class c on c.oid = a.attrelid
+          join pg_namespace n on n.oid = c.relnamespace
+         where n.nspname = 'public'
+           and c.relname = 'feedback_answers'
+           and a.attname = 'author_id'
+           and a.attnum > 0 and not a.attisdropped
+    ) then
+        raise notice 'PASS  every form answer carries its author';
+    else
+        raise warning 'FAIL  feedback_answers has no author_id column';
+    end if;
+
+    select string_agg(a.attname, ', ')
       into anon_open
       from pg_attribute a
       join pg_class c on c.oid = a.attrelid
       join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public'
-       and c.relname in ('feedback_answers', 'feedback_skips')
+       and c.relname = 'feedback_skips'
        and a.attnum > 0 and not a.attisdropped
        and a.attname ~* '(user|owner|author|device|session|account|profile)';
     if anon_open is null then
-        raise notice 'PASS  the form answers carry no identity';
+        raise notice 'PASS  the form skips carry no identity';
     else
-        raise warning 'FAIL  identity columns on form answers: %', anon_open;
+        raise warning 'FAIL  identity columns on form skips: %', anon_open;
     end if;
 end $$;

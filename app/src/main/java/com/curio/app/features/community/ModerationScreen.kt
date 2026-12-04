@@ -575,7 +575,16 @@ fun ModerationScreen(navController: NavController) {
                     // as they like, publish it, then read the answers counted.
                     item(key = "forms") {
                         val active = token
-                        if (active != null) ModerationFormsTab(accessToken = active)
+                        if (active != null) {
+                            ModerationFormsTab(
+                                accessToken = active,
+                                onMessage = { userId, handle ->
+                                    navController.navigate(
+                                        CurioRoutes.directMessage(userId, handle)
+                                    ) { launchSingleTop = true }
+                                }
+                            )
+                        }
                     }
                 } else {
 

@@ -1,6 +1,7 @@
 package com.curio.app.features.feedback
 
 import android.content.Context
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.curio.app.data.AppPreferences
@@ -220,12 +222,13 @@ object FeedbackFormState {
 }
 
 /**
- * The forms' card: the page's standout tile while a form is live.
+ * The forms' card: one quiet row while a form is live.
  *
- * Filled in the app's own accent tone (the same strong pair the updater's
- * "Download & install" pill wears) instead of the pale wash a settings card
- * has, because this is the one tile on Support and Home asking the member to
- * DO something.
+ * It used to be a full-bleed tile in the app's accent tone, and on Home that
+ * read as a banner shouting over the page. It now sits on the same pale wash
+ * as every other settings card and spends the accent on one small glyph and
+ * the Answer pill, so the form is easy to find without colouring the page
+ * around it (v1.5.26).
  */
 @Composable
 fun FeedbackFormCard(
@@ -235,103 +238,97 @@ fun FeedbackFormCard(
     onNever: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val dark = isCurioDarkTheme()
-    val fill = if (dark) CurioColors.HomeRosewoodDark else CurioColors.CoralBlush
-    val ink = if (dark) CurioColors.CoralBlush else CurioColors.DeepPlum
+    val accent = curioRoseInk()
+    val ink = if (isCurioDarkTheme()) CurioColors.CoralBlush else CurioColors.DeepPlum
     val questions = form.questions.size
     val minutes = if (questions <= 2) "a minute" else "two minutes"
 
     Surface(
         onClick = onOpen,
-        shape = RoundedCornerShape(22.dp),
-        color = fill,
-        contentColor = ink,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        ),
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(ink.copy(alpha = 0.14f)),
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(
+                            lerp(
+                                MaterialTheme.colorScheme.surfaceContainerLow,
+                                accent,
+                                0.18f
+                            )
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
-                    CurioIcon(CurioIcons.AutoAwesome, null, tint = ink, size = 20.dp)
+                    CurioIcon(CurioIcons.AutoAwesome, null, tint = accent, size = 16.dp)
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "A word from us",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.6.sp
+                        form.title,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.ExtraBold
                         ),
-                        color = ink.copy(alpha = 0.75f)
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        form.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold
+                        "$questions question${if (questions == 1) "" else "s"} · " +
+                            "about $minutes",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(accent)
+                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                ) {
+                    Text(
+                        "Answer",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold
                         ),
                         color = ink
                     )
                 }
             }
-            if (form.intro.isNotBlank()) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    form.intro,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ink.copy(alpha = 0.9f)
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "$questions question${if (questions == 1) "" else "s"} · about $minutes · " +
-                    "answers are anonymous",
-                style = MaterialTheme.typography.bodySmall,
-                color = ink.copy(alpha = 0.8f)
-            )
-            Spacer(Modifier.height(14.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Surface(
-                    onClick = onOpen,
-                    shape = RoundedCornerShape(50),
-                    color = ink,
-                    contentColor = fill
-                ) {
-                    Text(
-                        "Take it now",
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontWeight = FontWeight.Bold
-                        ),
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-                    )
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "Not now",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = ink.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .clickable { onSkip() }
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "Never",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ink.copy(alpha = 0.7f),
+                    "Never show",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .clickable { onNever() }
-                        .padding(horizontal = 10.dp, vertical = 10.dp)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
             }
         }
@@ -412,7 +409,7 @@ fun FeedbackFormSheet(
                         )
                     )
                     Text(
-                        (if (testing) "A test run · " else "Anonymous · ") +
+                        (if (testing) "A test run · " else "Signed · ") +
                             "${form.questions.size} question" +
                             if (form.questions.size == 1) "" else "s",
                         style = MaterialTheme.typography.bodySmall,
@@ -443,8 +440,8 @@ fun FeedbackFormSheet(
                     "This is the team's own walkthrough. It is counted separately, " +
                         "and a member never sees it."
                 } else {
-                    "Your answers arrive without your name, your account or your " +
-                        "device attached to them. Nobody can tell which ones were yours."
+                    "Your answers arrive with your name on them, so the team can " +
+                        "read a written answer and reply to you directly."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

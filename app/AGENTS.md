@@ -9085,15 +9085,29 @@ only ever catches taps that mean "not in any of these".
 - **The server is `supabase/schema.sql` §6f** (`feedback_forms`,
   `feedback_answers`, `feedback_skips`, `curio_publish_feedback_form`,
   `curio_close_feedback_form`, `curio_feedback_tally`).
-- **Answers are anonymous by construction, and that is a hard contract.**
-  Neither answer table carries a user, device, session or account column, and
-  §8's self-check now FAILS the paste if one is ever added. Members may INSERT
-  an answer (or a skip) while the form is live and may never SELECT one back;
-  reading is the team's, behind `curio_admin_can('forms')`. A member's
-  "already answered" and "never show me" states are LOCAL only
-  (`AppPreferences.feedbackAnsweredIds` / `feedbackHiddenIds`), because
-  enforcing one-answer-per-member on the server is exactly what would make an
-  answer traceable.
+- **Answers are SIGNED, and skips are not (v1.5.26 — this reverses the
+  original anonymity rule, on the member's instruction).** `feedback_answers`
+  carries `author_id` (`references auth.users`, `on delete set null`) so the
+  team can read a written answer and reply to whoever wrote it; the insert
+  policy pins it with `author_id = auth.uid()`, so a client can never sign an
+  answer with someone else's name. Rows written before the column existed keep
+  a NULL author and read as "Anonymous" — nothing back-fills them, and
+  `FeedbackWrittenAnswer.signed` is what the UI branches on. `feedback_skips`
+  still carries NO identity of any kind; §8's self-check asserts BOTH (the
+  `author_id` exists on answers, and no identity column ever appears on
+  skips). Members may INSERT an answer (or a skip) while the form is live and
+  may never SELECT either back; reading is the team's, behind
+  `curio_admin_can('forms')`. A member's "already answered" and "never show me"
+  states are LOCAL only (`AppPreferences.feedbackAnsweredIds` /
+  `feedbackHiddenIds`).
+- **A written answer is replyable.** `FeedbackApi.writtenAnswers` returns
+  `FeedbackWrittenAnswer` rows with the author's live name and handle resolved
+  in ONE `SocialApi.people` call, and `ModerationFormsTab`'s `FormResults`
+  renders each one with an avatar, `@handle` and a **Message** pill that
+  navigates to `CurioRoutes.directMessage(userId, handle)`. The list shows
+  `WRITTEN_PREVIEW` (5) and then a **Show all N answers** door that actually
+  opens — the v403 shape printed "…and N more" with no door, so anything past
+  the fifth answer was unreadable.
 - **The team's switch is `community_admins.can_manage_forms`**, surfaced in the
   app as `CommunityAdminRow.canManageForms` and `allows("forms")`.
   `curio_set_community_admin` takes it as its eighth argument (the old
@@ -9106,7 +9120,7 @@ only ever catches taps that mean "not in any of these".
   without the walkthrough reaching the members.
 - **The app side is `data/supabase/FeedbackApi.kt`** (models, ceilings, cadence
   constant, REST + RPC) and `features/feedback/FeedbackFormScreen.kt`
-  (`FeedbackFormState`, the standout `FeedbackFormCard`, the answering
+  (`FeedbackFormState`, the compact `FeedbackFormCard`, the answering
   `FeedbackFormSheet`). The sheet is mounted ONCE at the NavHost root, so
   Home's card and Support's card and row all share one sheet.
 - **Where it shows:** Home's card under the deck, Support's card at the top of

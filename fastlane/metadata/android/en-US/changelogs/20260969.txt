@@ -1,0 +1,6 @@
+FIX:
+- Forms: every written answer can be read now, with a Show all door instead of an unopenable "…and more".
+- Forms: written answers carry the member who wrote them, with a Message pill straight into a direct chat.
+
+ADD:
+- Forms: the card on Home and Support is compact and unpainted, one quiet row with an Answer pill.

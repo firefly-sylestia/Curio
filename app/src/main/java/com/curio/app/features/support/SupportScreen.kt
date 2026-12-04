@@ -231,7 +231,7 @@ fun SupportScreen(navController: NavController) {
                                 !OnlineAccount.signedIn ->
                                     "Turn Online mode on to answer"
                                 liveForm == null -> "No form is open right now"
-                                formReady -> "Answering is anonymous · take it when you like"
+                                formReady -> "Take it when you like · your name travels with the answer"
                                 else -> "You have already dealt with this one · " +
                                     "thank you"
                             }

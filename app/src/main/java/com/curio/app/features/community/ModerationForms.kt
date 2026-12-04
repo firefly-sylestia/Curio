@@ -47,6 +47,7 @@ import com.curio.app.data.supabase.FeedbackForm
 import com.curio.app.data.supabase.FeedbackKinds
 import com.curio.app.data.supabase.FeedbackQuestion
 import com.curio.app.data.supabase.FeedbackResults
+import com.curio.app.data.supabase.FeedbackWrittenAnswer
 import com.curio.app.data.supabase.CommunityApi
 import com.curio.app.data.supabase.CommunityCardDraft
 import com.curio.app.data.supabase.KIND_NOTE
@@ -70,14 +71,19 @@ import kotlinx.coroutines.launch
  * a form (up to five questions, up to four options each), TEST it as often as
  * they like, then PUBLISH it. Publishing is one form every fourteen days, the
  * owner can override that, and a new publication closes the one before it. The
- * answers come back here as percentages, with the written ones underneath, and
- * the whole result can be posted to the wall as a note.
+ * answers come back here as percentages, with the written ones underneath —
+ * each signed with the member who wrote it, with a door straight into a direct
+ * chat with them — and the whole result can be posted to the wall as a note.
  *
  * Everything that actually decides any of this lives in the database (see
  * `supabase/schema.sql` §6f): this screen only draws the doors.
  */
 @Composable
-internal fun ModerationFormsTab(accessToken: String) {
+internal fun ModerationFormsTab(
+    accessToken: String,
+    /** Opens a direct chat with one member: (userId, handle). */
+    onMessage: (String, String) -> Unit
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var forms by remember { mutableStateOf<List<FeedbackForm>>(emptyList()) }
@@ -85,7 +91,7 @@ internal fun ModerationFormsTab(accessToken: String) {
     var notice by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<FeedbackResults?>(null) }
-    var written by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var written by remember { mutableStateOf<List<FeedbackWrittenAnswer>>(emptyList()) }
     var building by remember { mutableStateOf<FeedbackForm?>(null) }
     var creating by remember { mutableStateOf(false) }
     var walking by remember { mutableStateOf<FeedbackForm?>(null) }
@@ -306,7 +312,12 @@ internal fun ModerationFormsTab(accessToken: String) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    FormResults(form = live, tally = tally, written = written)
+                    FormResults(
+                        form = live,
+                        tally = tally,
+                        written = written,
+                        onMessage = onMessage
+                    )
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -573,12 +584,16 @@ private fun feedbackKindShort(kind: String): String = when (kind) {
     else -> "pick one"
 }
 
+/** How many written answers show before the rest fold behind one door. */
+private const val WRITTEN_PREVIEW = 5
+
 /** The tally as the team reads it: a bar and a count per option. */
 @Composable
 private fun FormResults(
     form: FeedbackForm,
     tally: FeedbackResults,
-    written: List<Pair<String, String>>
+    written: List<FeedbackWrittenAnswer>,
+    onMessage: (String, String) -> Unit
 ) {
     val accent = curioRoseInk()
     form.questions.forEach { question ->
@@ -588,36 +603,31 @@ private fun FormResults(
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
             )
             if (question.written) {
-                val count = tally.writtenFor(question.id)
+                val answers = written.filter { it.questionId == question.id }
+                val count = answers.size.coerceAtLeast(tally.writtenFor(question.id))
+                // v1.5.26 — the fold below OPENS. It used to print "…and N more"
+                // with no door at all, so anything past the fifth written
+                // answer was unreadable to the one team that has to read it.
+                var expanded by remember(question.id) { mutableStateOf(false) }
                 Text(
                     if (count == 1) "1 written answer" else "$count written answers",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                written.filter { it.first == question.id }
-                    .take(5)
-                    .forEach { (_, text) ->
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = lerp(
-                                MaterialTheme.colorScheme.surfaceContainerLow,
-                                accent,
-                                0.06f
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(10.dp)
-                            )
-                        }
-                    }
-                if (count > 5) {
+                val shown = if (expanded) answers else answers.take(WRITTEN_PREVIEW)
+                shown.forEach { answer -> WrittenAnswerRow(answer, onMessage) }
+                if (answers.size > WRITTEN_PREVIEW) {
                     Text(
-                        "…and ${count - 5} more",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        if (expanded) "Show fewer"
+                        else "Show all ${answers.size} answers",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = accent,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { expanded = !expanded }
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
                     )
                 }
             } else {
@@ -679,6 +689,72 @@ private fun FormResults(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/**
+ * One written answer: who wrote it, what they said, and the door to reply.
+ *
+ * An answer given before forms were signed has a NULL author — it reads as
+ * "Anonymous" and carries no Message pill, because there is nobody to reach.
+ */
+@Composable
+private fun WrittenAnswerRow(
+    answer: FeedbackWrittenAnswer,
+    onMessage: (String, String) -> Unit
+) {
+    val accent = curioRoseInk()
+    val authorId = answer.authorId
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = lerp(MaterialTheme.colorScheme.surfaceContainerLow, accent, 0.05f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (authorId != null) {
+                    SocialAvatar(
+                        seed = authorId,
+                        avatarSize = 24.dp,
+                        ring = false,
+                        animated = false
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        when {
+                            authorId == null -> "Anonymous"
+                            answer.authorName.isBlank() -> "A member"
+                            else -> answer.authorName
+                        },
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                    if (answer.authorHandle.isNotBlank()) {
+                        Text(
+                            "@${answer.authorHandle}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (authorId != null) {
+                    SocialPill(
+                        label = "Message",
+                        onClick = { onMessage(authorId, answer.authorHandle) },
+                        icon = CurioIcons.Chats
+                    )
+                }
+            }
+            Text(answer.text, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 

@@ -1,5 +1,31 @@
 # Prompt.md — the running log of the current request
 
+## §116 — THE FORMS: EVERY ANSWER READABLE, SIGNED, AND ONE TAP FROM A CHAT (v518 / `1.5.26` / `20260969`)
+
+> "so now, the forms, it doesnt show all for, answers, shows + 1 more but i cant expand, also make it non
+> anonymous and a direct chat option to messege. to that user who answered it, and also the form appearing
+> on the home page, its bad make it compact and redesign it, dont make it full corled."
+
+**FOUND:** `FormResults` in `ModerationForms.kt` printed `…and N more` after `.take(5)` with **no door at
+all**; `feedback_answers` was deliberately anonymous (schema §6f, `app/AGENTS.md`'s hard contract, and a §8
+self-check that FAILED the paste on any identity column); `FeedbackApi.writtenAnswers` returned bare
+`(questionId, text)` pairs; and `FeedbackFormCard` was a full-bleed coral/rosewood tile on Home.
+
+**BUILT:** `feedback_answers.author_id` (`references auth.users`, added with an explicit `alter table … add
+column if not exists` because the table already exists in the live deployment), pinned to the caller by the
+insert policy (`author_id = auth.uid()`) so a client cannot sign someone else's answer; answers signed from
+the session's own token; `FeedbackWrittenAnswer` plus ONE `SocialApi.people` call per read; each written
+answer now shows avatar, name, `@handle` and a **Message** pill into
+`CurioRoutes.directMessage(userId, handle)`; the fold is a real **Show all N answers** door; and the card is a
+compact, unpainted row (one accent glyph and an Answer pill) shared by Home and Support.
+
+**OPEN / REQUIRES THE MEMBER:** `supabase/schema.sql` §6f MUST be re-pasted into the Supabase dashboard. The
+app now selects `author_id`, so until it is pasted `writtenAnswers` fails; and because the insert policy
+requires the column, builds older than v1.5.26 cannot answer a live form until they update. Past answers are
+not back-filled — they keep a NULL author and read "Anonymous" forever.
+
+---
+
 ## §115 — THE UNIFIED CURIO WEB REDESIGN (IN PROGRESS)
 
 > "curio auth web. remember. I want you to fully redesign it from nav bar to pages. use universal header and all. and fully redesigning it. so it's beautiful and better use totally new category based colors and all."
