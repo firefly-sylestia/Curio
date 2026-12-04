@@ -1069,12 +1069,25 @@ private const val PERSON_COLUMNS_PRIVACY =
                 .toString()
             val mine = id(myUserId)
             val theirs = id(otherUserId)
-            val directions = listOf(
-                "and(sender.eq.$mine,recipient.eq.$theirs)",
-                "and(sender.eq.$theirs,recipient.eq.$mine)"
+            // v518 — THE PEER SCOPE LIVES *INSIDE* THE `and(...)`.
+            //
+            // The old shape was `or=(and(sender,recipient),created_at.gt.X,…)`,
+            // and PostgREST reads those commas as a TOP-LEVEL or-list: each
+            // stamp became a branch of its own, stripped of the pair it
+            // belonged to, so `created_at.gt.X` alone matched ANY conversation
+            // this account is in. The delta then handed another friend's
+            // brand-new message to the open thread's merge, which is exactly
+            // the reported "messages between two different people showing up
+            // in one another's chat". One `and` per direction per stamp, with
+            // the stamp as its last condition.
+            val pairs = listOf(
+                "sender.eq.$mine,recipient.eq.$theirs",
+                "sender.eq.$theirs,recipient.eq.$mine"
             )
-            val branches = directions.flatMap { direction ->
-                listOf("created_at", "edited_at", "read_at").map { "$direction,$it.gt.$stamp" }
+            val branches = pairs.flatMap { pair ->
+                listOf("created_at", "edited_at", "read_at").map { column ->
+                    "and($pair,$column.gt.$stamp)"
+                }
             }
             val path = "$MESSAGES?select=$MESSAGE_COLUMNS" +
                 "&or=(${branches.joinToString(",")})" +

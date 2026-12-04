@@ -1,5 +1,39 @@
 # Prompt.md — the running log of the current request
 
+## §117 — THE PET'S OPTIONS, THE WALL ON HOME, THE CHAT DELTA, AND TWO RELEASES (v519 / `1.5.27` / `20260970`)
+
+> "now instead of directly starting a game when tapping and holding the curie pet, user will get beautifully
+> animated options, to play games and also hiding it. and also in onboarding curie will say did u know you can
+> play games with me. by holding on me. alsoo turn on social page, like show it on home and add like a dialog
+> to login to see. als theres a bug in chats, sometimes the latest messeges between two different people
+> glitches and showns in one anothers chat the sent or received messeges. it maybe visual glitch or something,
+> so fix this weird glitchy behaviour. also we have way too many releases, make it simple, universal and
+> armv8a only 2 types of releases"
+
+**FOUND (each one read, not guessed):**
+
+- **The pet:** `onLongPress` set `gameMode = true` directly, so a hold had exactly one meaning.
+- **The chat glitch was NOT visual.** `SocialApi.messagesSince` built
+  `or=(and(sender,recipient),created_at.gt.X,…)`; PostgREST reads those commas as a TOP-LEVEL or-list, so each
+  stamp branch lost its peer pair and `created_at.gt.X` alone matched every conversation the account is in.
+  The delta's rows were then merged into the open thread by id — the reported "messages between two different
+  people shown in one another's chat".
+- **Releases:** five APKs per edition (universal + armeabi-v7a + arm64-v8a + x86 + x86_64).
+
+**BUILT:** `PetOptionsMenu` (a sibling of the sprite, anchored above it, scaling up from its bottom edge) with
+**Play a game** (the only thing that arms `gameMode` now) and **Hide for now** (`leavingHome`); a tap while it
+is open dismisses it. Onboarding's last intro slide carries `OnboardingSlideData.curie` — "Did you know you can
+play games with me? Just hold on me." New `features/home/HomeSocialCard.kt`: one quiet row with NO network
+read, opening `CurioRoutes.COMMUNITY` when signed in + Online Mode, else a dialog with a Sign in door to
+`CurioRoutes.SETTINGS_ONLINE`. The delta's branches are now `and(pair,<stamp>.gt.X)` each. The split set is
+`include("arm64-v8a")` + `isUniversalApk = true`, and `release.yml`'s guard loop checks `universal` and
+`arm64-v8a` only.
+
+**NOTES / OPEN:** the universal APK still bundles both arm ABIs (`ndk.abiFilters`), so 32-bit phones install it
+— they simply no longer get a file of their own. x86/x86_64 remain available in DEBUG builds for emulators.
+
+---
+
 ## §116 — THE FORMS: EVERY ANSWER READABLE, SIGNED, AND ONE TAP FROM A CHAT (v518 / `1.5.26` / `20260969`)
 
 > "so now, the forms, it doesnt show all for, answers, shows + 1 more but i cant expand, also make it non

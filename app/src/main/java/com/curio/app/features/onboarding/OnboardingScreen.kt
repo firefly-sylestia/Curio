@@ -637,6 +637,22 @@ private fun OnboardingSlide(slide: OnboardingSlideData) {
                 textAlign = TextAlign.Center,
                 maxLines = 4
             )
+
+            if (slide.curie != null) {
+                Spacer(Modifier.height(if (compact) 10.dp else 14.dp))
+                // Curie's own voice: quieter than the slide's copy, and set in
+                // the editorial face the pet's lines use everywhere else.
+                Text(
+                    text = slide.curie,
+                    style = CurioEditorialBody.copy(
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp
+                    ),
+                    color = ink.copy(alpha = 0.7f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 2
+                )
+            }
         }
     }
 }
@@ -964,7 +980,9 @@ private fun finishOnboarding(context: Context, navController: NavController) {
 private data class OnboardingSlideData(
     val kicker: String,
     val headline: String,
-    val subtext: String
+    val subtext: String,
+    /** A line in Curie's own voice, under the subtext. Null draws nothing. */
+    val curie: String? = null
 )
 
 // v7.102 — intro copy rewritten; each slide opens with a step kicker and
@@ -983,7 +1001,10 @@ private val OnboardingSlides = listOf(
     OnboardingSlideData(
         kicker = "KEEP",
         headline = "Keep what moves you",
-        subtext = "Voice notes, reviews, moodboards, journal pages: save what stays with you, in the format that fits how you think."
+        subtext = "Voice notes, reviews, moodboards, journal pages: save what stays with you, in the format that fits how you think.",
+        // v518 — Curie introduces the game on the last intro slide, because
+        // holding the pet is a gesture nobody discovers by accident.
+        curie = "Did you know you can play games with me? Just hold on me."
     )
 )
 

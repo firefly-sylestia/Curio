@@ -9128,6 +9128,40 @@ only ever catches taps that mean "not in any of these".
   is live. A member who is signed out is told to turn Online mode on rather
   than being shown a form they cannot send.
 
+## The pet's options, the wall on Home, and the chat delta fix (v518)
+
+- **A hold on Curie opens a menu, it does not start a game.** `onLongPress` in
+  `CurioFloatingPet` sets `optionsOpen`, and `PetOptionsMenu` draws a
+  two-row card (Play a game / Hide for now) as a SIBLING of the sprite, offset
+  above the pet's top edge. It must stay a sibling: the pet's own box is 72dp
+  (`FLOAT_SIZE`) and children are measured against it, so a 206dp menu placed
+  inside would wrap and clip. `optionsSize` comes from `onSizeChanged` so the
+  card centres over the pet wherever it sits and clamps on-screen. "Play a
+  game" is the ONLY thing that arms `gameMode`; "Hide for now" sets
+  `leavingHome`, the flower bed's own fade-out. A tap while the menu is up
+  dismisses it instead of booping.
+- **Onboarding introduces the gesture.** `OnboardingSlideData.curie` is an
+  optional line rendered under the slide's subtext (last intro slide: "Did you
+  know you can play games with me? Just hold on me.").
+- **Home carries the wall.** `features/home/HomeSocialCard.kt`: one quiet row,
+  no feed and NO network read. Signed in + Online Mode → navigates to
+  `CurioRoutes.COMMUNITY`; otherwise it opens a dialog explaining the wall with
+  a Sign in door to `CurioRoutes.SETTINGS_ONLINE`. The Community tab itself is
+  still governed by `AppPreferences.communityTabVisible`; Home's row is
+  independent of the nav opt-in.
+- **`SocialApi.messagesSince` — the peer scope MUST be inside the `and(...)`.**
+  It used to build `or=(and(sender,recipient),created_at.gt.X,…)`, and PostgREST
+  reads those commas as a TOP-LEVEL or-list, so each stamp branch lost its peer
+  and matched every conversation the account is in; the delta's rows were then
+  merged into whatever thread was open. That is the reported "messages between
+  two different people showing in one another's chat". The shape now is one
+  `and(sender.eq.…,recipient.eq.…,<stamp>.gt.…)` per direction per stamp. Any
+  future branch added here goes INSIDE that group.
+- **Releases are two files per edition.** `splits.abi.include("arm64-v8a")`
+  plus `isUniversalApk = true`; the universal keeps both arm ABIs from
+  `ndk.abiFilters`, so 32-bit phones still have a file. `release.yml`'s guard
+  loop checks `universal` and `arm64-v8a` only.
+
 ## Cabinet covers, the open book and the art lane (v407)
 
 - **A persisted cover URL is a HINT, never a verdict.**

@@ -316,8 +316,12 @@ jobs:
           # for the same reason the other three are.
           # v486 — THE F-DROID CHECK IS SWITCHED OFF with the build (see the
           # build step): uncomment both when the build comes back.
+          # v518 — TWO FILES PER EDITION: the universal APK and the arm64 one.
+          # armeabi-v7a is served by the universal APK now (see the split list
+          # in app/build.gradle.kts), so a missing 32-bit split is no longer a
+          # failure — a missing arm64 split still is.
           for flavor in core full; do
-            for expected in universal armeabi-v7a arm64-v8a; do
+            for expected in universal arm64-v8a; do
               if [ ! -f "${flavor}/release/Curio-${vname}-${vcode}-${flavor}-${expected}-Android${min_android}+.apk" ]; then
                 echo "::error::Expected release APK missing after rename: $flavor / $expected"
                 exit 1

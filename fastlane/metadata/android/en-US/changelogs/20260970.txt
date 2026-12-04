@@ -1,0 +1,10 @@
+ADD:
+- Curie: holding the pet opens a small menu, play a game or hide her for now.
+- Home: the wall has its own row, with a sign-in dialog when Online mode is off.
+
+FIX:
+- Chats: a message from one friend no longer appears in another conversation.
+- Onboarding: Curie mentions that holding her starts a game.
+
+REMOVE:
+- Releases: two files per edition now, the universal APK and the arm64 one.

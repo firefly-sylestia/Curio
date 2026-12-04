@@ -1,6 +1,11 @@
 package com.curio.app.ui.pet
 
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -12,11 +17,23 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
@@ -33,6 +50,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -42,6 +60,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -49,6 +68,8 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -69,6 +90,8 @@ import com.curio.app.data.TourController
 import com.curio.app.data.ReactionAnim
 import com.curio.app.data.animationById
 import com.curio.app.navigation.CurioRoutes
+import com.curio.app.ui.theme.CurioIcon
+import com.curio.app.ui.theme.CurioIcons
 import java.util.Calendar
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -101,6 +124,114 @@ private val POOF_PX = 96.dp
 /** v120 — the games the pet can play (auto flow + game mode). v263 — POP!.
  *  Game mode cycles through ALL members, so the new round joins in. */
 private enum class PetGame { HIDE_SEEK, CHAMELEON, SPARK, POP }
+
+/**
+ * The pet's long-press options (v518): play a game, or put the pet away.
+ *
+ * Drawn as a rounded card that grows out of the pet's top edge — it scales up
+ * from 0.82 with its transform origin on the BOTTOM CENTRE, so the menu reads
+ * as coming FROM the pet rather than appearing over it. Reducing animations
+ * still leaves the menu fully usable; only the growth is skipped.
+ */
+@Composable
+private fun PetOptionsMenu(
+    visible: Boolean,
+    modifier: Modifier,
+    onPlay: () -> Unit,
+    onHide: () -> Unit
+) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = fadeIn(tween(130)) + scaleIn(
+            animationSpec = tween(200, easing = FastOutSlowInEasing),
+            initialScale = 0.82f,
+            transformOrigin = TransformOrigin(0.5f, 1f)
+        ),
+        exit = fadeOut(tween(110)) + scaleOut(
+            animationSpec = tween(150, easing = FastOutSlowInEasing),
+            targetScale = 0.88f,
+            transformOrigin = TransformOrigin(0.5f, 1f)
+        )
+    ) {
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 12.dp,
+            modifier = Modifier.width(206.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(7.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                PetOptionRow(
+                    icon = CurioIcons.Casino,
+                    title = "Play a game",
+                    hint = "Hide & seek, chameleon, stars, bubbles",
+                    tint = MaterialTheme.colorScheme.primary,
+                    onClick = onPlay
+                )
+                PetOptionRow(
+                    icon = CurioIcons.VisibilityOff,
+                    title = "Hide for now",
+                    hint = "Back to the flower bed",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = onHide
+                )
+            }
+        }
+    }
+}
+
+/** One line of [PetOptionsMenu]: a tinted glyph plate, a title, one hint. */
+@Composable
+private fun PetOptionRow(
+    icon: String,
+    title: String,
+    hint: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 9.dp, vertical = 9.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(tint.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            CurioIcon(icon, null, tint = tint, size = 15.dp)
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                hint,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
 
 /** v120 — one falling star in the star-catch round. */
 private data class FallingStar(val id: Int, val x: Float, val y: Float, val speed: Float)
@@ -330,6 +461,12 @@ fun CurioFloatingPet(
         // ends). The auto-flow scheduler requests random games on its own.
         var gameMode by remember { mutableStateOf(false) }
         var gameRequest by remember { mutableStateOf<PetGame?>(null) }
+        // v518 — the long-press OPTIONS. A hold opens this menu; "Play a game"
+        // is what arms [gameMode] for the next touch, and "Hide for now" sends
+        // the pet back to its flower bed. [optionsSize] is measured so the
+        // card can be centred over the pet wherever it happens to sit.
+        var optionsOpen by remember { mutableStateOf(false) }
+        var optionsSize by remember { mutableStateOf(IntSize.Zero) }
         var gameActive by remember { mutableStateOf(false) }
         // v120 — the 10s star round: stars fall slowly from above; tap one
         // (or drag the pet onto one) to catch it; the score is spoken at
@@ -1781,6 +1918,38 @@ fun CurioFloatingPet(
                 .size(CLOUD_W, CLOUD_H)
         )
 
+        // v518 — THE LONG-PRESS OPTIONS. A SIBLING of the sprite, not a child:
+        // the pet's own box is 72dp, so a 206dp menu inside it would be
+        // measured (and clipped) against 72dp. As a sibling it is measured
+        // against the screen and anchored over the pet's top edge.
+        PetOptionsMenu(
+            visible = optionsOpen,
+            modifier = Modifier
+                .offset {
+                    val w = if (optionsSize.width > 0) optionsSize.width else 200.dp.roundToPx()
+                    val h = if (optionsSize.height > 0) optionsSize.height else 132.dp.roundToPx()
+                    IntOffset(
+                        (pos.x + petPx / 2f - w / 2f).roundToInt()
+                            .coerceIn(0, (maxW - w).toInt().coerceAtLeast(0)),
+                        (pos.y - h - 10.dp.roundToPx()).roundToInt()
+                            .coerceIn(0, (maxH - h).toInt().coerceAtLeast(0))
+                    )
+                }
+                .onSizeChanged { optionsSize = it },
+            onPlay = {
+                optionsOpen = false
+                gameMode = true
+                heartsKey++
+                speakNow(CurioPet.playInitiation())
+            },
+            onHide = {
+                optionsOpen = false
+                // The flower bed's own door: fade out, then sit in the bed
+                // until the member taps it out again.
+                leavingHome = true
+            }
+        )
+
         Box(
             modifier = Modifier
                 .offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }
@@ -1993,7 +2162,11 @@ fun CurioFloatingPet(
                             // round (the wander loop plays it to completion).
                             // v121 — the game cycles so all three get played
                             // evenly.
-                            if (gameMode && !gameActive) {
+                            // v518 — while the options are up, a tap on the pet
+                            // is the dismiss, not a boop.
+                            if (optionsOpen) {
+                                optionsOpen = false
+                            } else if (gameMode && !gameActive) {
                                 gameRequest = nextGameModeGame()
                             } else if (peeking && hideSeekActive) {
                                 // v16 — catching the pet mid-hide-and-seek is a
@@ -2111,11 +2284,13 @@ fun CurioFloatingPet(
                             // game mode ends when the round finishes. Drag the
                             // pet onto its flower bed to send it home instead.
                             if (!gameActive && !gameMode) {
+                                // v518 — the hold offers the CHOICES first. It
+                                // used to arm a game by itself, which left the
+                                // gesture with exactly one meaning and no way
+                                // to put the pet away from it.
                                 tapStreak = 0
-                                gameMode = true
+                                optionsOpen = true
                                 squishKey++
-                                heartsKey++
-                                speakNow(CurioPet.playInitiation())
                             }
                         }
                     )

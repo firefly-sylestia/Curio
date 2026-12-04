@@ -239,7 +239,7 @@ android {
         // v511 — the time capsule page is rebuilt in the app's own type, its
         // clock is one aligned row per unit with a per-row drag, and the
         // split-flap turns slowly enough to read with a tick as it lands.
-        versionCode = 20260969
+        versionCode = 20260970
         // v406 — the local/PR default matches the version now being tagged, so
         // a build from main reports the release it belongs to (a v* tag still
         // overrides it through RELEASE_VERSION).
@@ -256,7 +256,7 @@ android {
         // v498 — the passport has a page of its own (agenda §5.4),
         // and the grid of stamps it used to be inside a Quests card moved
         // there whole, with the press and every lane's spin on it.
-        versionName = envReleaseVersion ?: "1.5.26"
+        versionName = envReleaseVersion ?: "1.5.27"
 
         // v354 — optional Google Books API key baked into BuildConfig so the
         // keyless fetchers can upgrade to keyed (higher-quota) calls when the
@@ -480,7 +480,14 @@ android {
             isEnable = project.providers.gradleProperty("curioAbiSplits")
                 .orNull?.toBoolean() ?: true
             reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            // v518 — TWO RELEASES, NOT FIVE (user request: "universal and
+            // armv8a only 2 types of releases"). The split set is now the
+            // 64-bit arm APK plus the universal APK. The universal still
+            // carries every ABI the release buildType bundles (armeabi-v7a +
+            // arm64-v8a — see ndk.abiFilters), so a 32-bit phone keeps
+            // working through it, while a modern phone gets the small arm64
+            // file. x86/x86_64 were emulator-only and stop being shipped.
+            include("arm64-v8a")
             isUniversalApk = true
         }
     }
