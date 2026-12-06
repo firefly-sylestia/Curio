@@ -448,7 +448,12 @@ fun CommunityScreen(navController: NavController) {
                 end = wideContentEdgePadding(),
                 // v386 — the hero now carries the doors row (see [SocialDoorsRow]),
                 // so the wall starts below the EXTENDED banner.
-                top = if (wide) 0.dp else settingsHeroTotalHeight(SocialDoorRowHeight),
+                // v522 — the Social tear is shorter, without touching the
+                // Chats / Friends / You row that rides inside it.
+                top = if (wide) 0.dp else settingsHeroTotalHeight(
+                    SocialDoorRowHeight,
+                    compact = true
+                ),
                 // As a tab root the last card has to clear the floating pill
                 // bar (the NavHost drops the system nav inset on tab routes
                 // because the bar carries it) — same 84dp the Cabinet uses.
@@ -467,7 +472,8 @@ fun CommunityScreen(navController: NavController) {
                         subtitle = "",
                         onBack = if (asTab) null else ({ navController.popBackStack() }),
                         footer = doorsFooter,
-                        footerHeight = SocialDoorRowHeight
+                        footerHeight = SocialDoorRowHeight,
+                        compact = true
                     )
                 }
             }
@@ -791,6 +797,7 @@ fun CommunityScreen(navController: NavController) {
                 onBack = if (asTab) null else ({ navController.popBackStack() }),
                 footer = doorsFooter,
                 footerHeight = SocialDoorRowHeight,
+                compact = true,
                 glassBackdrop = glassBackdrop
             )
         }

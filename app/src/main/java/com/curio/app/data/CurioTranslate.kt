@@ -131,6 +131,13 @@ object CurioTranslate {
             ?: clean.uppercase(Locale.getDefault())
     }
 
+    /** Every language this build can translate into, named in the reader's language. */
+    fun languages(): List<Pair<String, String>> =
+        TranslateLanguage.getAllLanguages()
+            .map { code -> code to label(code) }
+            .filter { (_, name) -> name.isNotBlank() }
+            .sortedBy { (_, name) -> name.lowercase(Locale.getDefault()) }
+
     /**
      * The language a reader wants: English when the words are not English,
      * otherwise the phone's own language. Null when there is no honest answer

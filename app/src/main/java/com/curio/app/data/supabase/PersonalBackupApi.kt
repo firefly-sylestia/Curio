@@ -44,6 +44,10 @@ object PersonalBackupApi {
 
     const val KIND_NOTE = "note"
     const val KIND_CAPTURE = "capture"
+    const val KIND_CABINET = "cabinet"
+    const val KIND_QUESTS = "quests"
+    const val KIND_PROGRESS = "progress"
+    const val KIND_SETTINGS = "settings"
 
     private const val TABLE = "/rest/v1/personal_backups"
     private const val COLUMNS =

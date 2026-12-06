@@ -24,13 +24,15 @@ There is no deployment automation: the file is pasted into the Supabase dashboar
 - **DM mode and deletion:** `dm_conversations.encryption_enabled` is the server-authoritative, two-participant mode for new DMs. Its RLS and party-pinning trigger prevent a client from changing the chat members; `dm_messages` has an insert trigger that rejects plaintext while encryption is on and ciphertext while it is off. Existing conversations without a row default to encrypted. A `dm_messages` DELETE is sender-only unsend.
 - **Deleting a conversation (§5h) has exactly two shapes, and they are not interchangeable.** "Delete for me" is the per-user marker `dm_conversation_hidden` (owner-only RLS), plus the device's own cached copy — the other participant keeps every message, and the thread REAPPEARS by itself once they write again, because `threads()` only hides a conversation whose newest message is older than the marker's `hidden_at`. "Delete for both of us" is the `security definer` function `curio_delete_dm_conversation(other uuid)`: it removes the pair's `dm_messages`, BOTH participants' `dm_conversation_hidden` rows and the `dm_conversations` row, re-checking only that the caller is one of the two parties and that a conversation actually exists. It is deliberately NOT gated on the friendship still existing (unfriending is exactly when someone clears a thread) and is granted to `authenticated` with everything else revoked. Removing another person's messages is not expressible as a table grant, which is why it is a function and not a DELETE policy.
 - **Realtime publication (§5g) is what makes the social surfaces live.** Operator guide (publication, replica identity, RLS/JWT rules, private-channel options, troubleshooting): `docs/REALTIME_SETUP.md`. `dm_messages`, `dm_reactions`, `dm_typing`, `friend_requests`, `community_cards` and `community_comments` must be members of `supabase_realtime`, and the app subscribes with the user's access token, so RLS still decides what a device hears. `replica identity full` is set on the tables whose FILTERED updates/deletes are matched against the old row (`dm_messages`, `friend_requests`, `dm_reactions`) — losing it silently drops those events and the app drops to polling without any error.
-- **`personal_backups` (§7) is the member's own writing, not the wall.** One row
-  per page (`kind` = `note` | `capture`, `local_id` = the Room id) holding the
-  TEXT plus the facts that place it (`at_millis`, `extra`). Every policy is the
-  same line — `owner_id = auth.uid()` — for select/insert/update/delete, and
-  `anon` is revoked. The client upserts on `(owner_id, kind, local_id)` with
-  `resolution=merge-duplicates`, so a second backup of the same day is an
-  UPDATE. No images, no audio, no catalog: a backup is the words.
+- **`personal_backups` (§7) is the member's own data, not the wall.** One row
+  per page (`kind` = `note` | `capture`) or per preference group (`kind` =
+  `cabinet` | `quests` | `progress` | `settings`, `local_id` = the kind). Every
+  policy is the same line, `owner_id = auth.uid()`, for
+  select/insert/update/delete, and `anon` is revoked. The client upserts on
+  `(owner_id, kind, local_id)` with `resolution=merge-duplicates`, so a second
+  backup is an UPDATE. `personal_backups_kind_check` is replaced in place by
+  v522 so an existing install accepts the six kinds. No images, no audio, no
+  catalog: a backup is text and metadata, and a photo stays a reference.
 - **`3F000 schema "new" does not exist` means the RUN was a fragment.** `new.`
   is only legal inside a trigger body, so text that starts inside a `$$ … $$`
   body makes `new` parse as a schema name. The whole file was run end to end on

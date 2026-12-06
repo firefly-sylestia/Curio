@@ -102,17 +102,28 @@ object FeedbackFormState {
     private var answeredIds by mutableStateOf<Set<String>>(emptySet())
     private var hiddenIds by mutableStateOf<Set<String>>(emptySet())
 
+    /**
+     * v522 - "Not now" is a three-day snooze. Zero means no snooze; the form
+     * card returns by itself when this passes, as long as it is unanswered.
+     */
+    private var snoozeUntil by mutableStateOf(0L)
+
     /** True when a live form exists that this device has not dealt with yet. */
     val visible: Boolean
         get() {
             val form = liveForm ?: return false
-            return !answeredIds.contains(form.id) && !hiddenIds.contains(form.id)
+            if (answeredIds.contains(form.id)) return false
+            // v522 - a previous "never show" flag no longer hides a form for
+            // life: the member asked for it to return every three days while
+            // it is unanswered, so only the current snooze decides.
+            return snoozeUntil <= System.currentTimeMillis()
         }
 
-    /** Reads this device's two flags, so the cards react to a send at once. */
+    /** Reads this device's flags, so the cards react to a send at once. */
     fun loadFlags(context: Context) {
         answeredIds = AppPreferences.feedbackAnsweredIds(context)
         hiddenIds = AppPreferences.feedbackHiddenIds(context)
+        snoozeUntil = liveForm?.let { AppPreferences.feedbackSnoozeUntil(context, it.id) } ?: 0L
     }
 
     fun openSheet() {
@@ -151,6 +162,7 @@ object FeedbackFormState {
             FeedbackApi.liveForm(token).fold(
                 onSuccess = { form ->
                     liveForm = form
+                    snoozeUntil = AppPreferences.feedbackSnoozeUntil(context, form.id)
                     problem = null
                     fetched = true
                 },
@@ -205,18 +217,18 @@ object FeedbackFormState {
         }
     }
 
-    /** "Not now" or "never show me this again". */
-    fun skip(context: Context, form: FeedbackForm, never: Boolean) {
-        val token = OnlineAccount.state.session?.accessToken
-        if (never) {
-            AppPreferences.markFeedbackHidden(context, form.id)
-            hiddenIds = AppPreferences.feedbackHiddenIds(context)
-        }
-        if (token == null) return
+    private const val SNOOZE_MS = 3L * 24L * 60L * 60L * 1000L
+
+    /** "Not now" hides the card for three days; the form returns after that. */
+    fun skip(context: Context, form: FeedbackForm) {
+        val until = System.currentTimeMillis() + SNOOZE_MS
+        AppPreferences.snoozeFeedback(context, form.id, until)
+        snoozeUntil = until
+        val token = OnlineAccount.state.session?.accessToken ?: return
         scope.launch {
             // Best effort: the member's own choice is already local, and the
             // count only feeds the team's results.
-            FeedbackApi.recordSkip(token, form.id, never)
+            FeedbackApi.recordSkip(token, form.id, never = false)
         }
     }
 }
@@ -235,7 +247,6 @@ fun FeedbackFormCard(
     form: FeedbackForm,
     onOpen: () -> Unit,
     onSkip: () -> Unit,
-    onNever: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val accent = curioRoseInk()
@@ -321,15 +332,6 @@ fun FeedbackFormCard(
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
                 Spacer(Modifier.weight(1f))
-                Text(
-                    "Never show",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable { onNever() }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
             }
         }
     }
@@ -497,24 +499,10 @@ fun FeedbackFormSheet(
                         .clip(RoundedCornerShape(50))
                         .clickable {
                             if (onSkip != null) onSkip(false)
-                            else FeedbackFormState.skip(context, form, never = false)
+                            else FeedbackFormState.skip(context, form)
                             onDismiss()
                         }
                         .padding(horizontal = 12.dp, vertical = 12.dp)
-                )
-            }
-            if (!testing) {
-                Text(
-                    "Never show me another one",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable {
-                            FeedbackFormState.skip(context, form, never = true)
-                            onDismiss()
-                        }
-                        .padding(horizontal = 10.dp, vertical = 8.dp)
                 )
             }
         }

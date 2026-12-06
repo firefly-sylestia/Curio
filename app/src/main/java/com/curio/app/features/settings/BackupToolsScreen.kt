@@ -40,6 +40,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavController
 import com.curio.app.data.AppPreferences
+import com.curio.app.data.BackupCategory
+import com.curio.app.data.DriveTextBackup
 import com.curio.app.data.CategoryId
 import com.curio.app.data.CurioBackupManager
 import com.curio.app.data.CurioCategories
@@ -90,6 +92,18 @@ fun BackupToolsScreen(navController: NavController) {
     var accountBackupLastAt by remember {
         mutableStateOf(com.curio.app.data.AppPreferences.getAccountBackupLastAtMillis(context))
     }
+    // v522 — WHICH text groups may leave the phone. Both cloud copies use the
+    // same selection, so the member chooses once.
+    var categories by remember { mutableStateOf(AppPreferences.backupCategories(context)) }
+    var showAccountRestoreConfirm by remember { mutableStateOf(false) }
+    // Google Drive is a folder, not an account inside Curio: the system picker
+    // is already signed into Drive, and its tree grant is the only credential.
+    var driveEnabled by remember { mutableStateOf(AppPreferences.isDriveBackupEnabled(context)) }
+    var driveUri by remember { mutableStateOf(AppPreferences.getDriveBackupUri(context)) }
+    var driveLastAt by remember { mutableStateOf(AppPreferences.getDriveBackupLastAtMillis(context)) }
+    var driveBusy by remember { mutableStateOf(false) }
+    var driveStatus by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    var showDriveRestoreConfirm by remember { mutableStateOf(false) }
 
     /**
      * Writes the SAME complete archive "Back up now" writes into the
@@ -200,6 +214,85 @@ fun BackupToolsScreen(navController: NavController) {
             autoBackupEnabled = true
             // The file exists the moment the location is chosen.
             writeAutoBackupNow(uri.toString())
+        }
+    }
+
+    val driveFolderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        uri ?: return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        }
+        AppPreferences.setDriveBackupUri(context, uri.toString())
+        AppPreferences.setDriveBackupEnabled(context, true)
+        driveUri = uri.toString()
+        driveEnabled = true
+        scope.launch {
+            driveBusy = true
+            DriveTextBackup.export(context, uri, categories).fold(
+                onSuccess = {
+                    driveLastAt = AppPreferences.getDriveBackupLastAtMillis(context)
+                    driveStatus = true to "Saved the text backup in that Drive folder."
+                },
+                onFailure = { failure ->
+                    driveStatus = false to
+                        (failure.message ?: "The folder could not be written.")
+                }
+            )
+            driveBusy = false
+        }
+    }
+
+    fun backupToDrive() {
+        val target = driveUri.trim()
+        if (target.isEmpty()) {
+            driveFolderLauncher.launch(null)
+            return
+        }
+        scope.launch {
+            driveBusy = true
+            DriveTextBackup.export(context, Uri.parse(target), categories).fold(
+                onSuccess = {
+                    driveLastAt = AppPreferences.getDriveBackupLastAtMillis(context)
+                    driveStatus = true to "Saved the selected groups to Drive."
+                },
+                onFailure = { failure ->
+                    driveStatus = false to (failure.message ?: "The backup did not go through.")
+                }
+            )
+            driveBusy = false
+        }
+    }
+
+    fun restoreFromDrive() {
+        val target = driveUri.trim()
+        if (target.isEmpty()) {
+            driveFolderLauncher.launch(null)
+            return
+        }
+        scope.launch {
+            driveBusy = true
+            DriveTextBackup.restore(context, Uri.parse(target), categories).fold(
+                onSuccess = { report ->
+                    driveStatus = true to buildString {
+                        append("Restored ")
+                        append(report.notesRestored)
+                        append(" note(s) and ")
+                        append(report.capturesRestored)
+                        append(" capture(s). ")
+                        append(report.groupsRestored)
+                        append(" preference group(s) merged.")
+                    }
+                },
+                onFailure = { failure ->
+                    driveStatus = false to (failure.message ?: "The restore did not go through.")
+                }
+            )
+            driveBusy = false
         }
     }
 
@@ -337,6 +430,100 @@ fun BackupToolsScreen(navController: NavController) {
             confirmButton = {
                 CurioGlassWindowBlur()
                 TextButton(onClick = { backupStatus = null }, colors = curioDialogActionButtonColors()) { Text("OK", fontWeight = FontWeight.Bold) }
+            }
+        )
+    }
+
+    if (showAccountRestoreConfirm) {
+        AlertDialog(
+            containerColor = curioDialogContainerColor(),
+            shape = CurioDialogShape,
+            onDismissRequest = { showAccountRestoreConfirm = false },
+            title = { Text("Restore from your account?", fontWeight = FontWeight.ExtraBold) },
+            text = {
+                Text(
+                    "This brings back only what this phone does not already have: notes, " +
+                        "captures and the preference groups you selected. An existing page is " +
+                        "never overwritten. Images and audio are not in the backup, so a photo " +
+                        "appears only when its file is still readable on this phone."
+                )
+            },
+            confirmButton = {
+                CurioGlassWindowBlur()
+                TextButton(
+                    onClick = {
+                        showAccountRestoreConfirm = false
+                        val token = com.curio.app.data.supabase.OnlineAccount
+                            .state.session?.accessToken
+                        if (token == null) {
+                            accountBackupStatus = false to
+                                "Sign in to restore from your account."
+                        } else {
+                            scope.launch {
+                                accountBackupBusy = true
+                                com.curio.app.data.PersonalBackup
+                                    .restore(context, token, categories).fold(
+                                        onSuccess = { report ->
+                                            accountBackupStatus = true to buildString {
+                                                append("Restored ")
+                                                append(report.notesRestored)
+                                                append(" note(s) and ")
+                                                append(report.capturesRestored)
+                                                append(" capture(s). ")
+                                                append(report.groupsRestored)
+                                                append(" preference group(s) merged.")
+                                            }
+                                        },
+                                        onFailure = { failure ->
+                                            accountBackupStatus = false to
+                                                (failure.message
+                                                    ?: "The restore did not go through.")
+                                        }
+                                    )
+                                accountBackupBusy = false
+                            }
+                        }
+                    },
+                    colors = curioDialogActionButtonColors()
+                ) { Text("Restore", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showAccountRestoreConfirm = false },
+                    colors = curioDialogActionButtonColors()
+                ) { Text("Cancel") }
+            }
+        )
+    }
+
+    if (showDriveRestoreConfirm) {
+        AlertDialog(
+            containerColor = curioDialogContainerColor(),
+            shape = CurioDialogShape,
+            onDismissRequest = { showDriveRestoreConfirm = false },
+            title = { Text("Restore from Google Drive?", fontWeight = FontWeight.ExtraBold) },
+            text = {
+                Text(
+                    "This reads curio-backup.json from the chosen folder and brings back " +
+                        "only what this phone does not already have. Existing pages are never " +
+                        "overwritten. Images and audio are not in the file."
+                )
+            },
+            confirmButton = {
+                CurioGlassWindowBlur()
+                TextButton(
+                    onClick = {
+                        showDriveRestoreConfirm = false
+                        restoreFromDrive()
+                    },
+                    colors = curioDialogActionButtonColors()
+                ) { Text("Restore", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDriveRestoreConfirm = false },
+                    colors = curioDialogActionButtonColors()
+                ) { Text("Cancel") }
             }
         )
     }
@@ -516,7 +703,7 @@ val glassBackdrop = rememberLayerBackdrop()
                 }
                 }
             }
-            item { SettingsSectionHeading("Diary backup") }
+            item { SettingsSectionHeading("Account backup") }
             item {
                 // THE ACCOUNT'S COPY (v520). Not a file the member has to keep
                 // somewhere: their writing, as text, under their own account and
@@ -525,11 +712,11 @@ val glassBackdrop = rememberLayerBackdrop()
                     Column(modifier = Modifier.fillMaxWidth()) {
                         SettingsOptionSwitchRow(
                             CurioIcons.Public,
-                            "Back up my diary to my account",
+                            "Back up my data to my account",
                             if (accountBackupEnabled) {
-                                "Your writing and captures, as text, follow your account."
+                                "Journal, Cabinet, quests and settings, as text. Sign in required."
                             } else {
-                                "Off — nothing leaves this phone."
+                                "Off. Nothing leaves this phone."
                             },
                             accountBackupEnabled
                         ) { enabled ->
@@ -547,7 +734,8 @@ val glassBackdrop = rememberLayerBackdrop()
                             }
                             scope.launch {
                                 accountBackupBusy = true
-                                com.curio.app.data.PersonalBackup.backupNow(context, token)
+                                com.curio.app.data.PersonalBackup
+                                    .backupNow(context, token, categories)
                                     .fold(
                                         onSuccess = { count ->
                                             accountBackupLastAt = com.curio.app.data.AppPreferences
@@ -565,10 +753,40 @@ val glassBackdrop = rememberLayerBackdrop()
                         }
                         if (accountBackupEnabled) {
                             SettingsOptionDivider()
+                            SettingsOptionInfoRow(
+                                CurioIcons.Info,
+                                "Text and metadata only",
+                                "Images and audio stay on your phone. A note keeps its photo references, and a photo appears after a restore only when its file is still readable."
+                            )
+                            SettingsOptionDivider()
+                            Text(
+                                "What to back up",
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
+                            )
+                            BackupCategory.entries.forEach { category ->
+                                SettingsOptionSwitchRow(
+                                    icon = when (category) {
+                                        BackupCategory.WRITING -> CurioIcons.Notes
+                                        BackupCategory.CAPTURES -> CurioIcons.Inventory2
+                                        BackupCategory.CABINET -> CurioIcons.Hub
+                                        BackupCategory.QUESTS -> CurioIcons.Star
+                                        BackupCategory.PROGRESS -> CurioIcons.History
+                                        BackupCategory.SETTINGS -> CurioIcons.Settings
+                                    },
+                                    title = category.label,
+                                    subtitle = category.detail,
+                                    checked = category.id in categories
+                                ) { on ->
+                                    AppPreferences.setBackupCategory(context, category.id, on)
+                                    categories = AppPreferences.backupCategories(context)
+                                }
+                                SettingsOptionDivider()
+                            }
                             SettingsOptionRow(
                                 CurioIcons.Backup,
                                 "Back up now",
-                                "Your writing and captures, as plain text"
+                                "Selected groups, as text"
                             ) {
                                 val token = com.curio.app.data.supabase.OnlineAccount
                                     .state.session?.accessToken
@@ -579,7 +797,7 @@ val glassBackdrop = rememberLayerBackdrop()
                                     scope.launch {
                                         accountBackupBusy = true
                                         com.curio.app.data.PersonalBackup
-                                            .backupNow(context, token).fold(
+                                            .backupNow(context, token, categories).fold(
                                                 onSuccess = { count ->
                                                     accountBackupLastAt =
                                                         com.curio.app.data.AppPreferences
@@ -601,7 +819,7 @@ val glassBackdrop = rememberLayerBackdrop()
                             SettingsOptionRow(
                                 CurioIcons.Restore,
                                 "Restore from my account",
-                                "Brings back writing this phone does not have"
+                                "Brings back pages, captures and groups this phone does not have"
                             ) {
                                 val token = com.curio.app.data.supabase.OnlineAccount
                                     .state.session?.accessToken
@@ -609,27 +827,7 @@ val glassBackdrop = rememberLayerBackdrop()
                                     accountBackupStatus = false to
                                         "Sign in to restore from your account."
                                 } else {
-                                    scope.launch {
-                                        accountBackupBusy = true
-                                        com.curio.app.data.PersonalBackup
-                                            .restore(context, token).fold(
-                                                onSuccess = { report ->
-                                                    accountBackupStatus = true to buildString {
-                                                        append("Restored ")
-                                                        append(report.notesRestored)
-                                                        append(" page(s). Your account also holds ")
-                                                        append(report.capturesHeld)
-                                                        append(" capture(s).")
-                                                    }
-                                                },
-                                                onFailure = { failure ->
-                                                    accountBackupStatus = false to
-                                                        (failure.message
-                                                            ?: "The restore did not go through.")
-                                                }
-                                            )
-                                        accountBackupBusy = false
-                                    }
+                                    showAccountRestoreConfirm = true
                                 }
                             }
                             SettingsOptionDivider()
@@ -644,6 +842,86 @@ val glassBackdrop = rememberLayerBackdrop()
                             )
                         }
                         accountBackupStatus?.let { (ok, message) ->
+                            SettingsOptionDivider()
+                            SettingsOptionInfoRow(
+                                if (ok) CurioIcons.Check else CurioIcons.Warning,
+                                if (ok) "Done" else "Not done",
+                                message
+                            )
+                        }
+                    }
+                }
+            }
+
+            item { SettingsSectionHeading("Google Drive") }
+            item {
+                SettingsOptionCard {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        SettingsOptionSwitchRow(
+                            CurioIcons.Public,
+                            "Back up to Google Drive",
+                            when {
+                                !driveEnabled -> "One text file in a Drive folder you choose"
+                                else -> "Saving the selected groups to Drive every day"
+                            },
+                            driveEnabled
+                        ) { enabled ->
+                            driveEnabled = enabled
+                            AppPreferences.setDriveBackupEnabled(context, enabled)
+                            driveStatus = null
+                            if (enabled && driveUri.isBlank()) {
+                                driveFolderLauncher.launch(null)
+                            }
+                            if (enabled && driveUri.isNotBlank()) {
+                                backupToDrive()
+                            }
+                        }
+                        if (driveEnabled) {
+                            SettingsOptionDivider()
+                            val folderName = driveUri
+                                .takeIf { it.isNotBlank() }
+                                ?.let { runCatching { Uri.parse(it).lastPathSegment }.getOrNull() }
+                                ?.substringAfterLast(':')
+                                ?.takeIf { it.isNotBlank() }
+                            SettingsOptionRow(
+                                CurioIcons.Hub,
+                                "Drive folder",
+                                folderName ?: "Choose a folder"
+                            ) {
+                                driveFolderLauncher.launch(null)
+                            }
+                            SettingsOptionDivider()
+                            SettingsOptionRow(
+                                CurioIcons.Backup,
+                                if (driveBusy) "Working…" else "Back up now",
+                                "Writes curio-backup.json to that folder"
+                            ) {
+                                backupToDrive()
+                            }
+                            SettingsOptionDivider()
+                            SettingsOptionRow(
+                                CurioIcons.Restore,
+                                "Restore from Google Drive",
+                                "Reads the backup file in that folder"
+                            ) {
+                                if (driveUri.isBlank()) {
+                                    driveFolderLauncher.launch(null)
+                                } else {
+                                    showDriveRestoreConfirm = true
+                                }
+                            }
+                            SettingsOptionDivider()
+                            val driveLabel = if (driveLastAt > 0L) {
+                                SimpleDateFormat("MMM d, yyyy · h:mm a", locale)
+                                    .format(Date(driveLastAt))
+                            } else "Never"
+                            SettingsOptionInfoRow(
+                                CurioIcons.History,
+                                "Last Drive backup",
+                                driveLabel
+                            )
+                        }
+                        driveStatus?.let { (ok, message) ->
                             SettingsOptionDivider()
                             SettingsOptionInfoRow(
                                 if (ok) CurioIcons.Check else CurioIcons.Warning,

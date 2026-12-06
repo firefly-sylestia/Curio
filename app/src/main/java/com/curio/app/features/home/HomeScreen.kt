@@ -1114,8 +1114,7 @@ fun HomeScreen(navController: NavController) {
                 FeedbackFormCard(
                     form = liveFeedbackForm,
                     onOpen = { FeedbackFormState.openSheet() },
-                    onSkip = { FeedbackFormState.skip(context, liveFeedbackForm, never = false) },
-                    onNever = { FeedbackFormState.skip(context, liveFeedbackForm, never = true) },
+                    onSkip = { FeedbackFormState.skip(context, liveFeedbackForm) },
                     modifier = Modifier
                         .padding(horizontal = 16.dp)
                         .widthIn(

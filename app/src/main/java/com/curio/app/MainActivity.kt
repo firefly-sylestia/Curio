@@ -85,6 +85,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * v522 - the two cloud copies are daily, not per-launch: one to the
+     * account (text groups) and one to the picked Google Drive folder. The
+     * due checks live beside the files themselves.
+     */
+    private fun runCloudBackupIfDue() {
+        com.curio.app.data.PersonalBackup.requestDailyBackup(this)
+        lifecycleScope.launch {
+            withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    com.curio.app.data.DriveTextBackup.autoBackupIfDue(this@MainActivity)
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -260,6 +276,7 @@ class MainActivity : ComponentActivity() {
         // background; failures are silent (the manual "Back up now" path
         // remains authoritative).
         runAutoBackupIfDue()
+        runCloudBackupIfDue()
         // Load the persisted quests/levels state (XP, journey, daily quests,
         // achievements) before any screen reads it.
         CurioQuests.seed(this)
@@ -353,6 +370,7 @@ class MainActivity : ComponentActivity() {
         // v227c — warm starts re-check the auto-backup schedule too (a
         // process kept alive by Android would otherwise skip its due date).
         runAutoBackupIfDue()
+        runCloudBackupIfDue()
         // v29 — re-seed progress on every resume: a killed-in-background
         // process could otherwise show stale progress until a full restart
         // (the vanish-then-reappear-after-restart symptom). The read is a

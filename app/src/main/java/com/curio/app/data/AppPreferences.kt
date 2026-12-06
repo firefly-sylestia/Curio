@@ -1215,6 +1215,18 @@ object AppPreferences {
             .apply()
     }
 
+    /**
+     * v522 - "Not now" is a three-day snooze, not a decision for life. The
+     * form returns when the window ends if it is still unanswered.
+     */
+    fun feedbackSnoozeUntil(context: Context, formId: String): Long =
+        prefs(context).getLong("feedback_snooze_$formId", 0L)
+
+    fun snoozeFeedback(context: Context, formId: String, untilMillis: Long) {
+        if (formId.isBlank()) return
+        prefs(context).edit().putLong("feedback_snooze_$formId", untilMillis).apply()
+    }
+
     // ── Topic catalog install stamp (v3xx) ────────────────────────────
     // The package's lastUpdateTime the catalog was last synced under.
     // versionCode only changes on RELEASES, so a data edit shipped in a
@@ -4751,6 +4763,65 @@ object AppPreferences {
 
     fun setAccountBackupLastCount(context: Context, count: Int) {
         prefs(context).edit().putInt(KEY_ACCOUNT_BACKUP_LAST_COUNT, count).apply()
+    }
+
+    // ── Cloud backup groups and Google Drive (v522) ─────────────────────
+    // Six independent text groups. The member chooses which ones may leave
+    // the phone; every group is on until they turn one off.
+    private const val KEY_BACKUP_CATEGORIES = "cloud_backup_categories"
+
+    fun backupCategories(context: Context): Set<String> =
+        prefs(context).getStringSet(KEY_BACKUP_CATEGORIES, null)
+            ?.takeIf { it.isNotEmpty() }
+            ?: com.curio.app.data.BackupCategory.all
+
+    fun isBackupCategoryEnabled(context: Context, id: String): Boolean =
+        id in backupCategories(context)
+
+    fun setBackupCategory(context: Context, id: String, enabled: Boolean) {
+        if (id.isBlank()) return
+        val next = backupCategories(context).toMutableSet()
+        if (enabled) next += id else next -= id
+        prefs(context).edit().putStringSet(KEY_BACKUP_CATEGORIES, next).apply()
+    }
+
+    // Google Drive is a FOLDER the member picks through Android's own
+    // document picker, so there is no OAuth client and no Google sign-in to
+    // configure. The persisted tree grant is what lets the daily copy write
+    // without asking again.
+    private const val KEY_DRIVE_BACKUP_ENABLED = "drive_backup_enabled"
+    private const val KEY_DRIVE_BACKUP_URI = "drive_backup_uri"
+    private const val KEY_DRIVE_BACKUP_LAST_AT = "drive_backup_last_at"
+
+    fun isDriveBackupEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_DRIVE_BACKUP_ENABLED, false)
+
+    fun setDriveBackupEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_DRIVE_BACKUP_ENABLED, enabled).apply()
+    }
+
+    fun getDriveBackupUri(context: Context): String =
+        prefs(context).getString(KEY_DRIVE_BACKUP_URI, "").orEmpty()
+
+    fun setDriveBackupUri(context: Context, uri: String) {
+        prefs(context).edit().putString(KEY_DRIVE_BACKUP_URI, uri).apply()
+    }
+
+    fun getDriveBackupLastAtMillis(context: Context): Long =
+        prefs(context).getLong(KEY_DRIVE_BACKUP_LAST_AT, 0L)
+
+    fun setDriveBackupLastAtMillis(context: Context, atMillis: Long) {
+        prefs(context).edit().putLong(KEY_DRIVE_BACKUP_LAST_AT, atMillis).apply()
+    }
+
+    /** The member's chosen translation target, or "" for the automatic rule. */
+    private const val KEY_TRANSLATION_TARGET = "translation_target_language"
+
+    fun getTranslationTarget(context: Context): String =
+        prefs(context).getString(KEY_TRANSLATION_TARGET, "").orEmpty()
+
+    fun setTranslationTarget(context: Context, code: String) {
+        prefs(context).edit().putString(KEY_TRANSLATION_TARGET, code.trim()).apply()
     }
 
     /** The persisted auto-backup destination URI string, or "" when unset. */

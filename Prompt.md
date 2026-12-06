@@ -1,5 +1,52 @@
 # Prompt.md — the running log of the current request
 
+## §123 — CHOOSE WHAT FOLLOWS YOU, DRIVE, AND A SHORTER TEAR (v522, NOT PUSHED)
+
+> "can we add google drive backup option, and also for the cabinet and all notes etc not just journal but
+> all of the user data to be auto backupable to supabase as option and also they can customise what tobackup
+> and to backup they need to login. , not images but only the info and texts yk quest missions level . the
+> backup restores picks up the image from the storage if it have the permission, and properly clarify and
+> again dont use erm dashes and keep the english professional. make the social page header tear more compact
+> height wise nothing to do to the chats feiends you button. also remove the never show button in forms
+> feedback, the from will reappear once every 3 days if not answered.  dont push this also language picker"
+
+**DECISIONS (asked and answered).** Google Drive is a FOLDER picked through Android's own document picker:
+no Google Cloud project, no OAuth client id, no second sign-in. Note photos are kept as REFERENCES (never
+uploaded); a restored page shows one only when the file is still readable, otherwise a quiet marker. The
+translation target picker IS included. **Nothing in this batch is pushed.**
+
+**BACKUP.** `BackupCategory` defines six groups: Journal and notes, Captures, Cabinet, Quests and level,
+Progress and memories, Settings. `PersonalBackup` snapshots the chosen groups and restores them:
+- notes keep their full `PersonalDoc`, so photo blocks and captions survive;
+- captures keep their format JSON, tags, counts and session note;
+- Cabinet, quests, progress and settings travel as TYPED prefs through `BackupPrefs` (a long stays a long).
+Restore never overwrites an existing note or capture; preference groups merge key by key. Device identity
+(`curio_owner_device_id`), account flags, backup controls and feedback flags never travel. The schema's
+`personal_backups_kind_check` now accepts all six kinds.
+
+**DRIVE.** `DriveTextBackup` writes ONE `curio-backup.json` into the chosen folder through SAF, uses the same
+six groups, and restores from it. A persisted tree grant lets `MainActivity` run it once a day. No image or
+audio bytes are in the file.
+
+**UI.** Backup & restore now has an Account backup section with the six switches, an explicit text-only note,
+confirmations for both restores, and a Google Drive section (folder, back up now, restore, last copy). A
+missing note photo draws "Photo not on this phone" instead of an empty frame.
+
+**SMALL FIXES.** The Social header passes `compact = true` (140dp banner) and the reserve matches it, while
+the Chats / Friends / You row is untouched. Feedback loses both Never show buttons and "Not now" snoozes the
+form for 3 days (`AppPreferences.feedbackSnoozeUntil`); old never flags no longer hide a form for life.
+
+**LANGUAGE PICKER.** `CurioLanguagePickerDialog` lists every ML Kit language with search and an Automatic
+option; the choice is kept in `translation_target_language` and used by posts, captions, replies and DMs
+(the DM action sheet gained a Language chip).
+
+**VERIFIED:** bracket/string balance and the annotation scans on all changed Kotlin; no `onNever` or old
+`skip(..., never = ...)` calls remain. NOT compiled (no Android SDK). State `1.5.5` / `20260974`,
+`changelogs/20260974.txt`. The schema must be re-pasted for the widened kind list. **Committed locally, not
+pushed, as instructed.**
+
+---
+
 ## §122 — TRANSLATE ANYWHERE, THE OWNER'S DOORS, AND A CRISP PICTURE (v521)
 
 > "add ability to translate posts if in other language or translate messeges, and add admin privilage where

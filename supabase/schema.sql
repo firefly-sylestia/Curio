@@ -3477,8 +3477,10 @@ grant execute on function public.curio_moderate_member_history(uuid) to authenti
 create table if not exists public.personal_backups (
     owner_id       uuid not null references auth.users (id) on delete cascade,
     -- 'note' = personal_notes (journal, book note, chapter review),
-    -- 'capture' = captures.
-    kind           text not null check (kind in ('note', 'capture')),
+    -- 'capture' = captures, and v522's four typed-preference groups.
+    kind           text not null check (
+        kind in ('note', 'capture', 'cabinet', 'quests', 'progress', 'settings')
+    ),
     local_id       text not null,
     title          text not null default '',
     body           text not null default '',
@@ -3494,6 +3496,13 @@ create table if not exists public.personal_backups (
     backed_up_at   timestamptz not null default now(),
     primary key (owner_id, kind, local_id)
 );
+
+-- An existing install predates v522, so its check constraint still names the
+-- two old kinds. Replace it in place; every existing row is a note or a
+-- capture, so the wider list cannot fail on stored data.
+alter table public.personal_backups drop constraint if exists personal_backups_kind_check;
+alter table public.personal_backups add constraint personal_backups_kind_check
+    check (kind in ('note', 'capture', 'cabinet', 'quests', 'progress', 'settings'));
 
 create index if not exists personal_backups_owner_idx
     on public.personal_backups (owner_id, updated_millis desc);

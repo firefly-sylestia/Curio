@@ -182,7 +182,7 @@ val SettingsHeroTotalHeight: Dp
  * banner instead of under it. Defaults to the plain header, i.e. exactly
  * [SettingsHeroTotalHeight].
  */
-fun settingsHeroTotalHeight(footerHeight: Dp = 0.dp): Dp {
+fun settingsHeroTotalHeight(footerHeight: Dp = 0.dp, compact: Boolean = false): Dp {
     // v479 — the pill is the header on ANY compact window now, torn or glass:
     // [SettingsHeroHeader] asks `floatingPillHeader()` first, before the style
     // branch, so the reserve that answers `floatingPillHeaderNow()` is the same
@@ -202,7 +202,8 @@ fun settingsHeroTotalHeight(footerHeight: Dp = 0.dp): Dp {
         // + title block ≈ 172dp on a modern phone). The old 160dp left the
         // settings nav rail peeking from under the header (user fix).
         glass -> 176.dp + footerHeight
-        else -> SettingsHeroBannerHeight + SettingsHeroSheetExtent + footerHeight
+        else -> (if (compact) 140.dp else SettingsHeroBannerHeight) +
+            SettingsHeroSheetExtent + footerHeight
     }
 }
 /** One mirrored hero watermark pair — the left glyph mirrors the right

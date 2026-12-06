@@ -134,6 +134,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Scale
@@ -4879,15 +4880,45 @@ internal fun PersonalPagePhoto(
     // photos (see PersonalPhotoOverlay): it carries no `filterQuality`, so the
     // crispness has to come from the DECODE — which is exactly what the request
     // above asks for (a size that covers the box, never upscaled afterwards).
-    androidx.compose.foundation.Image(
-        painter = rememberAsyncImagePainter(request),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
+    val painter = rememberAsyncImagePainter(request)
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .onSizeChanged { box = it }
-    )
+            .onSizeChanged { box = it },
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Image(
+            painter = painter,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        // A restore from a cloud backup carries the note's words and the
+        // photo's reference, never the image. When that file is no longer
+        // readable on this phone, say so quietly instead of drawing an empty
+        // frame that looks like a loading failure.
+        if (painter.state is AsyncImagePainter.State.Error) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            ) {
+                Text(
+                    text = "Photo not on this phone",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "It was not uploaded with the backup",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                )
+            }
+        }
+    }
 }
 
 /**

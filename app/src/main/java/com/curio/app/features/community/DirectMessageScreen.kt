@@ -106,6 +106,7 @@ import com.curio.app.navigation.CurioRoutes
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
+import com.curio.app.ui.components.CurioLanguagePickerDialog
 import com.curio.app.ui.components.CurioTranslationDownloadDialog
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.theme.CurioIcon
@@ -1295,6 +1296,8 @@ private fun MessageEntry(
     // line. ML Kit runs on this phone, so a DM is still private when it is
     // translated.
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    var languagePicker by remember(message.id) { mutableStateOf(false) }
     var translation by remember(message.id) { mutableStateOf<CurioTranslation?>(null) }
     var showOriginal by remember(message.id) { mutableStateOf(false) }
     var translating by remember(message.id) { mutableStateOf(false) }
@@ -1332,7 +1335,8 @@ private fun MessageEntry(
         scope.launch {
             translating = true
             translationNote = null
-            val check = CurioTranslate.prepare(message.body)
+            val target = AppPreferences.getTranslationTarget(context)
+            val check = CurioTranslate.prepare(message.body, target.ifBlank { null })
             translating = false
             applyTranslation(check)
         }
@@ -1380,7 +1384,8 @@ private fun MessageEntry(
                             onEdit = onEdit,
                             onRemove = onRemove,
                             onReply = onReply,
-                            onTranslate = { beginTranslation() }
+                            onTranslate = { beginTranslation() },
+                            onLanguage = { languagePicker = true }
                         )
                     }
                 }
@@ -1430,6 +1435,18 @@ private fun MessageEntry(
                     }
                 },
                 onDismiss = { if (!downloading) pendingDownload = null }
+            )
+        }
+
+        if (languagePicker) {
+            CurioLanguagePickerDialog(
+                selected = AppPreferences.getTranslationTarget(context),
+                onPick = { code ->
+                    AppPreferences.setTranslationTarget(context, code)
+                    languagePicker = false
+                    beginTranslation()
+                },
+                onDismiss = { languagePicker = false }
             )
         }
     }
@@ -1815,7 +1832,8 @@ private fun MessageActionSheet(
     onEdit: () -> Unit,
     onRemove: (() -> Unit)?,
     onReply: () -> Unit,
-    onTranslate: () -> Unit
+    onTranslate: () -> Unit,
+    onLanguage: () -> Unit
 ) {
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     AnimatedVisibility(
@@ -1875,6 +1893,7 @@ private fun MessageActionSheet(
                 ActionChip("Reply", onReply)
                 ActionChip("Copy", onCopy)
                 ActionChip("Translate", onTranslate)
+                ActionChip("Language", onLanguage)
                 if (canEdit) ActionChip("Edit", onEdit)
                 if (canRemove) ActionChip("Delete for everyone", { onRemove?.invoke() }, destructive = true)
             }

@@ -213,8 +213,7 @@ fun SupportScreen(navController: NavController) {
                         FeedbackFormCard(
                             form = form,
                             onOpen = { FeedbackFormState.openSheet() },
-                            onSkip = { FeedbackFormState.skip(context, form, never = false) },
-                            onNever = { FeedbackFormState.skip(context, form, never = true) }
+                            onSkip = { FeedbackFormState.skip(context, form) }
                         )
                     }
                 }

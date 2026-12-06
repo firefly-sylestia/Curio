@@ -39,6 +39,7 @@ Curio's entire online layer for the Android app: the Supabase REST/Auth client, 
 
 - **The owner's sign-in gate is three steps, and each step has one owner.** (1) After a successful sign-in, `beginOwnerSignIn` reads `owner_devices` and only CLAIMS the device when no other active one exists; a different active id raises `OwnerPrompt.Takeover` and must not claim until the member confirms. (2) Accepting claims the device and continues to the TOTP step; canceling signs the pending aal1 session out and leaves the old device untouched. (3) `OwnerPrompt.Mfa` verifies the code and `adoptVerifiedSession` swaps in the aal2 session. `guardOwnerDevice` runs on restore and on resume (`checkOwnerDevice` from `MainActivity.onResume`) and signs out any session whose device is no longer the active one. MFA state lives on the GoTrue session (`factors`, `aal`); never store a TOTP secret or an owner flag in prefs, and never treat `aal1` as protected.
 - **Translation is local-only.** `CurioTranslate` is ML Kit, called from the UI; no token, no server route, no cache on disk. The online layer must never grow a translation endpoint.
+- **The account backup is six text groups.** `PersonalBackupApi` pushes rows for `note`, `capture`, `cabinet`, `quests`, `progress` and `settings`; the group rows carry typed preference JSON in `body`, and notes/captures carry their document or format JSON in `extra`. `PersonalBackup` owns the selection and merge rules, so this layer stays a plain upsert and pull. Never add image or audio bytes to a row.
 
 ## Work Guidance
 

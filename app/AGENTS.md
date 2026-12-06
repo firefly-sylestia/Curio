@@ -173,6 +173,35 @@ app/src/main/java/com/curio/app/
   door keeps both styles side by side (`CurioPictureDoor`), so the aesthetic is
   opt-in and the crisp path is the default.
 
+### Choose what follows you, and a shorter Social tear (v522)
+- **Backup has six text groups, and the member picks them.** `BackupCategory`
+  (writing, captures, cabinet, quests, progress, settings) is the ONE list;
+  `AppPreferences.backupCategories` stores the selection, and both cloud
+  copies read it. Notes carry their full `PersonalDoc`, captures their format
+  JSON, and the four preference groups their typed values (`BackupPrefs`), so
+  a long stays a long. Restore never overwrites an existing note or capture;
+  preference groups merge key by key. `curio_owner_device_id`, account flags,
+  backup controls and feedback flags never travel.
+- **Images are references, not bytes.** A photo block keeps its URI and caption
+  in the note document. After a restore, `PersonalPagePhoto` draws "Photo not
+  on this phone" when the file is unreadable instead of an empty frame. Never
+  add image or audio bytes to the account or Drive backup.
+- **Google Drive is a folder, not an OAuth integration.** `DriveTextBackup`
+  writes one `curio-backup.json` through SAF into a tree the member picks; the
+  persisted grant lets `MainActivity` run it once a day. Do not add a Google
+  client id, consent screen or Drive SDK for this feature.
+- **The Social header is compact; the doors are not.** `CommunityScreen`
+  passes `compact = true` (140dp) and reserves
+  `settingsHeroTotalHeight(SocialDoorRowHeight, compact = true)`. The Chats,
+  Friends and You row stays exactly as it was.
+- **Feedback has no Never show.** "Not now" writes a three-day snooze
+  (`AppPreferences.feedbackSnoozeUntil`) and the form returns if unanswered.
+  A previous never flag no longer hides a form for life.
+- **Translation target is a choice.** `CurioLanguagePickerDialog` lists every
+  ML Kit language plus Automatic; the pick is stored in
+  `translation_target_language` and used by posts, captions, replies and DMs.
+  The DM action sheet carries a Language chip beside Translate.
+
 ### Passwords (v516)
 - **One dialog, three doors.** `CurioSignInDialog` handles sign in, create, and
   `AuthMode.RESET` (a forgotten password). Reset copy never confirms whether an
