@@ -162,7 +162,9 @@ object FeedbackFormState {
             FeedbackApi.liveForm(token).fold(
                 onSuccess = { form ->
                     liveForm = form
-                    snoozeUntil = AppPreferences.feedbackSnoozeUntil(context, form.id)
+                    snoozeUntil = form?.let {
+                        AppPreferences.feedbackSnoozeUntil(context, it.id)
+                    } ?: 0L
                     problem = null
                     fetched = true
                 },
