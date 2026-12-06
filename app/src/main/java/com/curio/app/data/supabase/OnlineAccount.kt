@@ -13,6 +13,28 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.UUID
+
+/**
+ * THE OWNER'S BLOCKING PROMPT (v521).
+ *
+ * [Takeover] is the single-device question: the account is already active on
+ * another device. [Mfa] is the two-step question: the password was right, but
+ * the authenticator code has not been given yet.
+ *
+ * Neither one is a session: the password token is held HERE until the answer
+ * is given, so nothing online is published before the gate opens.
+ */
+sealed class OwnerPrompt {
+    abstract val session: SupabaseClient.Session
+
+    data class Takeover(override val session: SupabaseClient.Session) : OwnerPrompt()
+
+    data class Mfa(
+        override val session: SupabaseClient.Session,
+        val factorId: String
+    ) : OwnerPrompt()
+}
 
 /**
  * The app's ONLINE ACCOUNT state — the single observable source for the
@@ -60,7 +82,9 @@ object OnlineAccount {
         /** Actionable failure text, already safe to show (never a raw body). */
         val error: String? = null,
         /** Non-error outcome worth telling the user (e.g. confirm your email). */
-        val notice: String? = null
+        val notice: String? = null,
+        /** A blocking owner question, shown above every screen while it is set. */
+        val ownerPrompt: OwnerPrompt? = null
     ) {
         /** True when a session is held, so Online Mode can be offered. */
         val signedIn: Boolean get() = session != null
@@ -74,6 +98,10 @@ object OnlineAccount {
 
     /** True when a session is held, so Online Mode can be offered. */
     val signedIn: Boolean get() = state.session != null
+
+    /** True once the signed-in account has been confirmed as the seeded owner. */
+    var isOwner: Boolean by mutableStateOf(false)
+        private set
 
     /** The signed-in email, when the account reported one. */
     val email: String? get() = state.session?.email
@@ -100,6 +128,9 @@ object OnlineAccount {
                     state = state.copy(session = refreshed, busy = false, error = null)
                     keepSessionFresh(context, refreshed)
                     recoveryScope.launch { reconcileIdentity(context, refreshed) }
+                    // The owner's single-device lock: a device that is no longer
+                    // the active one signs itself out here, quietly.
+                    recoveryScope.launch { guardOwnerDevice(context, refreshed) }
                 },
                 onFailure = {
                     // Keep the cached session for offline use, but avoid trapping
@@ -195,15 +226,10 @@ object OnlineAccount {
             onSuccess = { session ->
                 // Persist and publish authentication before any best-effort profile calls.
                 // A slow follow-up must never make a successful login look timed out.
-                SupabaseSessionStore.save(context, session)
-                state = State(session = session)
-                enableOnlineMode(context)
-                keepSessionFresh(context, session)
-                recoveryScope.launch {
-                    SupabaseClient.updateOnlineMode(session.accessToken, true)
-                    reconcileIdentity(context, session)
-                }
-                true
+                // The owner path may hold the session for a device/MFA question;
+                // it still answers true, so the sign-in form closes and the gate
+                // (CurioOwnerGate) asks the question.
+                beginOwnerSignIn(context, session)
             },
             onFailure = { failure ->
                 // A transport timeout has an unknown outcome. Do not erase an
@@ -258,13 +284,7 @@ object OnlineAccount {
                     )
                     false
                 } else {
-                    SupabaseSessionStore.save(context, session)
-                    enableOnlineMode(context)
-                    SupabaseClient.updateOnlineMode(session.accessToken, true)
-                    reconcileIdentity(context, session)
-                    state = State(session = session)
-                    keepSessionFresh(context, session)
-                    true
+                    beginOwnerSignIn(context, session)
                 }
             },
             onFailure = { failure ->
@@ -283,6 +303,7 @@ object OnlineAccount {
         refreshJob = null
         // Drop in-memory authority before network work so a waiting refresh cannot resurrect it.
         state = State(busy = true)
+        isOwner = false
         if (token != null) SupabaseClient.signOut(token)
         SupabaseSessionStore.clear(context)
         AppPreferences.setOnlineModeEnabled(context, false)
@@ -321,6 +342,169 @@ object OnlineAccount {
                 .apply()
         }
         state = State()
+    }
+
+    /**
+     * THE OWNER GATE (v521).
+     *
+     * A password sign-in that belongs to the seeded owner is not finished
+     * here. The account is claimed for THIS device; if another device held it,-
+     * the takeover question is raised. Then, when a verified authenticator
+     * factor exists, the code question is raised before any session is saved.
+     *
+     * It answers true for the form's benefit — the password was accepted, so
+     * the dialog may close — while [State.ownerPrompt] keeps the actual
+     * session unpublished until the question is answered.
+     */
+    private suspend fun beginOwnerSignIn(
+        context: Context,
+        session: SupabaseClient.Session
+    ): Boolean {
+        val admin = CommunityApi.myAdminRow(session.accessToken, session.userId).getOrNull()
+        isOwner = admin?.owner == true
+        if (!isOwner) {
+            finishSignIn(context, session)
+            return true
+        }
+
+        val mine = ownerDeviceId(context)
+        val active = OwnerSecurityApi.activeDevice(session.accessToken).getOrDefault("")
+        if (active.isNotBlank() && active != mine) {
+            // Do NOT claim yet: a member who cancels this question must not
+            // evict the device that is legitimately holding the account.
+            state = State(ownerPrompt = OwnerPrompt.Takeover(session))
+            return true
+        }
+        OwnerSecurityApi.claimDevice(session.accessToken, mine)
+        return continueOwnerSignIn(context, session)
+    }
+
+    /** The second half: ask for a code when a verified factor exists. */
+    private suspend fun continueOwnerSignIn(
+        context: Context,
+        session: SupabaseClient.Session
+    ): Boolean {
+        val factor = SupabaseClient.userFactors(session.accessToken).getOrNull()
+            ?.firstOrNull { it.verifiedTotp }
+        if (factor != null && session.aal != "aal2") {
+            state = State(ownerPrompt = OwnerPrompt.Mfa(session, factor.id))
+            return true
+        }
+        finishSignIn(context, session)
+        return true
+    }
+
+    /** Publishes a session only after every owner question has been answered. */
+    private fun finishSignIn(context: Context, session: SupabaseClient.Session) {
+        SupabaseSessionStore.save(context, session)
+        state = State(session = session)
+        enableOnlineMode(context)
+        keepSessionFresh(context, session)
+        recoveryScope.launch {
+            SupabaseClient.updateOnlineMode(session.accessToken, true)
+            reconcileIdentity(context, session)
+        }
+    }
+
+    /** "Continue on this device" — the other device will sign itself out. */
+    suspend fun acceptOwnerTakeover(context: Context): Boolean {
+        val pending = state.ownerPrompt as? OwnerPrompt.Takeover ?: return false
+        state = State(busy = true)
+        // NOW the other device is displaced; confirming is what claims it.
+        OwnerSecurityApi.claimDevice(
+            pending.session.accessToken,
+            ownerDeviceId(context)
+        )
+        return continueOwnerSignIn(context, pending.session)
+    }
+
+    /** The authenticator code that finishes an owner sign-in. */
+    suspend fun verifyOwnerCode(context: Context, code: String): Boolean {
+        val pending = state.ownerPrompt as? OwnerPrompt.Mfa ?: return false
+        if (code.trim().length < 6) {
+            state = state.copy(error = "Enter the 6-digit code from your authenticator app.")
+            return false
+        }
+        state = state.copy(busy = true, error = null)
+        val challenge = SupabaseClient
+            .challengeTotp(pending.session.accessToken, pending.factorId)
+            .getOrElse { failure ->
+                state = state.copy(busy = false, error = onlineAuthMessage(failure))
+                return false
+            }
+        val verified = SupabaseClient
+            .verifyTotp(
+                accessToken = pending.session.accessToken,
+                factorId = pending.factorId,
+                challengeId = challenge,
+                code = code
+            )
+            .getOrElse { failure ->
+                state = state.copy(
+                    busy = false,
+                    error = "That code was not accepted. Try the current one."
+                )
+                return false
+            }
+        finishSignIn(context, verified)
+        return true
+    }
+
+    /** Declines an owner question; the password token is thrown away. */
+    suspend fun cancelOwnerPrompt() {
+        val pending = state.ownerPrompt
+        state = State()
+        isOwner = false
+        pending?.session?.accessToken?.let { token -> SupabaseClient.signOut(token) }
+    }
+
+    /** Adopts the `aal2` session an enrollment verification just minted. */
+    fun adoptVerifiedSession(context: Context, session: SupabaseClient.Session) {
+        SupabaseSessionStore.save(context, session)
+        state = state.copy(session = session, busy = false, error = null, ownerPrompt = null)
+        keepSessionFresh(context, session)
+    }
+
+    /**
+     * Re-checks the device lock on a warm start. A phone that was open when
+     * the owner signed in elsewhere signs itself out the moment it comes back
+     * to the foreground, not only on its next cold launch.
+     */
+    fun checkOwnerDevice(context: Context) {
+        val session = state.session ?: return
+        if (!isOwner) return
+        recoveryScope.launch { guardOwnerDevice(context, session) }
+    }
+
+    /**
+     * The other half of the device lock: a session that is no longer active
+     * signs itself out instead of staying usable on a second phone.
+     */
+    private suspend fun guardOwnerDevice(context: Context, session: SupabaseClient.Session) {
+        val admin = CommunityApi.myAdminRow(session.accessToken, session.userId).getOrNull()
+            ?: return
+        isOwner = admin.owner
+        if (!admin.owner) return
+        val active = OwnerSecurityApi.activeDevice(session.accessToken).getOrDefault("")
+        if (active.isBlank() || active == ownerDeviceId(context)) return
+        signOut(context)
+        state = State(
+            notice = "The owner signed in on another device, so this one was signed out."
+        )
+    }
+
+    /**
+     * This install's stable id for the owner lock. A random UUID kept in the
+     * app's prefs is enough: it only has to tell two phones apart, and it is
+     * never a hardware identifier.
+     */
+    private fun ownerDeviceId(context: Context): String {
+        val prefs = context.getSharedPreferences("curio_prefs", Context.MODE_PRIVATE)
+        val existing = prefs.getString(KEY_OWNER_DEVICE, null)
+        if (!existing.isNullOrBlank()) return existing
+        val fresh = UUID.randomUUID().toString()
+        prefs.edit().putString(KEY_OWNER_DEVICE, fresh).apply()
+        return fresh
     }
 
     /**
@@ -537,6 +721,9 @@ object OnlineAccount {
  * answering from the old shape.
  */
 internal const val SOCIAL_CACHE_PREFS = "curio_social_cache"
+
+/** The owner lock's per-install id, kept in the app's ordinary prefs. */
+private const val KEY_OWNER_DEVICE = "curio_owner_device_id"
 
 /** How long before a token's own `exp` the session is refreshed. */
 private const val REFRESH_LEAD_MS = 5L * 60 * 1000

@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.curio.app.ui.components.CurioPicture
+import com.curio.app.ui.components.CurioTranslatedText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -496,7 +497,9 @@ internal fun SocialTextPost(
                 CurioPicture(
                     svg = card.svg,
                     contentDescription = "A picture attached to this post",
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    // The composer's preview is not a viewer; a posted picture is.
+                    fullscreen = onClick != null
                 )
             }
             if (card.kind == KIND_QUOTE) {
@@ -509,7 +512,9 @@ internal fun SocialTextPost(
                 )
                 return@Column
             }
-            Text(
+            // v521 — the body carries its own quiet Translate door. The words
+            // never leave the phone: ML Kit's on-device model does the work.
+            CurioTranslatedText(
                 text = card.factText,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -580,15 +585,27 @@ internal fun SocialPullQuote(
                 ),
                 color = accent.copy(alpha = if (placeholder) 0.30f else 0.55f)
             )
-            Text(
-                text = words,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = FrauncesFontFamily,
-                    lineHeight = 30.sp
-                ),
-                color = if (placeholder) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.onSurface
-            )
+            if (placeholder) {
+                Text(
+                    text = words,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = FrauncesFontFamily,
+                        lineHeight = 30.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                // A quote is still a post, so it gets the same Translate door
+                // in the quote's own serif face.
+                CurioTranslatedText(
+                    text = words,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontFamily = FrauncesFontFamily,
+                        lineHeight = 30.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
             if (credit.isNotBlank()) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

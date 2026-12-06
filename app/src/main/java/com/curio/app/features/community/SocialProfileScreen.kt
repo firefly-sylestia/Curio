@@ -224,6 +224,9 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
             loading = loading,
             cards = cards,
             friendRequestId = friendRequestId,
+            // The seeded owner may open a conversation with anyone who has
+            // Online Mode on; everyone else still needs the friendship.
+            canMessageDirectly = myAdmin?.owner == true,
             asked = asked,
             following = following,
             onFollow = onFollow@{
@@ -565,6 +568,8 @@ private fun SocialProfileHeroBlock(
     loading: Boolean,
     cards: List<CommunityCard>,
     friendRequestId: String?,
+    /** True only for the seeded owner: no friendship is needed to message. */
+    canMessageDirectly: Boolean,
     asked: Boolean,
     /** True when this account already follows the member. */
     following: Boolean,
@@ -669,7 +674,7 @@ private fun SocialProfileHeroBlock(
                         ink = ink,
                         onClick = onEdit
                     )
-                    friendRequestId != null -> SocialProfileHeroAction(
+                    friendRequestId != null || canMessageDirectly -> SocialProfileHeroAction(
                         label = "Message",
                         glyph = CurioIcons.Chats,
                         ink = ink,

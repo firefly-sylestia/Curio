@@ -1,5 +1,49 @@
 # Prompt.md — the running log of the current request
 
+## §122 — TRANSLATE ANYWHERE, THE OWNER'S DOORS, AND A CRISP PICTURE (v521)
+
+> "add ability to translate posts if in other language or translate messeges, and add admin privilage where
+> they can text anyone when they want to without adding them as friends only admin. and better image posting"
+> then: "existing svg way isnt keeping the quality high, the image gets too pixelated and also in posts i cant
+> full screen the image. but i like the current svg pixel conversion its kind of very aesthetic looking, can we
+> keep it as a photo converter and save in gallery in experiments, i wanna use it as filter yk. the exact look
+> and also the new high quality conversion as optional in posting"
+
+**TRANSLATION (on-device, no API key).** New `data/CurioTranslate.kt` (ML Kit `translate` +
+`language-id`, 58 languages) and `ui/components/CurioTranslatedText.kt` (the quiet Translate door, the
+"Translated from … / See original" footer, and `CurioTranslationDownloadDialog`). Wired into wall captions,
+`SocialTextPost` bodies, quote cards, replies (`CommunityCommentsSheet`) and DM bubbles (action sheet +
+footer). Target rule: non-English → English, English → the phone's language, English→English says "Already in
+English". A missing pack always ASKS before downloading; translation is in-memory only.
+
+**OWNER: MESSAGE ANYONE.** `curio_is_owner()` (the seeded owner row, NOT a general admin permission) is added
+to all three `dm_insert_friends` policies. `SocialProfileScreen.canMessageDirectly` shows Message on a
+non-friend profile for the owner only; ordinary admins still need an accepted friendship.
+
+**OWNER: ONE DEVICE + TWO-STEP.** New `owner_devices` table, `curio_claim_owner_device()` (rotates and returns
+the previous id) and `curio_owner_device()` (the active id), `security definer`, owner-checked, authenticated
+only, SELECT-own policy and no write policy. Client: `OwnerSecurityApi`, `SupabaseClient` MFA calls
+(`userFactors` / `enrollTotp` / `challengeTotp` / `verifyTotp` / `unenrollFactor`), `OnlineAccount` owner sign-in
+gate, takeover prompt, `guardOwnerDevice` on restore and `checkOwnerDevice` on warm start, plus
+`ui/components/CurioOwnerSecurity.kt` (root `CurioOwnerGate`, enrollment card, turn-off confirmation) mounted in
+`MainActivity` and Online Mode. **Cancel does NOT claim** — the device is claimed only after the member confirms
+the takeover, so declining can never evict the phone that is legitimately holding the account.
+
+**PICTURES.** `SvgPicture` now has two modes: `PHOTO` (new default, up to 1920px WebP embedded in the SVG
+`<image>`) and `PIXEL` (the exact 320px / 16-colour tracer, unchanged). `MAX_CHARS` and
+`community_cards_svg_len` both 3,000,000. `CurioPicture` opens `CurioPictureViewer` (pinch 1×–5×, pan, back or
+tap to close) on every posted picture. `CurioPictureDoor` keeps Photo / Curio pixel side by side, and
+`CommunityPostScreen` re-encodes the picked URI when the style changes. Experiments → Photo opens
+`PixelStudio`, which traces a picked image and saves the nearest-neighbour 3× PNG to `Pictures/Curio` through
+`GallerySaver` (MediaStore; `WRITE_EXTERNAL_STORAGE` capped at API 28).
+
+**VERIFIED:** bracket/string balance and the three annotation-displacement shapes on every changed Kotlin file;
+all three DM policies grep-confirmed; schema checked for anon revoke + self-check table lists. **NOT compiled**
+(no Android SDK here — CI is the compile). **The schema must be re-pasted** into Supabase for the owner doors
+to exist. State: `1.5.4` / `20260973`, `changelogs/20260973.txt`.
+
+---
+
 ## §120 — THE WALL LEAVES FORMS TOO, AND THE DIARY GETS AN ACCOUNT COPY (v520)
 
 > "also in forms in moderation remove the wall from home screen its useless. also when i ran scema with

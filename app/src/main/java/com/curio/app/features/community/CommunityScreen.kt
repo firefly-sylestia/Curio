@@ -69,6 +69,7 @@ import com.curio.app.data.supabase.CurioPerson
 import com.curio.app.data.supabase.KIND_CARD
 import com.curio.app.data.supabase.OnlineAccount
 import com.curio.app.data.supabase.SocialApi
+import com.curio.app.ui.components.CurioTranslatedText
 import com.curio.app.features.settings.SettingsHeroHeader
 import com.curio.app.features.settings.SettingsOptionCard
 import com.curio.app.features.settings.SettingsOptionInfoRow
@@ -1070,7 +1071,8 @@ private fun CommunityCardItem(
 
             if (card.caption.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                Text(
+                // v521 — a caption is part of the post, so it translates too.
+                CurioTranslatedText(
                     text = card.caption,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,

@@ -1,0 +1,13 @@
+ADD:
+- Translate: posts, replies, captions and messages, on your phone, with a clear prompt to download the language pack.
+- Owner: message anyone without a friend request.
+- Owner: one device at a time, with a two-step code when you sign in somewhere new.
+- Pictures: a high-quality photo mode, and tap any post image to open it full screen.
+- Experiments: a pixel photo studio that saves the Curio look to your gallery.
+
+FIX:
+- Posts: pictures are crisp on the wall and in the card view.
+
+REMOVE:
+- Forms: a result can no longer be posted to the wall.
+- Releases: two files per edition now, the universal APK and the arm64 one.

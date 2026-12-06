@@ -187,7 +187,7 @@ alter table public.community_cards
 
 -- v513 — a picture rides with a card AS TEXT. The app traces the picked image
 -- into an SVG document and stores that string, so a card crosses devices through
--- the same text-only tables: no bucket, no image bytes, no signed URL. 1200000
+-- the same text-only tables: no bucket, no image bytes, no signed URL. 3000000
 -- characters is the app's own encoder ceiling (SvgPicture.MAX_CHARS).
 alter table public.community_cards add column if not exists svg text not null default '';
 
@@ -208,9 +208,15 @@ alter table public.community_cards add column if not exists svg text not null de
 -- tens of thousands and did not. Re-creating the constraint unconditionally
 -- makes this file the single source of its value. No stored row can be above
 -- 1200000, so the re-add cannot fail on existing data.
+-- v521 — the ceiling is 3000000 now. The high-quality photo mode embeds a
+-- 1920px WebP in the document, which is sharp at full screen and noticeably
+-- larger than the old 320px trace; the pixel look still lands far below it.
+-- Dropped and re-added unconditionally for the same reason as before: a guard
+-- that only adds a missing constraint would leave an existing project at the
+-- old limit forever.
 alter table public.community_cards drop constraint if exists community_cards_svg_len;
 alter table public.community_cards
-    add constraint community_cards_svg_len check (char_length(svg) <= 1200000);
+    add constraint community_cards_svg_len check (char_length(svg) <= 3000000);
 
 -- Upgrade path for a project that already ran an earlier version of this
 -- file: the original fact constraint demanded at least one character of a
@@ -736,6 +742,105 @@ grant execute on function public.curio_is_community_admin(uuid) to authenticated
 revoke all on function public.curio_admin_can(text, uuid) from public, anon;
 grant execute on function public.curio_admin_can(text, uuid) to authenticated;
 
+-- ───────────────────────────────────────────────────────────────────────────
+-- 5a2. THE OWNER'S OWN DOORS (v521)
+--
+-- The owner is the ONE account the member allows to message anybody without a
+-- friendship. It is deliberately not a new admin switch: `curio_is_owner()`
+-- answers only the seeded owner row, so an admin with every other permission
+-- still cannot cold-message a stranger.
+--
+-- The device lock is how "the owner cannot be signed in on two devices" is
+-- expressed by this schema: `owner_devices` holds ONE device id for the owner,
+-- `curio_claim_owner_device()` rotates it on a new sign-in and returns the
+-- previous one, and the other device signs itself out when it next checks and
+-- finds a different id. It is a server-recorded lock, not a client claim.
+-- ───────────────────────────────────────────────────────────────────────────
+create or replace function public.curio_is_owner(subject uuid default auth.uid())
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select exists (
+        select 1 from public.community_admins
+         where user_id = subject and role = 'owner'
+    )
+$$;
+
+revoke all on function public.curio_is_owner(uuid) from public, anon;
+grant execute on function public.curio_is_owner(uuid) to authenticated;
+
+create table if not exists public.owner_devices (
+    user_id   uuid primary key references auth.users (id) on delete cascade,
+    device_id text not null,
+    updated_at timestamptz not null default now()
+);
+
+alter table public.owner_devices enable row level security;
+
+-- The owner may READ their own active device. Writes go through the functions
+-- below so a client can never claim a device for somebody else.
+drop policy if exists owner_devices_select_own on public.owner_devices;
+create policy owner_devices_select_own on public.owner_devices
+    for select to authenticated
+    using (user_id = auth.uid());
+
+grant select on public.owner_devices to authenticated;
+revoke all on public.owner_devices from anon;
+
+-- Claims this device and answers the PREVIOUS one (blank when it was free).
+-- The caller is the owner, and the row is theirs; a member or an ordinary
+-- admin is refused here, before RLS is even consulted.
+create or replace function public.curio_claim_owner_device(p_device text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    previous text;
+    clean text := trim(coalesce(p_device, ''));
+begin
+    if auth.uid() is null then
+        raise exception 'curio: sign in first';
+    end if;
+    if not public.curio_is_owner(auth.uid()) then
+        raise exception 'curio: owner only';
+    end if;
+    if length(clean) < 8 or length(clean) > 128 then
+        raise exception 'curio: a device id is required';
+    end if;
+    select device_id into previous
+      from public.owner_devices
+     where user_id = auth.uid();
+    insert into public.owner_devices (user_id, device_id, updated_at)
+    values (auth.uid(), clean, now())
+    on conflict (user_id) do update
+        set device_id = excluded.device_id,
+            updated_at = now();
+    return coalesce(previous, '');
+end $$;
+
+revoke all on function public.curio_claim_owner_device(text) from public, anon;
+grant execute on function public.curio_claim_owner_device(text) to authenticated;
+
+-- The device currently holding the owner session, or null when none has
+-- claimed it yet. The other device reads this and signs itself out.
+create or replace function public.curio_owner_device()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select device_id from public.owner_devices where user_id = auth.uid()
+$$;
+
+revoke all on function public.curio_owner_device() from public, anon;
+grant execute on function public.curio_owner_device() to authenticated;
+
 drop policy if exists community_admins_select_admin on public.community_admins;
 create policy community_admins_select_admin on public.community_admins
     for select to authenticated
@@ -948,7 +1053,9 @@ as $$
 $$;
 
 -- ───────────────────────────────────────────────────────────────────────────
--- 5e. dm_messages — plain text between accepted friends
+-- 5e. dm_messages — plain text between accepted friends, plus the owner's
+-- open line (v521): the seeded owner may start a conversation with any account
+-- that has Online Mode on, without a friend request, and nobody else may.
 --
 -- The `dm_conversations` mode table that used to live here went with the
 -- encryption layer (§6c Removal). Every message carries its words in `body`
@@ -1024,7 +1131,10 @@ create policy dm_insert_friends on public.dm_messages
         and body is not null
         and exists (select 1 from public.profiles me where me.id = auth.uid() and me.online_mode_enabled)
         and exists (select 1 from public.profiles them where them.id = dm_messages.recipient and them.online_mode_enabled)
-        and public.curio_are_friends(auth.uid(), dm_messages.recipient)
+        and (
+            public.curio_are_friends(auth.uid(), dm_messages.recipient)
+            or public.curio_is_owner()
+        )
     );
 
 create index if not exists dm_messages_thread_idx
@@ -1074,7 +1184,10 @@ create policy dm_insert_friends on public.dm_messages
             select 1 from public.profiles them
             where them.id = dm_messages.recipient and them.online_mode_enabled
         )
-        and public.curio_are_friends(auth.uid(), dm_messages.recipient)
+        and (
+            public.curio_are_friends(auth.uid(), dm_messages.recipient)
+            or public.curio_is_owner()
+        )
     );
 
 drop policy if exists dm_update_receipt on public.dm_messages;
@@ -2882,7 +2995,10 @@ create policy dm_insert_friends on public.dm_messages
             select 1 from public.profiles them
             where them.id = dm_messages.recipient and them.online_mode_enabled
         )
-        and public.curio_are_friends(auth.uid(), dm_messages.recipient)
+        and (
+            public.curio_are_friends(auth.uid(), dm_messages.recipient)
+            or public.curio_is_owner()
+        )
     );
 
 revoke all on public.member_blocks from anon;
@@ -3421,7 +3537,7 @@ begin
       join pg_namespace n on n.oid = c.relnamespace
      where n.nspname = 'public'
        and c.relname in ('profiles','cloud_captures','community_cards',
-                         'personal_backups','member_blocks',
+                         'personal_backups','member_blocks','owner_devices',
                          'community_reactions','community_comments',
                          'community_comment_reactions',
                          'community_reports','friend_requests','dm_messages',
@@ -3444,8 +3560,8 @@ begin
                          'community_comment_reactions',
                          'community_reports','friend_requests','dm_messages',
                          'dm_typing','dm_reactions','member_blocks',
-                         'dm_conversation_hidden','feedback_forms',
-                         'feedback_answers','feedback_skips');
+                         'dm_conversation_hidden','owner_devices',
+                         'feedback_forms','feedback_answers','feedback_skips');
     if anon_open is null then
         raise notice 'PASS  no anon policies on Curio tables';
     else
@@ -3459,8 +3575,8 @@ begin
                         'community_comment_reactions',
                         'community_reports','friend_requests','dm_messages',
                         'dm_typing','dm_reactions','member_blocks',
-                        'dm_conversation_hidden','feedback_forms',
-                        'feedback_answers','feedback_skips',
+                        'dm_conversation_hidden','owner_devices',
+                        'feedback_forms','feedback_answers','feedback_skips',
                         'personal_backups']) as t
      where not exists (
         select 1 from pg_class c

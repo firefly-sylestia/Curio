@@ -34,6 +34,7 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.CurioChangePasswordDialog
+import com.curio.app.ui.components.CurioOwnerTwoStepCard
 import com.curio.app.ui.theme.CurioIcons
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -156,6 +157,17 @@ fun OnlineModeScreen(navController: NavController) {
                             }
                         }
                     }
+                }
+            }
+
+            // ── v521 — THE OWNER'S OWN SECURITY ────────────────────────────
+            // Only the seeded owner sees this. Two-step verification is what
+            // the owner turns on so a new sign-in needs the authenticator
+            // code; the single-device lock lives in OnlineAccount.
+            if (account.signedIn && OnlineAccount.isOwner) {
+                account.session?.accessToken?.let { ownerToken ->
+                    item { SettingsSectionHeading("Owner") }
+                    item { CurioOwnerTwoStepCard(token = ownerToken) }
                 }
             }
 

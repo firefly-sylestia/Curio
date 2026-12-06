@@ -69,6 +69,7 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioEmptyLine
 import com.curio.app.ui.components.CurioPicture
+import com.curio.app.ui.components.CurioTranslatedText
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.ShareCardAspect
@@ -241,7 +242,7 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
                 else -> {
                     if (current.caption.isNotBlank()) {
                         item(key = "caption") {
-                            Text(
+                            CurioTranslatedText(
                                 text = current.caption,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurface

@@ -62,6 +62,7 @@ import com.curio.app.data.supabase.CommunityReportReasons
 import com.curio.app.data.supabase.ModerationReasons
 import com.curio.app.data.supabase.SocialApi
 import com.curio.app.ui.components.CurioEmptyLine
+import com.curio.app.ui.components.CurioTranslatedText
 import com.curio.app.data.supabase.RealtimeWatch
 import com.curio.app.data.supabase.SupabaseRealtime
 import com.curio.app.ui.theme.CurioIcon
@@ -689,10 +690,12 @@ internal fun CommunityReplyRow(
                             .clickable(onClick = onAuthor)
                     )
                 }
-                Text(
+                // v521 — a reply can be translated like the post it answers.
+                CurioTranslatedText(
                     text = reply.body,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    compact = true
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ReplyPill(

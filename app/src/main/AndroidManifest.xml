@@ -12,6 +12,13 @@
     <!-- v25 — in-app updater: lets the user install the downloaded release APK. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- v521 — the Experiments pixel studio can save a traced picture to the
+         phone's gallery. Android 10+ writes through MediaStore with no
+         permission at all; API 26–28 still need this, and it is capped at 28
+         so newer phones are never asked. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
     <!-- Floating explore bubble: a Messenger-style timer bubble drawn over
          other apps (the browser) while an explore session runs. This is a
          special-access permission granted via Settings (no runtime dialog). -->

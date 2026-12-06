@@ -1,7 +1,10 @@
 package com.curio.app.ui.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -16,19 +19,31 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
+import com.curio.app.data.CurioPictureStyle
 import com.curio.app.data.SvgPicture
+import com.curio.app.ui.theme.CurioIcon
+import com.curio.app.ui.theme.CurioIcons
 
 /**
  * A POST'S PICTURE, drawn from the SVG TEXT the server stored (v513).
@@ -50,7 +65,8 @@ import com.curio.app.data.SvgPicture
 fun CurioSvgPicture(
     svg: String,
     modifier: Modifier = Modifier,
-    contentDescription: String? = null
+    contentDescription: String? = null,
+    contentScale: ContentScale = ContentScale.Crop
 ) {
     if (!SvgPicture.isPicture(svg)) return
 
@@ -60,7 +76,7 @@ fun CurioSvgPicture(
             bitmap = bitmap.asImageBitmap(),
             contentDescription = contentDescription,
             modifier = modifier,
-            contentScale = ContentScale.Crop
+            contentScale = contentScale
         )
         return
     }
@@ -77,7 +93,7 @@ fun CurioSvgPicture(
         model = request,
         contentDescription = contentDescription,
         modifier = modifier,
-        contentScale = ContentScale.Crop
+        contentScale = contentScale
     )
 }
 
@@ -102,20 +118,107 @@ fun CurioPicture(
     svg: String,
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
-    shape: Shape = RoundedCornerShape(16.dp)
+    shape: Shape = RoundedCornerShape(16.dp),
+    /** Every posted picture opens full screen; the composer's preview does not. */
+    fullscreen: Boolean = true
 ) {
     if (!SvgPicture.isPicture(svg)) return
     val ratio = remember(svg) { SvgPicture.frameRatio(svg) }
+    var open by remember(svg) { mutableStateOf(false) }
     Box(
         modifier = modifier
             .aspectRatio(ratio)
             .clip(shape)
+            .then(
+                if (fullscreen) {
+                    Modifier.clickable { open = true }
+                } else {
+                    Modifier
+                }
+            )
     ) {
         CurioSvgPicture(
             svg = svg,
             contentDescription = contentDescription,
             modifier = Modifier.fillMaxSize()
         )
+    }
+    if (open) {
+        CurioPictureViewer(svg = svg, onDismiss = { open = false })
+    }
+}
+
+/**
+ * THE PICTURE, FULL SCREEN (v521).
+ *
+ * The member reported that a posted image could not be opened at all. This is
+ * the door: a dark page, the picture fitted to the window in its own shape,
+ * pinch to zoom up to 5×, drag to look around, and the system back gesture
+ * closes it. The pixel look keeps its hard edges because the document is drawn
+ * as vector rectangles, not as an upscaled thumbnail.
+ */
+@Composable
+fun CurioPictureViewer(svg: String, onDismiss: () -> Unit) {
+    var scale by remember(svg) { mutableStateOf(1f) }
+    var offset by remember(svg) { mutableStateOf(Offset.Zero) }
+    BackHandler(onBack = onDismiss)
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.96f))
+                .pointerInput(svg) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        val next = (scale * zoom).coerceIn(1f, 5f)
+                        offset = if (next <= 1f) {
+                            Offset.Zero
+                        } else {
+                            Offset(
+                                (offset.x + pan.x).coerceIn(-1_200f, 1_200f),
+                                (offset.y + pan.y).coerceIn(-1_200f, 1_200f)
+                            )
+                        }
+                        scale = next
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            CurioSvgPicture(
+                svg = svg,
+                contentDescription = "The picture on this post, full screen",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(10.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    }
+            )
+            Surface(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(50),
+                color = Color.White.copy(alpha = 0.18f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(18.dp)
+                    .size(40.dp)
+            ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CurioIcon(
+                        name = CurioIcons.Close,
+                        contentDescription = "Close the picture",
+                        tint = Color.White,
+                        size = 20.dp
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -132,46 +235,94 @@ fun CurioPictureDoor(
     svg: String,
     onPick: () -> Unit,
     onClear: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    style: CurioPictureStyle = CurioPictureStyle.PHOTO,
+    onStyle: (CurioPictureStyle) -> Unit = {}
 ) {
     val attached = SvgPicture.isPicture(svg)
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
-        modifier = modifier.fillMaxWidth().clickable(onClick = onPick)
+        modifier = modifier.fillMaxWidth()
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (attached) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                ) {
-                    CurioSvgPicture(
-                        svg = svg,
-                        contentDescription = "The picture on this post",
-                        modifier = Modifier.fillMaxSize()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (attached) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onPick)
+                    ) {
+                        CurioSvgPicture(
+                            svg = svg,
+                            contentDescription = "The picture on this post",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+                Text(
+                    text = if (attached) "Picture attached" else "Add a picture",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.fillMaxWidth().weight(1f).clickable(onClick = onPick)
+                )
+                if (attached) {
+                    Text(
+                        text = "Remove",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable(onClick = onClear)
                     )
                 }
             }
-            Text(
-                text = if (attached) "Picture attached" else "Add a picture",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.fillMaxWidth().weight(1f)
-            )
             if (attached) {
-                Text(
-                    text = "Remove",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.clickable(onClick = onClear)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Look",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.72f)
+                    )
+                    PictureStylePill(
+                        label = "Photo",
+                        selected = style == CurioPictureStyle.PHOTO,
+                        onClick = { onStyle(CurioPictureStyle.PHOTO) }
+                    )
+                    PictureStylePill(
+                        label = "Curio pixel",
+                        selected = style == CurioPictureStyle.PIXEL,
+                        onClick = { onStyle(CurioPictureStyle.PIXEL) }
+                    )
+                }
             }
         }
+    }
+}
+
+/** The two looks, as a matched pair of quiet pills. */
+@Composable
+private fun PictureStylePill(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else MaterialTheme.colorScheme.surfaceContainerHighest
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+        )
     }
 }

@@ -37,6 +37,7 @@ import com.curio.app.navigation.PendingDirectMessageOpen
 import com.curio.app.navigation.PendingEntryOpen
 import com.curio.app.navigation.PendingSpinOpen
 import com.curio.app.ui.CurioLayout
+import com.curio.app.ui.components.CurioOwnerGate
 import com.curio.app.ui.theme.CurioTheme
 import com.curio.app.ui.theme.CurioThemeTransitionHost
 
@@ -307,6 +308,10 @@ class MainActivity : ComponentActivity() {
                 CurioTheme {
                     CurioThemeTransitionHost {
                         CurioNavHost()
+                        // v521 — the owner's two questions (a second device, an
+                        // authenticator code) are asked ABOVE every screen, so
+                        // either sign-in door reaches the same gate.
+                        CurioOwnerGate()
                     }
                 // v389 — INCURSION's one announcement. Composed at the root,
                 // over whatever page the member happened to type the phrase in,
@@ -357,6 +362,10 @@ class MainActivity : ComponentActivity() {
         // unlocked on this device, and where each title stands. One small prefs
         // read; nothing here touches the topic catalog or the database.
         IncursionStore.seed(this)
+        // v521 — the owner's single-device lock is re-checked on a warm start,
+        // so a phone that was already open when the owner signed in elsewhere
+        // signs itself out on return rather than at its next cold launch.
+        com.curio.app.data.supabase.OnlineAccount.checkOwnerDevice(this)
     }
 
     override fun onDestroy() {

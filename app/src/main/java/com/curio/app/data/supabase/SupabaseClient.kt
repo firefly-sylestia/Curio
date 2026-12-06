@@ -80,7 +80,35 @@ object SupabaseClient {
         val accessToken: String,
         val refreshToken: String,
         val userId: String,
-        val email: String?
+        val email: String?,
+        /** The account's enrolled MFA factors, when the answer carried them. */
+        val factors: List<MfaFactor> = emptyList(),
+        /** `aal1` or `aal2`, read from the token's own claim. */
+        val aal: String = SupabaseClient.accessTokenAal(accessToken)
+    )
+
+    /**
+     * ONE TWO-STEP FACTOR on the account.
+     *
+     * Only the identity, its kind and whether it has been verified are ever
+     * needed; the secret lives in the member's authenticator app.
+     */
+    data class MfaFactor(
+        val id: String,
+        val type: String,
+        val status: String,
+        val friendlyName: String = ""
+    ) {
+        val verifiedTotp: Boolean
+            get() = status.equals("verified", true) && type.equals("totp", true)
+    }
+
+    /** What an enrollment answers: the factor id, its secret and its QR code. */
+    data class MfaEnrollment(
+        val factorId: String,
+        val secret: String,
+        val qrCode: String,
+        val uri: String
     )
 
     /**
@@ -316,13 +344,139 @@ object SupabaseClient {
     private fun parseSession(body: String): Session {
         val json = JSONObject(body)
         val user = json.optJSONObject("user")
+        val access = json.getString("access_token")
         return Session(
-            accessToken = json.getString("access_token"),
+            accessToken = access,
             refreshToken = json.getString("refresh_token"),
-            userId = user?.getString("id") ?: userIdFromAccessToken(json.getString("access_token")),
-            email = user?.optString("email")?.takeIf { it.isNotBlank() }
+            userId = user?.getString("id") ?: userIdFromAccessToken(access),
+            email = user?.optString("email")?.takeIf { it.isNotBlank() },
+            factors = parseFactors(user?.optJSONArray("factors")),
+            aal = accessTokenAal(access)
         )
     }
+
+    /** The `factors` array GoTrue returns with a user, in the app's own shape. */
+    private fun parseFactors(rows: org.json.JSONArray?): List<MfaFactor> {
+        if (rows == null) return emptyList()
+        return buildList(rows.length()) {
+            for (index in 0 until rows.length()) {
+                val row = rows.optJSONObject(index) ?: continue
+                val id = row.optString("id")
+                if (id.isBlank()) continue
+                add(
+                    MfaFactor(
+                        id = id,
+                        type = row.optString("factor_type").ifBlank { row.optString("type") },
+                        status = row.optString("status"),
+                        friendlyName = row.optString("friendly_name")
+                    )
+                )
+            }
+        }
+    }
+
+    /**
+     * THE ACCOUNT'S TWO-STEP FACTORS.
+     *
+     * Asked directly rather than trusted from the token answer: a refresh may
+     * not repeat the list, and the owner gate must know whether a verified
+     * factor exists before it lets a sign-in finish.
+     */
+    suspend fun userFactors(accessToken: String): Result<List<MfaFactor>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                requireConfigured()
+                val request = requestBuilder("/auth/v1/user", accessToken).get().build()
+                parseFactors(JSONObject(executeBody(request)).optJSONArray("factors"))
+            }
+        }
+
+    /**
+     * STARTS A TOTP ENROLLMENT.
+     *
+     * Supabase answers with an unverified factor, the shared secret and a QR
+     * code SVG. Nothing is active until [verifyTotp] accepts a code from the
+     * authenticator app.
+     */
+    suspend fun enrollTotp(accessToken: String): Result<MfaEnrollment> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                requireConfigured()
+                val body = JSONObject()
+                    .put("factor_type", "totp")
+                    .put("friendly_name", "Curio owner")
+                val request = requestBuilder("/auth/v1/factors", accessToken)
+                    .post(body.toString().toRequestBody(jsonMediaType))
+                    .build()
+                val json = JSONObject(executeBody(request))
+                val factorId = json.optString("id")
+                if (factorId.isBlank()) error("The authenticator factor was not created.")
+                val totp = json.optJSONObject("totp") ?: JSONObject()
+                MfaEnrollment(
+                    factorId = factorId,
+                    secret = totp.optString("secret"),
+                    qrCode = totp.optString("qr_code"),
+                    uri = totp.optString("uri")
+                )
+            }
+        }
+
+    /** Prepares a challenge id that [verifyTotp] answers with a code. */
+    suspend fun challengeTotp(accessToken: String, factorId: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                requireConfigured()
+                val request = requestBuilder(
+                    "/auth/v1/factors/$factorId/challenge",
+                    accessToken
+                )
+                    .post("{}".toRequestBody(jsonMediaType))
+                    .build()
+                val challenge = JSONObject(executeBody(request)).optString("id")
+                if (challenge.isBlank()) error("The two-step challenge was not created.")
+                challenge
+            }
+        }
+
+    /**
+     * Verifies a code and answers the PROMOTED session (`aal2`).
+     *
+     * This is the session the app actually keeps; the password-only token is
+     * held just long enough to prove the code.
+     */
+    suspend fun verifyTotp(
+        accessToken: String,
+        factorId: String,
+        challengeId: String,
+        code: String
+    ): Result<Session> = withContext(Dispatchers.IO) {
+        runCatching {
+            requireConfigured()
+            val body = JSONObject()
+                .put("challenge_id", challengeId)
+                .put("code", code.trim())
+            val request = requestBuilder(
+                "/auth/v1/factors/$factorId/verify",
+                accessToken
+            )
+                .post(body.toString().toRequestBody(jsonMediaType))
+                .build()
+            parseSession(executeBody(request))
+        }
+    }
+
+    /** Removes a factor — the owner turning two-step verification off. */
+    suspend fun unenrollFactor(accessToken: String, factorId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                requireConfigured()
+                val request = requestBuilder("/auth/v1/factors/$factorId", accessToken)
+                    .delete()
+                    .build()
+                executeBody(request)
+                Unit
+            }
+        }
 
     internal fun userIdFromAccessToken(token: String): String {
         val payload = token.split('.').getOrNull(1) ?: error("Invalid Supabase access token")
@@ -341,6 +495,18 @@ object SupabaseClient {
         val seconds = JSONObject(String(decoded, Charsets.UTF_8)).optLong("exp")
         if (seconds > 0L) seconds * 1_000L else 0L
     }.getOrDefault(0L)
+
+    /**
+     * The token's assurance level (`aal1` / `aal2`), read from its claim.
+     *
+     * Unverified tokens are never trusted for anything on their own; this only
+     * lets the owner gate say whether the code has already been answered.
+     */
+    internal fun accessTokenAal(token: String): String = runCatching {
+        val payload = token.split('.').getOrNull(1) ?: return@runCatching ""
+        val decoded = Base64.decode(payload, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
+        JSONObject(String(decoded, Charsets.UTF_8)).optString("aal")
+    }.getOrDefault("")
 
     private fun requireConfigured() {
         check(isConfigured) {

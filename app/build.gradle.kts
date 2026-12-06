@@ -239,7 +239,7 @@ android {
         // v511 — the time capsule page is rebuilt in the app's own type, its
         // clock is one aligned row per unit with a per-row drag, and the
         // split-flap turns slowly enough to read with a tick as it lands.
-        versionCode = 20260972
+        versionCode = 20260973
         // v406 — the local/PR default matches the version now being tagged, so
         // a build from main reports the release it belongs to (a v* tag still
         // overrides it through RELEASE_VERSION).
@@ -256,7 +256,7 @@ android {
         // v498 — the passport has a page of its own (agenda §5.4),
         // and the grid of stamps it used to be inside a Quests card moved
         // there whole, with the press and every lane's spin on it.
-        versionName = envReleaseVersion ?: "1.5.3"
+        versionName = envReleaseVersion ?: "1.5.4"
 
         // v354 — optional Google Books API key baked into BuildConfig so the
         // keyless fetchers can upgrade to keyed (higher-quota) calls when the
@@ -546,6 +546,14 @@ dependencies {
     implementation(libs.io.coil.kt.coil.compose)
     implementation(libs.io.coil.kt.coil.svg)
     implementation(libs.org.jetbrains.kotlinx.coroutines.android)
+
+    // v521 — ON-DEVICE TRANSLATION (both editions). Posts, replies and DMs are
+    // translated on the phone by ML Kit, so the words never leave the device
+    // and no translation service key exists in the build. The language packs
+    // are downloaded on demand, which is why the UI explains the download
+    // before it starts; see data/CurioTranslate.kt.
+    implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.language.id)
 
     // Room database
     implementation(libs.androidx.room.runtime)

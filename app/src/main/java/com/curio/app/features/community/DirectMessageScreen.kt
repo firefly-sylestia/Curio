@@ -12,6 +12,8 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,6 +81,9 @@ import androidx.compose.ui.window.PopupProperties
 import androidx.navigation.NavController
 import com.curio.app.data.AppPreferences
 import com.curio.app.data.CategoryId
+import com.curio.app.data.CurioTranslate
+import com.curio.app.data.CurioTranslation
+import com.curio.app.data.TranslateCheck
 import com.curio.app.data.CurioCategories
 import com.curio.app.data.supabase.CommunityError
 import com.curio.app.data.supabase.CurioDirectMessage
@@ -101,6 +106,7 @@ import com.curio.app.navigation.CurioRoutes
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
+import com.curio.app.ui.components.CurioTranslationDownloadDialog
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -1283,6 +1289,55 @@ private fun MessageEntry(
     quoteOf: String?,
     animateIn: Boolean
 ) {
+    // ── v521 — TRANSLATION LIVES WITH THE BUBBLE ──────────────────────────
+    // One message can be translated without touching the others, and the
+    // translated words sit in the same balloon with a quiet "Translated from"
+    // line. ML Kit runs on this phone, so a DM is still private when it is
+    // translated.
+    val scope = rememberCoroutineScope()
+    var translation by remember(message.id) { mutableStateOf<CurioTranslation?>(null) }
+    var showOriginal by remember(message.id) { mutableStateOf(false) }
+    var translating by remember(message.id) { mutableStateOf(false) }
+    var translationNote by remember(message.id) { mutableStateOf<String?>(null) }
+    var pendingDownload by remember(message.id) { mutableStateOf<TranslateCheck.Download?>(null) }
+    var downloading by remember(message.id) { mutableStateOf(false) }
+    var downloadError by remember(message.id) { mutableStateOf<String?>(null) }
+
+    fun applyTranslation(check: TranslateCheck) {
+        when (check) {
+            is TranslateCheck.Ready -> scope.launch {
+                translating = true
+                translationNote = null
+                CurioTranslate.translate(message.body, check.source, check.target).fold(
+                    onSuccess = { translation = it; showOriginal = false },
+                    onFailure = { translationNote = "This message could not be translated." }
+                )
+                translating = false
+            }
+            is TranslateCheck.Download -> {
+                downloadError = null
+                pendingDownload = check
+            }
+            is TranslateCheck.SameLanguage -> translationNote = "Already in ${check.label}."
+            is TranslateCheck.Unsupported -> translationNote = if (check.language.isBlank()) {
+                "There is nothing to translate."
+            } else {
+                "This language is not available offline yet."
+            }
+        }
+    }
+
+    fun beginTranslation() {
+        if (translating) return
+        scope.launch {
+            translating = true
+            translationNote = null
+            val check = CurioTranslate.prepare(message.body)
+            translating = false
+            applyTranslation(check)
+        }
+    }
+
     // `initial = !animateIn` is what makes this safe to use for EVERY row: a
     // historic message starts already visible (no animation at all), while a
     // message this device just sent starts hidden and springs in. A row never
@@ -1324,7 +1379,8 @@ private fun MessageEntry(
                             onCopy = onCopy,
                             onEdit = onEdit,
                             onRemove = onRemove,
-                            onReply = onReply
+                            onReply = onReply,
+                            onTranslate = { beginTranslation() }
                         )
                     }
                 }
@@ -1339,7 +1395,41 @@ private fun MessageEntry(
                 onDoubleTap = onDoubleTap,
                 onHold = onHold,
                 onSwipeReply = onSwipeReply,
-                quoteOf = quoteOf
+                quoteOf = quoteOf,
+                body = translation?.takeUnless { showOriginal }?.text ?: message.body,
+                translatedFrom = translation?.sourceLabel,
+                showOriginal = showOriginal,
+                onToggleOriginal = { showOriginal = !showOriginal },
+                translationNote = translationNote
+            )
+        }
+
+        pendingDownload?.let { download ->
+            CurioTranslationDownloadDialog(
+                sourceLabel = download.sourceLabel,
+                targetLabel = download.targetLabel,
+                downloading = downloading,
+                error = downloadError,
+                onDownload = {
+                    scope.launch {
+                        downloading = true
+                        downloadError = null
+                        CurioTranslate.download(download.source, download.target).fold(
+                            onSuccess = {
+                                downloading = false
+                                pendingDownload = null
+                                applyTranslation(
+                                    TranslateCheck.Ready(download.source, download.target)
+                                )
+                            },
+                            onFailure = {
+                                downloading = false
+                                downloadError = "The language pack did not download. Check your connection and try again."
+                            }
+                        )
+                    }
+                },
+                onDismiss = { if (!downloading) pendingDownload = null }
             )
         }
     }
@@ -1369,7 +1459,14 @@ private fun MessageBubble(
     onDoubleTap: () -> Unit,
     onHold: () -> Unit,
     onSwipeReply: () -> Unit,
-    quoteOf: String?
+    quoteOf: String?,
+    /** The words to draw — the translation when one is showing. */
+    body: String,
+    /** Non-null when the bubble is showing translated words. */
+    translatedFrom: String?,
+    showOriginal: Boolean,
+    onToggleOriginal: () -> Unit,
+    translationNote: String?
 ) {
     val mine = message.mine
     val dark = isCurioDarkTheme()
@@ -1514,12 +1611,42 @@ private fun MessageBubble(
                             )
                         }
                         Text(
-                            text = message.body,
+                            text = body,
                             style = MaterialTheme.typography.bodyMedium,
                             // v412/v453 — the ink ASKS the bubble fill (see
                             // [curioFillInk]), whichever side the bubble is on.
                             color = bubbleInk
                         )
+                        // v521 — a translated DM says where it came from and
+                        // offers the original in one tap, without a second
+                        // bubble or a sheet.
+                        if (translatedFrom != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    text = "Translated from $translatedFrom",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = bubbleInk.copy(alpha = 0.64f)
+                                )
+                                Text(
+                                    text = if (showOriginal) "Show translation" else "See original",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = bubbleInk.copy(alpha = 0.82f),
+                                    modifier = Modifier.clickable(onClick = onToggleOriginal)
+                                )
+                            }
+                        }
+                        translationNote?.let { note ->
+                            Text(
+                                text = note,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = bubbleInk.copy(alpha = 0.64f)
+                            )
+                        }
                         if (message.editedAtMillis != null) {
                             Text(
                                 text = "edited",
@@ -1687,7 +1814,8 @@ private fun MessageActionSheet(
     onCopy: () -> Unit,
     onEdit: () -> Unit,
     onRemove: (() -> Unit)?,
-    onReply: () -> Unit
+    onReply: () -> Unit,
+    onTranslate: () -> Unit
 ) {
     val visible = remember { MutableTransitionState(false).apply { targetState = true } }
     AnimatedVisibility(
@@ -1737,10 +1865,16 @@ private fun MessageActionSheet(
             // its own frosted pill so the destructive Remove stands out.
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(horizontal = 4.dp)
+                // Five actions can now share the line (Reply, Copy, Translate,
+                // Edit, Delete); a narrow phone scrolls the row sideways rather
+                // than pushing Delete off the edge.
+                modifier = Modifier
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 4.dp)
             ) {
                 ActionChip("Reply", onReply)
                 ActionChip("Copy", onCopy)
+                ActionChip("Translate", onTranslate)
                 if (canEdit) ActionChip("Edit", onEdit)
                 if (canRemove) ActionChip("Delete for everyone", { onRemove?.invoke() }, destructive = true)
             }

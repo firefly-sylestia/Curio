@@ -56,6 +56,9 @@ fun UserExperimentsScreen(navController: NavController) {
     CurioAlivePreferences.seed(context)
     val prefs = context.getSharedPreferences("curio_prefs", 0)
     var dialogSeen by remember { mutableStateOf(prefs.getBoolean(KEY_EXPERIMENTS_SEEN, false)) }
+    // v521 — the pixel trace lives on as a photo tool rather than as the
+    // posting path. It opens as its own full-screen studio from this page.
+    var pixelStudioOpen by remember { mutableStateOf(false) }
 
     if (!dialogSeen) {
         AlertDialog(
@@ -237,6 +240,18 @@ fun UserExperimentsScreen(navController: NavController) {
                         AppPreferences.floatingPillHeadersState
                     ) { wanted -> AppPreferences.setFloatingPillHeadersEnabled(context, wanted) }
                 }
+                }
+            }
+
+            item { SettingsSectionHeading("Photo") }
+            item {
+                SettingsOptionCard {
+                    SettingsOptionRow(
+                        CurioIcons.Image,
+                        "Pixel photo studio",
+                        "Turn a photo into Curio's 320px pixel trace, then save it to your gallery",
+                        onClick = { pixelStudioOpen = true }
+                    )
                 }
             }
 
@@ -447,6 +462,10 @@ fun UserExperimentsScreen(navController: NavController) {
                 glassBackdrop = glassBackdrop
             )
         }
+    }
+
+    if (pixelStudioOpen) {
+        PixelStudioDialog(onDismiss = { pixelStudioOpen = false })
     }
 }
 

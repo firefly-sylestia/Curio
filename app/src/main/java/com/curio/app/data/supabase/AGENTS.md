@@ -20,7 +20,8 @@ Curio's entire online layer for the Android app: the Supabase REST/Auth client, 
 - `SupabaseRealtime.kt` — the hand-rolled phoenix-protocol WebSocket behind the live social surfaces (`watch` / `unwatch` / `isLinked` / `lastProblem` / `reset`). No SDK, one `realtime:curio` channel.
 - `SocialCache.kt` — the social disk cache (one JSON file per entry, per-kind TTL + eviction).
 - `SocialPresence.kt` — the throttled last-active beacon (skipped entirely when the member hid activity).
-- `OnlineAccount.kt` — observable `Compose` state plus the sign-in / sign-up / sign-out / Online Mode actions, and `onlineAuthMessage` (transport failure → UI-safe copy).
+- `OwnerSecurityApi.kt` — the owner's device-lock RPCs (`claimDevice` / `activeDevice`) and nothing else; the table is not written from the client.
+- `OnlineAccount.kt` — observable `Compose` state plus the sign-in / sign-up / sign-out / Online Mode actions, the owner sign-in gate (takeover + TOTP), the device guard, and `onlineAuthMessage` (transport failure → UI-safe copy).
 
 ## Local Contracts
 
@@ -35,6 +36,9 @@ Curio's entire online layer for the Android app: the Supabase REST/Auth client, 
 - **Realtime is a HINT, never the data.** `SupabaseRealtime.watch(owner, token, watches, onChange)` joins ONE channel with `postgres_changes` bindings plus the access token (that token is what makes it RLS-aware), and the callback only tells a screen to refetch through the normal REST path. The channel holds the bindings it was JOINED with, so ANY change to the union of every owner's sets re-joins (`bindingSignature()`): a screen re-declaring a different set AND a screen watching for the first time — a new owner used to reach `connect()`, find the socket already open and return, leaving its bindings unjoined and the screen silent on its safety tick; a join the server REJECTED is not retried until a new token or a changed binding set, while a `phx_close`/`phx_error` is a lost link (retried with backoff) that must clear `isLinked` so screens fall back to their fast tick.
 - **The access token is kept fresh while the app runs** (`OnlineAccount.keepSessionFresh`: proactive refresh ~5 min before the JWT `exp`, retried, never a sign-out). Everything online — REST and the realtime channel — is authorised by that token, and a stale one is what makes live surfaces quietly stop updating.
 - `OnlineAccount.restore` is safe to call from any entry point — an in-memory session is never overwritten by the stored one.
+
+- **The owner's sign-in gate is three steps, and each step has one owner.** (1) After a successful sign-in, `beginOwnerSignIn` reads `owner_devices` and only CLAIMS the device when no other active one exists; a different active id raises `OwnerPrompt.Takeover` and must not claim until the member confirms. (2) Accepting claims the device and continues to the TOTP step; canceling signs the pending aal1 session out and leaves the old device untouched. (3) `OwnerPrompt.Mfa` verifies the code and `adoptVerifiedSession` swaps in the aal2 session. `guardOwnerDevice` runs on restore and on resume (`checkOwnerDevice` from `MainActivity.onResume`) and signs out any session whose device is no longer the active one. MFA state lives on the GoTrue session (`factors`, `aal`); never store a TOTP secret or an owner flag in prefs, and never treat `aal1` as protected.
+- **Translation is local-only.** `CurioTranslate` is ML Kit, called from the UI; no token, no server route, no cache on disk. The online layer must never grow a translation endpoint.
 
 ## Work Guidance
 

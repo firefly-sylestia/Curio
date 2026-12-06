@@ -122,11 +122,11 @@ app/src/main/java/com/curio/app/
   the same `KEY_PET_ENABLED` preference.
 
 ### Pictures and silence (v516)
-- **Pictures are stored at 1080px / JPEG 90 traces, not as thumbnails.**
-  `SvgPicture`'s `PHOTO_EDGE` / `PHOTO_QUALITY` / `MAX_EDGE` are the quality
-  dial, and the `community_cards_svg_len` check in `supabase/schema.sql` must be
-  raised with them (both are 1.2 MB now) — a bigger picture against an old
-  constraint is a rejected insert, not a small picture.
+- **Pictures are stored at 1080px / JPEG 90 traces, not as thumbnails (v516).**
+  v521 supersedes the quality dial with the two-mode contract above: the 1080px
+  tracer survives ONLY as `CurioPictureStyle.PIXEL`, and the default `PHOTO`
+  path is 1920px WebP against a 3,000,000-character ceiling. A bigger picture
+  against an old constraint is a rejected insert, not a small picture.
 - **Nothing on a post wears a clock.** No age, no "time left", no edit mark:
   `CommunityApi.ageLabel` still exists for staff screens, but no member-facing
   card, wall row or reply renders it.
@@ -135,6 +135,43 @@ app/src/main/java/com/curio/app/
   both places shows the same image twice.
 - **Community is on by default** (`isCommunityTabEnabled`), and a signed-out
   member gets the wall's calm signed-out prompt rather than a hidden tab.
+
+### Translation, the owner's doors, and two picture modes (v521)
+- **Translation runs on the phone, never through a server.** `CurioTranslate`
+  uses ML Kit `translate` + `language-id` (58 languages, free, no API key) and
+  `CurioTranslatedText` is the ONE control every surface shows: posts, quote
+  cards, captions, replies and DM bubbles. The rule is non-English → English,
+  English → the phone's own language, and English→English answers "Already in
+  English" instead of a pointless model. A missing pack opens
+  `CurioTranslationDownloadDialog` (source and target named, progress, retry);
+  never translate silently and never treat a failed download as a failed text.
+  Translations are in-memory only — nothing about what a member read leaves the
+  phone.
+- **The owner is the only account that can cold-message.** `curio_is_owner()`
+  is the SQL test (the seeded `role = 'owner'` row, not a general admin
+  permission) and it sits in all three `dm_insert_friends` policies. The client
+  door is `SocialProfileScreen.canMessageDirectly`; an ordinary admin still
+  needs an accepted friendship.
+- **One owner device at a time.** `owner_devices` holds ONE active device id;
+  `curio_claim_owner_device()` rotates it and answers the previous one, and
+  `OnlineAccount.guardOwnerDevice` signs a displaced session out on restore and
+  on warm start (`checkOwnerDevice`). A new sign-in on another device asks
+  before displacing (`OwnerPrompt.Takeover`); canceling must NOT claim. The
+  second factor is Supabase TOTP (`enrollTotp` / `challengeTotp` / `verifyTotp`),
+  with `CurioOwnerGate` at the root and the enrollment card in Online Mode.
+  This is a client-enforced lock plus server-recorded state, not a hard session
+  bound: Supabase has no per-device session cap in this design.
+- **Two picture modes, one text column.** `CurioPictureStyle.PHOTO` (new default)
+  embeds a 1920px WebP inside the SVG `<image>`; `CurioPictureStyle.PIXEL` keeps
+  the original 320px / 16-colour tracer exactly. `MAX_CHARS` and
+  `community_cards_svg_len` are both 3,000,000. Tapping any post picture opens
+  `CurioPictureViewer` (pinch 1×–5×, pan, back or tap to close) — the wall and
+  the card page both pass `fullscreen = true`.
+- **The pixel look is a filter, not a downgrade.** Experiments → Photo opens
+  `PixelStudio`, which traces a picked photo and writes the nearest-neighbour
+  3× PNG to `Pictures/Curio` through MediaStore (`GallerySaver`). The posting
+  door keeps both styles side by side (`CurioPictureDoor`), so the aesthetic is
+  opt-in and the crisp path is the default.
 
 ### Passwords (v516)
 - **One dialog, three doors.** `CurioSignInDialog` handles sign in, create, and

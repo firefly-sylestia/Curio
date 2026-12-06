@@ -61,6 +61,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import com.curio.app.data.CurioPictureStyle
 import com.curio.app.data.SvgPicture
 import com.curio.app.ui.components.CurioPictureDoor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -223,14 +224,27 @@ internal fun CommunityPostScreen(
     // finished string and the wall can store and re-show it without ever
     // handling image bytes.
     var picture by remember { mutableStateOf("") }
+    // v521 — the picked file is remembered so switching between the clean photo
+    // and the Curio-pixel look can re-encode the SAME picture; the two looks are
+    // a choice, not two different uploads.
+    var pictureUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var pictureStyle by remember { mutableStateOf(CurioPictureStyle.PHOTO) }
+
+    fun encodePicture(uri: android.net.Uri, style: CurioPictureStyle) {
+        scope.launch {
+            picture = withContext(Dispatchers.IO) {
+                SvgPicture.fromUri(context, uri, style).orEmpty()
+            }
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        }
+    }
+
     val picturePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
     ) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        scope.launch {
-            picture = withContext(Dispatchers.IO) { SvgPicture.fromUri(context, uri).orEmpty() }
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-        }
+        pictureUri = uri
+        encodePicture(uri, pictureStyle)
     }
 
     // ── THE COMPOSER'S OWN MEMORY ──────────────────────────────────────────
@@ -488,8 +502,16 @@ internal fun CommunityPostScreen(
                     item(key = "picture") {
                         CurioPictureDoor(
                             svg = picture,
+                            style = pictureStyle,
+                            onStyle = { chosen ->
+                                pictureStyle = chosen
+                                pictureUri?.let { encodePicture(it, chosen) }
+                            },
                             onPick = { picturePicker.launch("image/*") },
-                            onClear = { picture = "" }
+                            onClear = {
+                                picture = ""
+                                pictureUri = null
+                            }
                         )
                     }
 

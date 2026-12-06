@@ -5,9 +5,23 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
+
+/**
+ * THE TWO LOOKS A PICTURE CAN BE POSTED AS (v521).
+ *
+ * [PIXEL] is the 320px / 16-colour trace the app has always made — the member
+ * called it "very aesthetic" and wants it kept as a filter. [PHOTO] is the
+ * high-quality path: the picture embedded at up to 1920px in WebP, still as SVG
+ * text so it crosses devices through the same table.
+ */
+enum class CurioPictureStyle { PHOTO, PIXEL }
+
+/** The pixel studio's answer: the document to store, and the pixels to save. */
+data class CurioPixelArt(val svg: String, val bitmap: Bitmap)
 
 /**
  * A PICTURE THAT TRAVELS AS TEXT (v513).
@@ -40,13 +54,15 @@ import kotlin.math.max
 object SvgPicture {
 
     /** The database's own ceiling (mirrors `community_cards_svg_len`). */
-    const val MAX_CHARS = 1_200_000
+    const val MAX_CHARS = 3_000_000
 
     /**
-     * Longest edge the TRACER works at — larger buys nothing but characters.
+     * Longest edge the TRACER works at — the 320px Curio-pixel look, kept
+     * exactly as it shipped because the member likes it as an aesthetic.
      *
      * Tracing costs O(pixels × palette), so the vector path works on a
-     * thumbnail of the picture; the photograph path does not (see [PHOTO_EDGE]).
+     * thumbnail; that is precisely what turns a photograph into blocks of
+     * colour rather than path soup.
      */
     const val MAX_EDGE = 320
 
@@ -54,24 +70,22 @@ object SvgPicture {
     private const val TRACE_PALETTE = 16
 
     /**
-     * Longest edge the embedded (photograph) form is decoded and kept at.
+     * Longest edge the HIGH-QUALITY photograph is kept at.
      *
-     * v517 — THIS IS THE PHOTOGRAPH'S OWN SIZE, and it used to be dead code:
-     * [fromUri] decoded the picture at [MAX_EDGE] and handed THAT to the
-     * encoder, so the fallback could never be larger than 320px however it was
-     * configured, and every photograph on the wall was a 320px thumbnail. The
-     * big decode now happens on the embedded path alone — see [fromUri].
+     * 1920 covers a phone's whole display (1080–1440) with room to spare, so a
+     * photo opened full screen has no visible pixel steps. The source is never
+     * upscaled: a smaller picture keeps every pixel it arrived with.
      */
-    private const val PHOTO_EDGE = 1080
+    private const val PHOTO_EDGE = 1920
 
-    /** JPEG quality for the embedded form — small enough to stay under the cap. */
-    private const val PHOTO_QUALITY = 90
+    /** WebP quality for the embedded form — sharp, and much smaller than PNG. */
+    private const val PHOTO_QUALITY = 92
 
     /** Where the embedded form stops stepping down: a photograph of noise fits here. */
-    private const val MIN_EDGE = 128
+    private const val MIN_EDGE = 320
 
     /** Floor for the embedded form's quality while it steps down. */
-    private const val MIN_QUALITY = 60
+    private const val MIN_QUALITY = 70
 
     /** Tallest a framed picture is DRAWN — a portrait phone photo (9:16). */
     const val MIN_FRAME_RATIO = 0.55f
@@ -83,32 +97,69 @@ object SvgPicture {
     private val VIEW_BOX = Regex("viewBox\\s*=\\s*\"0 0 ([0-9.]+) ([0-9.]+)\"")
 
     /**
-     * Reads a picked image and answers the SVG document to store.
+     * READS A PICKED IMAGE, in the style the poster chose (v521).
+     *
+     * [CurioPictureStyle.PIXEL] is the 320px / 16-colour trace the app has
+     * always made — kept because the member likes it as a look. [PHOTO] is the
+     * new high-quality path: a 1920px WebP embedded in the SVG text, which is
+     * sharp when opened full screen and still crosses devices as one string.
      *
      * Null when the URI cannot be decoded (a deleted file, a permission that
      * was never granted) — the caller reports that rather than posting a card
      * with an empty picture.
      */
-    fun fromUri(context: Context, uri: Uri): String? = runCatching {
+    fun fromUri(
+        context: Context,
+        uri: Uri,
+        style: CurioPictureStyle = CurioPictureStyle.PHOTO
+    ): String? = runCatching {
         val bounds = boundsOf(context, uri) ?: return null
+        when (style) {
+            CurioPictureStyle.PIXEL -> {
+                val source = decodeAt(context, uri, bounds, MAX_EDGE) ?: return null
+                val traced = trace(source)
+                source.recycle()
+                if (traced.length in 1..MAX_CHARS) traced else pixelFallback(context, uri, bounds)
+            }
+            CurioPictureStyle.PHOTO -> {
+                val source = decodeAt(context, uri, bounds, PHOTO_EDGE) ?: return null
+                val document = embedded(source)
+                source.recycle()
+                document
+            }
+        }
+    }.getOrNull()
 
-        // 1. THE VECTOR ATTEMPT, from a thumbnail. A few thousand merged
-        //    rectangles are what a logo, an icon or an illustration comes out
-        //    as, and 320px is enough of a copy to decide that with.
-        val tracedSource = decodeAt(context, uri, bounds, MAX_EDGE) ?: return null
-        val traced = trace(tracedSource)
-        tracedSource.recycle()
-        if (traced.length in 1..MAX_CHARS) return traced
+    /** A pixel trace that outgrew the ceiling still gets a picture. */
+    private fun pixelFallback(
+        context: Context,
+        uri: Uri,
+        bounds: BitmapFactory.Options
+    ): String? {
+        val source = decodeAt(context, uri, bounds, PHOTO_EDGE) ?: return null
+        return embedded(source).also { source.recycle() }
+    }
 
-        // 2. THE PHOTOGRAPH, from a real decode. Tracing failed because the
-        //    palette form grew past the budget, which means this is a
-        //    photograph (or close to one) — and a photograph read at 320px is a
-        //    smudge. It is decoded AGAIN at [PHOTO_EDGE] and compressed to fit
-        //    the ceiling, which is the picture the wall actually deserves.
-        val photoSource = decodeAt(context, uri, bounds, PHOTO_EDGE) ?: return null
-        val document = embedded(photoSource)
-        photoSource.recycle()
-        document
+    /**
+     * THE PIXEL STUDIO'S INPUT — both halves of the look, from one decode.
+     *
+     * [svg] is the document the app stores and draws; [bitmap] is the same
+     * palette image as pixels, which is what the Experiments screen saves to
+     * the gallery (a vector document cannot be written to a photo gallery
+     * directly). Null when the URI cannot be read.
+     */
+    fun pixelArt(context: Context, uri: Uri): CurioPixelArt? = runCatching {
+        val bounds = boundsOf(context, uri) ?: return null
+        val source = decodeAt(context, uri, bounds, MAX_EDGE) ?: return null
+        val palette = paletteOf(pixelsOf(source), TRACE_PALETTE)
+        if (palette.isEmpty()) {
+            source.recycle()
+            return null
+        }
+        val quantized = quantize(source, palette)
+        val svg = trace(source, palette)
+        source.recycle()
+        CurioPixelArt(svg = svg, bitmap = quantized)
     }.getOrNull()
 
     /** The picture's own pixel size, read without allocating the bitmap. */
@@ -147,8 +198,9 @@ object SvgPicture {
      * Turns a bitmap into an SVG document, preferring the traced form and
      * falling back to the embedded one when tracing would blow the budget.
      */
-    fun encode(source: Bitmap): String {
+    fun encode(source: Bitmap, style: CurioPictureStyle = CurioPictureStyle.PIXEL): String {
         if (source.width <= 0 || source.height <= 0) return ""
+        if (style == CurioPictureStyle.PHOTO) return embedded(source)
         val traced = trace(source)
         if (traced.length in 1..MAX_CHARS) return traced
         return embedded(source)
@@ -222,13 +274,12 @@ object SvgPicture {
      * between a few thousand rectangles and one per pixel run: a flat area
      * becomes a single tall `<rect>` instead of a stack of one-row strips.
      */
-    private fun trace(source: Bitmap): String {
+    private fun trace(source: Bitmap, knownPalette: IntArray? = null): String {
         val width = source.width
         val height = source.height
-        val pixels = IntArray(width * height)
-        source.getPixels(pixels, 0, width, 0, 0, width, height)
+        val pixels = pixelsOf(source)
 
-        val palette = paletteOf(pixels, TRACE_PALETTE)
+        val palette = knownPalette ?: paletteOf(pixels, TRACE_PALETTE)
         if (palette.isEmpty()) return ""
         val index = IntArray(pixels.size) { nearestIndex(palette, pixels[it]) }
 
@@ -289,6 +340,29 @@ object SvgPicture {
     }
 
     /** The most common colours, coarsely binned — deterministic, no dithering. */
+    private fun pixelsOf(source: Bitmap): IntArray {
+        val pixels = IntArray(source.width * source.height)
+        source.getPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
+        return pixels
+    }
+
+    /** The palette's colours, applied to every pixel — the saved pixel look. */
+    private fun quantize(source: Bitmap, palette: IntArray): Bitmap {
+        val pixels = pixelsOf(source)
+        val quantized = IntArray(pixels.size) { nearestIndex(palette, pixels[it]) }
+        val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        out.setPixels(
+            IntArray(quantized.size) { palette[quantized[it]] },
+            0,
+            source.width,
+            0,
+            0,
+            source.width,
+            source.height
+        )
+        return out
+    }
+
     private fun paletteOf(pixels: IntArray, limit: Int): IntArray {
         val counts = IntArray(32 * 32 * 32)
         for (pixel in pixels) {
@@ -372,16 +446,25 @@ object SvgPicture {
         }
     }
 
-    /** One attempt at the embedded form: [source] as a JPEG of [edge], [quality]. */
+    /** One attempt at the embedded form: [source] as WebP of [edge] at [quality]. */
     private fun embeddedAt(source: Bitmap, edge: Int, quality: Int): String {
         val scaled = scaleDown(source, edge)
-        // The document states the JPEG's OWN dimensions, which keep the
-        // picture's ratio exactly (a scale is all [scaleDown] does) — that is
-        // what every surface reads back to draw it in its own shape.
+        // The document states the PICTURE's own dimensions, which keep its
+        // ratio exactly (a scale is all [scaleDown] does) — that is what every
+        // surface reads back to draw it in its own shape.
         val width = scaled.width
         val height = scaled.height
         val stream = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, quality, stream)
+        // WebP at the same quality is materially smaller than JPEG, which is
+        // what lets a 1920px photograph fit the text ceiling. WEBP_LOSSY is
+        // API 30+; WEBP is the same lossy encoder on older phones.
+        val format = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Bitmap.CompressFormat.WEBP_LOSSY
+        } else {
+            @Suppress("DEPRECATION")
+            Bitmap.CompressFormat.WEBP
+        }
+        scaled.compress(format, quality, stream)
         if (scaled !== source) scaled.recycle()
         val payload = Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
         return buildString {
@@ -389,7 +472,7 @@ object SvgPicture {
             append(width).append(' ').append(height)
             append("\" width=\"").append(width).append("\" height=\"").append(height)
             append("\"><image width=\"").append(width).append("\" height=\"").append(height)
-            append("\" preserveAspectRatio=\"xMidYMid slice\" href=\"data:image/jpeg;base64,")
+            append("\" preserveAspectRatio=\"xMidYMid slice\" href=\"data:image/webp;base64,")
             append(payload)
             append("\"/></svg>")
         }
@@ -398,14 +481,14 @@ object SvgPicture {
     // ── plumbing ────────────────────────────────────────────────────────────
 
     private fun sampleSize(width: Int, height: Int, maxEdge: Int): Int {
+        // Decode at the smallest power-of-two sample that still leaves at
+        // least ~1.5× the target edge, then scale once. The old test could
+        // ask a 4000px camera photo to decode at full size (4000px / 2 is
+        // below a 1920 target), which is a 64 MB bitmap on the way to a
+        // 1920px picture.
         var sample = 1
-        var wide = width
-        var tall = height
-        while (max(wide, tall) / 2 >= maxEdge) {
-            sample *= 2
-            wide /= 2
-            tall /= 2
-        }
+        val edge = max(width, height)
+        while (edge / (sample * 2) >= maxEdge * 0.75f) sample *= 2
         return sample
     }
 
