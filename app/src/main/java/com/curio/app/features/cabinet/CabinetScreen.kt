@@ -870,69 +870,6 @@ fun CabinetScreen(navController: NavController) {
         // snapping down.
         // v-tablet — the PINNED filter bar is phone-only: wide windows
         // compose it as a scrolling grid item right under the hero instead.
-        // v526 — THE PINNED FILTER BAR IS GONE (see the grid's `filter-ui`
-        // item): the chips and the category panel scroll with the page now, so
-        // there is nothing to pin over the cards and no reservation to keep.
-        if (false) {
-        AnimatedVisibility(
-            visible = filterUiVisible,
-            enter = slideInVertically(
-                initialOffsetY = { -it },
-                animationSpec = tween(380, easing = LinearOutSlowInEasing)
-            ) + fadeIn(animationSpec = tween(320)),
-            exit = slideOutVertically(
-                targetOffsetY = { -it },
-                animationSpec = tween(300, easing = LinearOutSlowInEasing)
-            ) + fadeOut(animationSpec = tween(220))
-        ) {
-            // Per-lane counts for the panel + whether legacy entries exist.
-            val catCounts = remember(entries) {
-                entries.filterNot { it.isLegacy }
-                    .groupingBy { it.topic.categoryId }
-                    .eachCount()
-            }
-            val hasLegacyEntries = entries.any { it.isLegacy }
-            if (categoryPanelOpen) {
-                // v316 — the collapsed-by-default category PANEL: its own tiny
-                // search box (filters the category list) + checkbox multi-select.
-                CabinetCategoryPanel(
-                    categories = CurioCategories.visible,
-                    counts = catCounts,
-                    hasLegacy = hasLegacyEntries || showLegacyOnly,
-                    query = catPanelQuery,
-                    onQueryChange = { catPanelQuery = it },
-                    selected = selectedFilters,
-                    legacySelected = showLegacyOnly,
-                    onToggleCategory = { id ->
-                        commitFilters { current -> if (id in current) current - id else current + id }
-                    },
-                    onToggleLegacy = { showLegacyOnly = !showLegacyOnly },
-                    onClearAll = {
-                        commitFilters { emptySet() }
-                        showLegacyOnly = false
-                        catPanelQuery = ""
-                    },
-                    onDone = { categoryPanelOpen = false },
-                    barTop = heroTotal
-                )
-            } else if (filterUiVisible) {
-                // v316 — the active-filter chips row: exactly the selected
-                // lanes (+ Legacy when on), each removable with one tap.
-                CabinetActiveFilterChips(
-                    categories = CurioCategories.visible.filter { it.id in selectedFilters },
-                    legacySelected = showLegacyOnly,
-                    onRemoveCategory = { id -> commitFilters { current -> current - id } },
-                    onRemoveLegacy = { showLegacyOnly = false },
-                    onClearAll = {
-                        commitFilters { emptySet() }
-                        showLegacyOnly = false
-                    },
-                    barTop = heroTotal
-                )
-            }
-        }
-        }
-
         // ── Torn rose hero banner — drawn ON TOP of the scroll content; the
         // search field expands INSIDE the banner when search is active.
         // v36 — the action pills live back INSIDE the hero's top row (they
