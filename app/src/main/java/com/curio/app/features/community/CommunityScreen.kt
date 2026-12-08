@@ -71,6 +71,7 @@ import com.curio.app.data.supabase.CommunityCard
 import com.curio.app.data.supabase.CommunityCardDraft
 import com.curio.app.data.supabase.CurioPerson
 import com.curio.app.data.supabase.KIND_CARD
+import com.curio.app.data.supabase.KIND_NOTE
 import com.curio.app.data.supabase.OnlineAccount
 import com.curio.app.data.supabase.SocialApi
 import com.curio.app.ui.components.CurioTranslatedText
@@ -189,7 +190,13 @@ fun CommunityScreen(navController: NavController) {
     // True while the WALL on screen is the device's own copy (the first
     // request failed), so the page can say so instead of pretending.
     var offlineCopy by remember { mutableStateOf(false) }
-    var composing by remember { mutableStateOf(false) }
+    // v525 — POSTING STARTS WITH A QUESTION, NOT A FORM. The old `composing`
+    // flag opened the 1,400-line composer page straight away; now the Post disc
+    // opens [PostStartSheet] and the composer opens already knowing the kind (see
+    // `composeKind`), so its kind rail never shows.
+    var startSheet by remember { mutableStateOf(false) }
+    var composeKind by remember { mutableStateOf<String?>(null) }
+    var composeLocked by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf<CommunityCard?>(null) }
     var deleteTarget by remember { mutableStateOf<CommunityCard?>(null) }
     var commentsFor by remember { mutableStateOf<CommunityCard?>(null) }
@@ -773,26 +780,39 @@ fun CommunityScreen(navController: NavController) {
                         } else 0.dp
                     )
             ) {
-            ExtendedFloatingActionButton(
-                onClick = { composing = true },
-                containerColor = curioDialogActionColor(),
+            // v525 — A ROUND GLASS DISC, not a labelled pill (the member:
+            // "redesign the post button" … a disc that matches the round Social
+            // doors). One glyph, one touch, and the sheet explains the rest.
+            val postGlassOn = isLiquidGlassPillsActive()
+            val postFill = curioDialogActionColor()
+            val postShape = RoundedCornerShape(50)
+            Surface(
+                shape = postShape,
+                color = if (postGlassOn) Color.Transparent else postFill,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shape = RoundedCornerShape(50)
-            ) {
-                CurioIcon(
-                    name = CurioIcons.Add,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    size = 18.dp
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "Post",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold
+                shadowElevation = if (postGlassOn) 0.dp else 6.dp,
+                modifier = Modifier
+                    .size(58.dp)
+                    .then(
+                        if (postGlassOn) {
+                            Modifier.liquidGlassCapsule(postFill, useGlobalCapture = true)
+                        } else {
+                            Modifier.curioDarkGlow(6.dp, postShape)
+                        }
                     )
-                )
-            }
+                    .clip(postShape)
+                    .clickable(onClickLabel = "New post") { startSheet = true },
+                content = {
+                    Box(contentAlignment = Alignment.Center) {
+                        CurioIcon(
+                            name = CurioIcons.Add,
+                            contentDescription = "New post",
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            size = 24.dp
+                        )
+                    }
+                }
+            )
             }
         }
 
@@ -800,9 +820,36 @@ fun CommunityScreen(navController: NavController) {
         // contentPadding note above).
     }
 
-    if (composing && token != null) {
-        CommunityPostScreen(
-            onDismiss = { composing = false },
+    // v525 — the sheet asks; the composer answers.
+    if (startSheet) {
+        PostStartSheet(
+            onDismiss = { startSheet = false },
+            onPhoto = {
+                startSheet = false
+                // A photo post IS a note with a picture, and there is nothing
+                // else it could be — so its kind is settled.
+                composeKind = KIND_NOTE
+                composeLocked = true
+            },
+            onNote = {
+                startSheet = false
+                // Note keeps its rail: a QUOTE lives behind it.
+                composeKind = KIND_NOTE
+                composeLocked = false
+            },
+            onTopic = {
+                startSheet = false
+                composeKind = KIND_CARD
+                composeLocked = true
+            }
+        )
+    }
+
+    composeKind?.let { openingKind ->
+        if (token != null) CommunityPostScreen(
+            initialKind = openingKind,
+            kindLocked = composeLocked,
+            onDismiss = { composeKind = null },
             onPost = { draft, repostOf, draftKey ->
                 scope.launch {
                     CommunityApi.post(
@@ -812,7 +859,7 @@ fun CommunityScreen(navController: NavController) {
                         account.session?.userId
                     ).fold(
                         onSuccess = { posted ->
-                            composing = false
+                            composeKind = null
                             notice = if (repostOf != null) "Posted again." else "Posted."
                             // The composer's own memory follows the post: the
                             // draft is finished with, and a kept post that has

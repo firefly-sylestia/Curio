@@ -178,6 +178,26 @@ fun ExperimentsScreen(navController: NavController) {
                 }
             }
 
+            // ── v525 — THE BACKDROP GLYPHS' IDLE MOTION (an experiment) ──
+            //
+            // The member: *"lets animate the backgroud gylphs, yk little idle
+            // animation continuous, as experiment"* — slow drift + breathe, which
+            // they chose. Off by default so the still page can be compared against
+            // it, and read by every watermark backdrop through the shared
+            // `glyphIdle` helper, so one switch moves them all.
+            item { SettingsSectionHeading("Background") }
+            item {
+                SettingsOptionCard {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        ExperimentSwitchRow(
+                            "Idle glyphs",
+                            "The background glyphs drift a few dp and breathe slowly, each on its own loop",
+                            AppPreferences.glyphIdleState
+                        ) { AppPreferences.setGlyphIdleEnabled(context, it) }
+                    }
+                }
+            }
+
             // v524 — THE GLASS SWITCHES ARE GONE.
             //
             // The member: *"turn on liquid glass without the frosted glass toggle

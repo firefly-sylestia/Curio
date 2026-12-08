@@ -173,7 +173,20 @@ internal fun CommunityPostScreen(
      * back a post the member deleted rather than the words they are writing —
      * their own draft is not the thing that just went up, so it stays.
      */
-    onPost: (CommunityCardDraft, repostOf: String?, draftKey: String) -> Unit
+    onPost: (CommunityCardDraft, repostOf: String?, draftKey: String) -> Unit,
+    /**
+     * v525 — THE KIND THE MEMBER ALREADY CHOSE in [PostStartSheet]. The composer
+     * opens on it instead of starting from a note, so the sheet's answer is never
+     * asked twice.
+     */
+    initialKind: String = KIND_NOTE,
+    /**
+     * v525 — and whether that choice is FINAL for this open. True for the Photo and
+     * Topic doors (there is nothing else those could be); false for Note, which
+     * keeps its rail because a QUOTE is a note with an author and must stay
+     * reachable — hiding the rail there would quietly remove a shipped feature.
+     */
+    kindLocked: Boolean = false
 ) {
     val focusManager = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
@@ -181,7 +194,7 @@ internal fun CommunityPostScreen(
     val listState = rememberLazyListState()
     val context = LocalContext.current
 
-    var kind by remember { mutableStateOf(KIND_NOTE) }
+    var kind by remember { mutableStateOf(initialKind) }
     var text by remember { mutableStateOf("") }
     /**
      * v389e — THE QUICK FACT THAT WAS PUT IN THE FIELD.
@@ -419,7 +432,7 @@ internal fun CommunityPostScreen(
                     }
                 )
 
-                PostKindRail(
+                if (!kindLocked) PostKindRail(
                     selected = kind,
                     accent = accent,
                     onSelect = { selected ->

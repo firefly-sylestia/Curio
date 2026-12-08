@@ -6,7 +6,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -197,6 +204,49 @@ fun CurioWatermarkBackdrop(
  * One scattered glyph — its category's accent at a low alpha, or a stronger
  * whisper of the same color if it's the active category's glyph.
  */
+/**
+ * v525 — ONE GLYPH'S IDLE MOTION: a few dp of drift and a shallow breath of
+ * alpha, on a long loop, each glyph on its OWN phase so the collage never
+ * pulses in unison.
+ *
+ * The member: *"lets animate the backgroud gylphs, yk little idle animation
+ * continuous, as experiment"*, and, asked which motion, chose **slow drift +
+ * breathe**. It is deliberately tiny — 5dp across and a 0.86–1.0 alpha band over
+ * 18s/9s loops — because this is decoration BEHIND text: anything bigger reads as
+ * the page moving rather than the wallpaper breathing.
+ *
+ * Phase comes from the glyph's own name, so it is stable across recompositions and
+ * across screens, and a glyph keeps its corner of the collage.
+ */
+private data class GlyphIdle(val dx: Float, val dy: Float, val alpha: Float)
+
+@Composable
+private fun glyphIdle(glyph: String): GlyphIdle {
+    if (!AppPreferences.glyphIdleState) return GlyphIdle(0f, 0f, 1f)
+    val phase = remember(glyph) { ((glyph.hashCode() and 0xFFFF).toFloat() / 65535f) }
+    val clock = rememberInfiniteTransition(label = "glyphIdle")
+    val drift by clock.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart),
+        label = "glyphDrift"
+    )
+    val breath by clock.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(9_000, easing = LinearEasing), RepeatMode.Restart),
+        label = "glyphBreath"
+    )
+    val a = (drift + phase) * 2f * Math.PI.toFloat()
+    val b = (breath + phase) * 2f * Math.PI.toFloat()
+    return GlyphIdle(
+        dx = kotlin.math.sin(a) * 5f,
+        dy = kotlin.math.cos(a * 0.8f) * 6f,
+        // 0.86 → 1.0: never dimmer than the still page, never brighter.
+        alpha = 0.86f + 0.14f * (0.5f + 0.5f * kotlin.math.sin(b))
+    )
+}
+
 @Composable
 private fun BoxScope.WatermarkGlyph(
     glyph: String,
@@ -216,14 +266,20 @@ private fun BoxScope.WatermarkGlyph(
     // mode raises both a step further — its washes are paler (light) and
     // the ink-twins read lighter over them, so the old values vanished.
     val alpha = watermarkAlpha(active, isDark, AppPreferences.pastelColorsState)
+    // v525 — the idle motion (a no-op when the experiment is off).
+    val idle = glyphIdle(glyph)
     CurioIcon(
         name = glyph,
         contentDescription = null,
-        tint = accent.copy(alpha = (alpha * alphaScale).coerceIn(0f, 1f)),
+        tint = accent.copy(alpha = (alpha * alphaScale * idle.alpha).coerceIn(0f, 1f)),
         size = size,
         modifier = Modifier
             .align(alignment)
-            .graphicsLayer { rotationZ = rotation }
+            .graphicsLayer {
+                rotationZ = rotation
+                translationX = idle.dx.dp.toPx()
+                translationY = idle.dy.dp.toPx()
+            }
     )
 }
 
@@ -261,6 +317,9 @@ private fun BoxWithConstraintsScope.LowerBandGlyph(
     val accent = accentByGlyph[glyph] ?: CurioColors.WarmWatermarkInk
     // Same pastel-aware alpha as [WatermarkGlyph].
     val alpha = watermarkAlpha(active, isDark, AppPreferences.pastelColorsState)
+    // v525 — the same idle motion, confined to the band: the drift is small
+    // enough that a slot at the band's edge never crosses the clearance line.
+    val idle = glyphIdle(glyph)
     val size = (shortSide * sizeFactor).coerceIn(36.dp, 88.dp)
     val density = LocalDensity.current
     val sizePx = with(density) { size.toPx() }
@@ -275,11 +334,15 @@ private fun BoxWithConstraintsScope.LowerBandGlyph(
     CurioIcon(
         name = glyph,
         contentDescription = null,
-        tint = accent.copy(alpha = (alpha * alphaScale).coerceIn(0f, 1f)),
+        tint = accent.copy(alpha = (alpha * alphaScale * idle.alpha).coerceIn(0f, 1f)),
         size = size,
         modifier = Modifier
             .offset { IntOffset(x, y) }
-            .graphicsLayer { rotationZ = rotation }
+            .graphicsLayer {
+                rotationZ = rotation
+                translationX = idle.dx.dp.toPx()
+                translationY = idle.dy.dp.toPx()
+            }
     )
 }
 

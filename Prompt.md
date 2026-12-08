@@ -1,3 +1,33 @@
+## §127 — IDLE GLYPHS, AND A POST FLOW THAT ASKS FIRST (v525 / `1.5.11` / `20260980`)
+
+> "now lets animate the backgroud gylphs, yk little idle animation continuous, as experiment. make it good redesign
+> the post button, and also the post page, with better photo posting, and better, remeber the current one i hate
+> it, soo what i want you to do is take a totally new style, and for posting topics use the same buttom sheet from
+> the topic info share. so users can customise and post better, without the form looking thing, and when tapping
+> post it shows options first instead of a full page from the beginning."
+
+**ASKED AND ANSWERED.** Glyph motion: **slow drift + breathe**. Post button: **round glass disc**. Doors:
+**Photo / Note & quote / Topic card** (the member's own three). Photo gaps: **edge-to-edge card plus a better
+photo flow with customise and quality pills in glass**.
+
+**DONE THIS PASS.** `AppPreferences.glyphIdleState` + Experiments → Background → **Idle glyphs** (off by
+default), and a `glyphIdle(glyph)` helper in `CurioWatermarkBackdrop` that applies 5–6dp drift (18s) and a
+0.86–1.0 alpha breath (9s) on a per-glyph phase through `graphicsLayer` (no layout work per frame) to BOTH
+backdrop layouts. The Post button is a 58dp glass disc. New `PostStartSheet` (glass rows, `CurioGlassWindowBlur`)
+asks Photo / Note or quote / Topic card, and `CommunityPostScreen` gained `initialKind` + `kindLocked` so it opens
+knowing the answer — `kindLocked` is false for Note on purpose, because a QUOTE lives behind that rail.
+
+**STILL TO DO (next pass).** The photo flow itself: customise + quality pills in glass, the edge-to-edge photo
+card. The Topic door currently opens the composer's own topic presentation — the member asked for
+`TopicShareSheet` (the topic-info share sheet) with a Post action, which is a ~8k-line component and needs its
+own careful pass. The Cabinet header is still pinned (v524 note).
+
+**VERIFIED:** balance 0 on all six touched files, no duplicate imports, every new symbol checked
+(`CurioIcons.PhotoLibrary/Note/AutoAwesome`, `curioSheetContainerColor`, `curioSheetMaxWidth`, `CurioIcon`
+package). **NOT COMPILED / NOT SEEN** — CI is the compile and the feel is unverified.
+
+---
+
 # Prompt.md — the running log of the current request
 
 ## §126 — THE ROUND BAR, SCROLLING HEADS, AND A REPLY WITHOUT AN ADD (v524 / `1.5.9` / `20260978`)

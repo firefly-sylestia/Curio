@@ -158,6 +158,7 @@ object AppPreferences {
     // default) draws the whole collage at a whisper, ON restores the old deep
     // look. The multiplier lives in CurioWatermarkBackdrop.kt.
     private const val KEY_GLYPH_BACKDROP_DEEP = "glyph_backdrop_deep"
+    private const val KEY_GLYPH_IDLE = "glyph_idle"
     private const val KEY_PAPER_CREAM_CARDS = "paper_cream_cards"    // white page + cream cards (v409)
     // v185 — proper M3 Material theme (opt-in, default OFF): the whole
     // color system re-does per M3 guidelines (single primary, neutral
@@ -1357,6 +1358,14 @@ object AppPreferences {
     var glyphBackdropDeepState by mutableStateOf(false)
         private set
 
+    // ── v525 — THE BACKDROP GLYPHS' IDLE ANIMATION (an EXPERIMENT) ──────
+    // The member: *"lets animate the backgroud gylphs, yk little idle animation
+    // continuous, as experiment"*. Off by default — an experiment must be
+    // comparable against the still page — and read by every watermark backdrop in
+    // the app through [CurioWatermarkBackdrop], so one switch moves them all.
+    var glyphIdleState by mutableStateOf(false)
+        private set
+
     // v409 — WHICH SURFACE LEADS (Appearance): the shipped light look is a
     // WHITE page with CREAM cards, and this switch (default ON) flips it back
     // to the pre-v409 construction — a cream page with white cards — for
@@ -2151,6 +2160,7 @@ object AppPreferences {
         heroFollowLaneState = isHeroFollowLaneEnabled(context)
         darkGlowState = isDarkGlowEnabled(context)
         glyphBackdropDeepState = isGlyphBackdropDeepEnabled(context)
+        glyphIdleState = isGlyphIdleEnabled(context)
         paperCreamCardsState = isPaperCreamCardsEnabled(context)
         peekGradientState = isPeekGradientEnabled(context)
         peekHairlineState = isPeekHairlineEnabled(context)
@@ -2506,6 +2516,16 @@ object AppPreferences {
     fun setGlyphBackdropDeepEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_GLYPH_BACKDROP_DEEP, enabled).apply()
         glyphBackdropDeepState = enabled
+    }
+
+    // ── Background glyphs: idle motion (v525, an experiment) ────────────
+    /** Whether the page glyph backdrop drifts and breathes while the page is still. */
+    fun isGlyphIdleEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GLYPH_IDLE, false)
+
+    fun setGlyphIdleEnabled(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GLYPH_IDLE, enabled).apply()
+        glyphIdleState = enabled
     }
 
     // ── Paper: which surface leads, the page or the cards (v409) ───────
