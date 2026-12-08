@@ -407,6 +407,12 @@ object CurioRoutes {
     // friend row or a conversation is what makes the social layer feel like
     // people instead of handles.
     const val SOCIAL_PROFILE = "person/{userId}"
+    // v523 — the Activity hub (likes, replies and friend requests in one list),
+    // behind the bell in Social's header. Not a tab: it is read and left.
+    const val SOCIAL_ACTIVITY = "social/activity"
+    // v523 — Explore people, moved off the Friends tab so a contact list is a
+    // contact list and finding someone new has room of its own.
+    const val SOCIAL_EXPLORE = "social/explore"
     const val SETTINGS_BOOK_COVER = "settings/book-cover"
     // v3xx — the Book browser: every book as a scrollable line-by-line list
     // (covers, ratings, years) — moved out of the Book covers hub's strip.

@@ -131,6 +131,7 @@ import com.curio.app.features.settings.ExperimentsScreen
 import com.curio.app.features.settings.UserExperimentsScreen
 import com.curio.app.features.community.ChatsScreen
 import com.curio.app.features.community.CommunityCardScreen
+import com.curio.app.features.community.ActivityScreen
 import com.curio.app.features.community.CommunityScreen
 import com.curio.app.features.community.ModerationScreen
 import com.curio.app.features.community.DirectMessageScreen
@@ -1365,6 +1366,14 @@ composable(CurioRoutes.COMMUNITY) {
             }
             composable(CurioRoutes.FRIENDS) {
                 FriendsScreen(navController = navController)
+            }
+            // v523 — the bell's destination: likes, replies and friend requests.
+            composable(CurioRoutes.SOCIAL_ACTIVITY) {
+                ActivityScreen(navController = navController)
+            }
+            // v523 — finding people, on a page of its own.
+            composable(CurioRoutes.SOCIAL_EXPLORE) {
+                com.curio.app.features.community.SocialExploreScreen(navController = navController)
             }
             composable(CurioRoutes.CHATS) {
                 ChatsScreen(navController = navController)

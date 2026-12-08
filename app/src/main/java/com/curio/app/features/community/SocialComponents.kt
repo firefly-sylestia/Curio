@@ -467,7 +467,9 @@ internal fun SocialTextPost(
     card: CommunityCard,
     /** Null renders the post as a still — the composer's preview step. */
     onClick: (() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** v523 — a hold on the words, so the post's page can reveal its own Share. */
+    onHold: () -> Unit = {}
 ) {
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -514,10 +516,15 @@ internal fun SocialTextPost(
             }
             // v521 — the body carries its own quiet Translate door. The words
             // never leave the phone: ML Kit's on-device model does the work.
+            // v523 — and on a POST that door is hidden until the words are held
+            // (see [CurioTranslatedText]): a row under every post read like a
+            // settings screen rather than a wall.
             CurioTranslatedText(
                 text = card.factText,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                holdToReveal = true,
+                onHold = onHold
             )
         }
     }
@@ -596,14 +603,16 @@ internal fun SocialPullQuote(
                 )
             } else {
                 // A quote is still a post, so it gets the same Translate door
-                // in the quote's own serif face.
+                // in the quote's own serif face — and the same rule (v523): hidden
+                // until the words are held.
                 CurioTranslatedText(
                     text = words,
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = FrauncesFontFamily,
                         lineHeight = 30.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    holdToReveal = true
                 )
             }
             if (credit.isNotBlank()) {

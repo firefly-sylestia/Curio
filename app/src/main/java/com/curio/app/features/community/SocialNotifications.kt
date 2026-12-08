@@ -32,6 +32,9 @@ import com.curio.app.data.AppPreferences
 import com.curio.app.data.supabase.CommunityApi
 import com.curio.app.data.supabase.CurioPerson
 import com.curio.app.data.supabase.OnlineAccount
+import com.curio.app.data.supabase.SocialActivityApi
+import com.curio.app.data.supabase.SocialActivityKind
+import com.curio.app.data.supabase.SocialActivitySeen
 import com.curio.app.data.supabase.SocialApi
 import com.curio.app.data.supabase.SocialPresence
 import com.curio.app.navigation.PendingCommunityOpen
@@ -494,6 +497,47 @@ internal fun SocialNotificationWatcher() {
         }
     }
 
+    // ── likes, replies and friend requests (v523) ───────────────────────
+    //
+    // The member: *"add better like and comment notifiactions friend requeend and
+    // all"*. The wall loop above announces new CARDS; this one announces what
+    // happened to the member's OWN: a reaction, a reply, a friend request. It reads
+    // the same list the Activity hub shows ([SocialActivityApi]), so the shade and
+    // the hub can never disagree about what happened, and it respects the hub's own
+    // read position — a row the member already saw in Activity is not announced.
+    LaunchedEffect(token, myUserId, enabled, onlineMode) {
+        if (!enabled || !onlineMode || token == null || myUserId == null) return@LaunchedEffect
+        var known: Set<String>? = null
+        while (true) {
+            SocialActivityApi.feed(token, myUserId).onSuccess { rows ->
+                val ids = rows.map { it.id }.toSet()
+                val before = known
+                known = ids
+                if (before != null) {
+                    val readAt = SocialActivitySeen.seenAt(context)
+                    rows.filterNot { it.id in before }
+                        .filter { it.atMillis > readAt }
+                        .maxByOrNull { it.atMillis }
+                        ?.let { newest ->
+                            val title = when (newest.kind) {
+                                SocialActivityKind.FRIEND_REQUEST ->
+                                    "${newest.actorLabel} asked to be your friend"
+                                SocialActivityKind.COMMENT ->
+                                    "${newest.actorLabel} replied to your post"
+                                SocialActivityKind.LIKE ->
+                                    "${newest.actorLabel} liked your post"
+                            }
+                            val body = newest.text.takeIf { newest.kind == SocialActivityKind.COMMENT }
+                                ?.ifBlank { null }
+                                ?: newest.subject.ifBlank { "Open Curio to see it." }
+                            SocialNotifications.community(context, title, body)
+                        }
+                }
+            }
+            delay(ACTIVITY_MS)
+        }
+    }
+
     // ── presence ────────────────────────────────────────────────────────
     LaunchedEffect(token, onlineMode) {
         if (!onlineMode || token == null) return@LaunchedEffect
@@ -507,6 +551,9 @@ internal fun SocialNotificationWatcher() {
 /** How often the inbox and the wall are checked while the app is alive. */
 private const val INBOX_MS = 8_000L
 private const val WALL_MS = 30_000L
+
+/** How often the member's own likes, replies and requests are checked. */
+private const val ACTIVITY_MS = 60_000L
 
 /** How often the presence tick runs — the write itself backs off further. */
 private const val PRESENCE_MS = 5L * 60 * 1000

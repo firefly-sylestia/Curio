@@ -61,6 +61,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
+import com.curio.app.data.CurioPixelQuality
 import com.curio.app.data.CurioPictureStyle
 import com.curio.app.data.SvgPicture
 import com.curio.app.ui.components.CurioPictureDoor
@@ -213,6 +214,8 @@ internal fun CommunityPostScreen(
     var aspect by remember { mutableStateOf(ShareCardAspect.CLASSIC) }
     var bodyScale by remember { mutableStateOf(1f) }
     var posting by remember { mutableStateOf(false) }
+    // v523 — a duplicate is answered with a sentence, not a second post.
+    var duplicateNotice by remember { mutableStateOf<String?>(null) }
     // v428 — THE CARD EDITOR, ON THE POST. The member: *"for the post share card
     // show the topic reveal share card bottom sheet editor"* — so the post's card
     // is edited by the SAME sheet the topic reveal opens, off a door on the
@@ -229,11 +232,19 @@ internal fun CommunityPostScreen(
     // a choice, not two different uploads.
     var pictureUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var pictureStyle by remember { mutableStateOf(CurioPictureStyle.PHOTO) }
+    // v523 — and HOW FINE the pixel look is (Classic · Pixel 16 · Rich · Ultra).
+    // It is part of the same choice as the style, so switching either re-encodes
+    // the picture that is already picked rather than asking for it again.
+    var pictureQuality by remember { mutableStateOf(CurioPixelQuality.REFINED) }
 
-    fun encodePicture(uri: android.net.Uri, style: CurioPictureStyle) {
+    fun encodePicture(
+        uri: android.net.Uri,
+        style: CurioPictureStyle,
+        quality: CurioPixelQuality
+    ) {
         scope.launch {
             picture = withContext(Dispatchers.IO) {
-                SvgPicture.fromUri(context, uri, style).orEmpty()
+                SvgPicture.fromUri(context, uri, style, quality).orEmpty()
             }
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         }
@@ -244,7 +255,7 @@ internal fun CommunityPostScreen(
     ) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         pictureUri = uri
-        encodePicture(uri, pictureStyle)
+        encodePicture(uri, pictureStyle, pictureQuality)
     }
 
     // ── THE COMPOSER'S OWN MEMORY ──────────────────────────────────────────
@@ -379,6 +390,24 @@ internal fun CommunityPostScreen(
                     onDismiss = onDismiss,
                     onPost = {
                         if (canPost && !posting) {
+                            // ── v523 — THE SAME POST IS NOT POSTED TWICE ───
+                            //
+                            // The button already refuses a second TAP while the
+                            // first is in flight; this refuses the same CONTENT
+                            // within a few minutes, which is how a duplicate
+                            // actually happens (see [SocialPostGuard]).
+                            if (!SocialPostGuard.claim(
+                                    kind = kind,
+                                    topic = topic?.name.orEmpty(),
+                                    text = text,
+                                    caption = caption,
+                                    svg = picture
+                                )
+                            ) {
+                                duplicateNotice = "You just posted this. Give it a minute."
+                                return@ComposerTopBar
+                            }
+                            duplicateNotice = null
                             posting = true
                             focusManager.clearFocus(force = true)
                             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -499,13 +528,22 @@ internal fun CommunityPostScreen(
                         )
                     }
 
+                    duplicateNotice?.let { message ->
+                        item(key = "duplicate") { SocialNote(message, false) }
+                    }
+
                     item(key = "picture") {
                         CurioPictureDoor(
                             svg = picture,
                             style = pictureStyle,
                             onStyle = { chosen ->
                                 pictureStyle = chosen
-                                pictureUri?.let { encodePicture(it, chosen) }
+                                pictureUri?.let { encodePicture(it, chosen, pictureQuality) }
+                            },
+                            quality = pictureQuality,
+                            onQuality = { chosen ->
+                                pictureQuality = chosen
+                                pictureUri?.let { encodePicture(it, pictureStyle, chosen) }
                             },
                             onPick = { picturePicker.launch("image/*") },
                             onClear = {

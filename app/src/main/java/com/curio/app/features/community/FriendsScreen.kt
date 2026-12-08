@@ -106,9 +106,6 @@ fun FriendsScreen(navController: NavController) {
     val onlineMode = AppPreferences.onlineModeEnabledState
     var friends by remember { mutableStateOf<List<CurioFriend>>(emptyList()) }
     var requests by remember { mutableStateOf<List<CurioFriendRequest>>(emptyList()) }
-    var results by remember { mutableStateOf<List<CurioPerson>>(emptyList()) }
-    var query by remember { mutableStateOf("") }
-    var searching by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -226,26 +223,6 @@ fun FriendsScreen(navController: NavController) {
         delay(300)
         SocialApi.friends(token, myUserId).onSuccess { friends = it }
         refreshQuietly(token, myUserId)
-    }
-
-    // Search runs off the typed text, and an EMPTY box is the directory (v516):
-    // [SocialApi.searchPeople] lists the first fifty people when nothing is
-    // typed, so the screen opens showing everyone instead of a blank page.
-    LaunchedEffect(query, eligible, token, myUserId) {
-        if (!eligible || token == null || myUserId == null) {
-            results = emptyList()
-            searching = false
-            return@LaunchedEffect
-        }
-        searching = true
-        SocialApi.searchPeople(token, query, myUserId).fold(
-            onSuccess = {
-                results = it
-                error = null
-            },
-            onFailure = { error = it.message }
-        )
-        searching = false
     }
 
     // ── WHERE EACH RELATIONSHIP STANDS ──────────────────────────────────
@@ -455,60 +432,38 @@ fun FriendsScreen(navController: NavController) {
                     }
                 }
 
-                // ── 2. find someone ──────────────────────────────────────
-                item { SettingsSectionHeading("Find people") }
-                item(key = "search") {
-                    SocialSearchField(
-                        value = query,
-                        placeholder = "Search a name or @username",
-                        busy = searching,
-                        onValueChange = { query = it }
-                    )
-                }
-                if (results.isNotEmpty()) {
-                    items(results, key = { "hit-${it.userId}" }) { person ->
-                        SocialPersonCard(
-                            person = person,
-                            relation = relationOf(person.userId),
-                            onOpenProfile = {
-                                navController.navigate(CurioRoutes.socialProfile(person.userId)) {
-                                    launchSingleTop = true
-                                }
+                // ── 2. FIND SOMEONE (v523 — its own page now) ────────────
+                //
+                // The member: *"redesigned friends tab with exploring new people
+                // as separate page"*. The directory used to sit here, above the
+                // member's own people, so the thing this screen is FOR started
+                // below a list of everybody. Finding a new person is a trip of its
+                // own now ([SocialExploreScreen]) and this card is the door.
+                item { SettingsSectionHeading("People") }
+                item(key = "explore") {
+                    SettingsOptionCard {
+                        SettingsOptionInfoRow(
+                            CurioIcons.Friends,
+                            when (friends.size) {
+                                0 -> "No friends yet"
+                                1 -> "1 friend"
+                                else -> "${friends.size} friends"
                             },
-                            onAdd = {
-                                scope.launch {
-                                    SocialApi.ask(activeToken, person.userId, activeUserId).fold(
-                                        onSuccess = {
-                                            notice = "Request sent to ${person.label}."
-                                            load(activeToken, activeUserId)
-                                        },
-                                        onFailure = { error = it.message }
-                                    )
-                                }
-                            },
-                            onMessage = {
-                                navController.navigate(
-                                    CurioRoutes.directMessage(person.userId, person.label)
-                                )
-                            },
-                            onRemove = {
-                                requestIdOf[person.userId]?.let { id ->
-                                    scope.launch {
-                                        SocialApi.remove(activeToken, id).fold(
-                                            onSuccess = { load(activeToken, activeUserId) },
-                                            onFailure = { error = it.message }
-                                        )
-                                    }
-                                }
+                            if (incoming.isEmpty()) {
+                                "Nobody is waiting on you."
+                            } else {
+                                "${incoming.size} waiting on you below."
                             }
                         )
-                    }
-                } else if (query.trim().length >= 2 && !searching) {
-                    item(key = "no-hits") {
-                        SocialEmptyCard(
-                            icon = CurioIcons.SearchOff,
-                            title = "Nobody matched",
-                            body = "Only accounts with Online mode on can be found. Try their @username."
+                        SettingsOptionRow(
+                            icon = CurioIcons.Search,
+                            title = "Explore people",
+                            subtitle = "Search by name or @username",
+                            onClick = {
+                                navController.navigate(CurioRoutes.SOCIAL_EXPLORE) {
+                                    launchSingleTop = true
+                                }
+                            }
                         )
                     }
                 }

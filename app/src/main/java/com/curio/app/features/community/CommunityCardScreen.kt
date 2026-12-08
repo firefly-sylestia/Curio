@@ -84,6 +84,7 @@ import com.curio.app.ui.theme.curioDialogActionColor
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -108,6 +109,19 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
     // The moderator's own row: what this account may do to SOMEONE ELSE'S post,
     // loaded once so the action row can offer the right move.
     var myAdmin by remember { mutableStateOf<CommunityAdminRow?>(null) }
+    // ── v523 — SHARE IS BEHIND A HOLD ──────────────────────────────────
+    //
+    // The member: *"hide the flag and show it only when tap and hold, same for
+    // the share"*. Share is the one action on a post's page that leaves the app,
+    // so it is the one that can be mis-tapped: it sits in the row only after the
+    // post has been held, and it goes away again after [SHARE_REVEAL_MS].
+    var shareRevealed by remember(cardId) { mutableStateOf(false) }
+    LaunchedEffect(shareRevealed) {
+        if (shareRevealed) {
+            delay(SHARE_REVEAL_MS)
+            shareRevealed = false
+        }
+    }
     var moderationRemove by remember { mutableStateOf<CommunityCard?>(null) }
 
     LaunchedEffect(Unit) { OnlineAccount.restore(context) }
@@ -245,7 +259,9 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
                             CurioTranslatedText(
                                 text = current.caption,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                holdToReveal = true,
+                                onHold = { shareRevealed = true }
                             )
                         }
                     }
@@ -273,7 +289,11 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
                             if (current.kind == KIND_CARD) {
                                 CommunityCardCanvas(card = current)
                             } else {
-                                SocialTextPost(card = current, onClick = {})
+                                SocialTextPost(
+                                    card = current,
+                                    onClick = {},
+                                    onHold = { shareRevealed = true }
+                                )
                             }
                         }
                     }
@@ -374,7 +394,15 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
                                 tinted = false,
                                 onClick = { }
                             )
-                            CommunityAction(CurioIcons.Share, "Share", false, onClick = { share(current) })
+                            // v523 — only while the post is held (see above).
+                            if (shareRevealed) {
+                                CommunityAction(
+                                    CurioIcons.Share,
+                                    "Share",
+                                    false,
+                                    onClick = { share(current) }
+                                )
+                            }
                             CommunityAction(CurioIcons.Flag, "", false, onClick = { reporting = true })
                             if (current.mine) {
                                 CommunityAction(CurioIcons.Delete, "", false, onClick = { takingDown = true })
@@ -519,6 +547,13 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
         }
     }
 }
+
+/**
+ * How long the post page's Share stays revealed after a hold (v523) — the same
+ * clock the Translate door keeps, so the two hidden controls arrive and leave
+ * together.
+ */
+private const val SHARE_REVEAL_MS = 7_000L
 
 @Composable
 private fun SettingsOptionRowLink(title: String, onClick: () -> Unit) {

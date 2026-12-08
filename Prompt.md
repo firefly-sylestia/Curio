@@ -1,5 +1,58 @@
 # Prompt.md — the running log of the current request
 
+## §125 — THE HELD DOOR, A SHARPER PIXEL, AND A HUB OF YOUR OWN NEWS (v523 / `1.5.8` / `20260977`)
+
+> "the pixelated quality in curio upload, i like the style but its a little bad, like can we keep the style but
+> improve the style quality so its more aesthetic. then the translation, the translation and auto text shows in
+> every text in post, instead show it at the flag place and hide the flag and show it only when tap and hold,
+> same for the share. add double post detetction so user dont post it 2 times by mistake. add better like and
+> comment notifiactions friend requeend and all and a notification hub like instagram, and also redesigned
+> friends tab with exploring new people as separate page."
+
+**ASKED AND ANSWERED BEFORE EDITING.** The hidden affordance is a HOLD that reveals the door ("hidden flag
+means hide the flag button and only show it during when tap and hold along with share and translate with auto
+translate option"); the share that hides is **the post's share action**; the hub lives **behind a bell in
+Social's header**; both new measures are **always on**; and the pixel look keeps the style at **all three**
+finenesses offered (same 16 colours finer, a richer palette, an even finer grid).
+
+**PIXEL (`CurioPixelQuality`, `SvgPicture.traceWithin`).** `CLASSIC` 320/16 (the shipped look, kept by the
+Experiments studio), `REFINED` 420/16 (the new default on posts), `RICH` 420/32, `ULTRA` 560/40. A finer grid
+that would pass `MAX_CHARS` steps the GRID down a fifth at a time (floor 240px) and never the palette; only a
+picture that cannot fit even there falls back to the embedded form. The door shows the four pills only while
+the pixel look is chosen.
+
+**THE HOLD (`CurioTranslatedText.holdToReveal`/`onHold`, `CommunityCardScreen.shareRevealed`).** On the wall's
+caption, `SocialTextPost` and a quote the Translate row is not drawn at all until the words are held, then it
+returns on its own after 7s (never while the language picker is open). **The hold is observed, not consumed** —
+`awaitFirstDown(pass = Initial)` + `awaitLongPressOrCancellation` — so a tap on the words still opens the post;
+a `detectTapGestures` would have swallowed it. The post page's Share rides the same hold and the same clock.
+Replies, comments and DMs keep the always-visible door.
+
+**DOUBLE POST (`SocialPostGuard`).** Same kind + topic + words + picture within three minutes is refused with a
+sentence in the composer. Process-only on purpose: a mistake guard, never a rule across restarts.
+
+**ACTIVITY HUB (`ActivityScreen`, `social/activity`, `SocialActivityApi`, `SocialActivitySeen`).** Likes on the
+member's own cards, replies to them and incoming friend requests, merged from tables that already exist — **no
+schema change, nothing to paste**. A row is a person and an act, taps go to the card or the person, a request
+can be accepted in place, and opening the hub stamps the read position. The fourth Social door is the bell.
+`SocialNotificationWatcher` gained the same list on a 60s tick, announcing only rows newer than that stamp, so
+the shade and the hub cannot disagree or double-announce.
+
+**FRIENDS + EXPLORE (`SocialExploreScreen`, `social/explore`).** The directory left the Friends tab: it opens on
+a People card (friend count, who is waiting) with an **Explore people** door, then requests, the A–Z list and the
+start-a-chat strip. Explore opens on everyone (an empty query is the directory), derives each relationship from
+the member's own requests, and uses the same person card.
+
+**VERIFIED:** brace/paren/bracket balance 0 on all thirteen touched/created Kotlin files, every symbol the two
+new screens use checked against its definition (`SocialSearchField`, `SocialPersonCard`, `SocialPill`,
+`SettingsOptionRow`, `SettingsOptionInfoRow`, `CommunityDoorTile`, `blobatarSeed`, `CurioIcons`), imports added
+where they were missing (`LaunchedEffect` in `CurioTranslatedText`, `horizontalScroll`/`rememberScrollState` in
+`CurioSvgPicture`, `delay` in `CommunityCardScreen`), and `git diff --check` clean. **NOT COMPILED** (no Android
+SDK here — CI is the compile), and **NOT SEEN ON A DEVICE**: the hold's feel, the four pixel looks and the hub
+are unverified visually. State `1.5.7 → 1.5.8`, code `20260976 → 20260977`.
+
+---
+
 ## §124 — THE DOORS STILL OPEN: A SWEEP OF EVERY SOURCE, AND WIKTIONARY ASKED TWICE (v523 / `1.5.7` / `20260976`)
 
 > "wiktionary wasnt loading, nd double check all api free and all if they are working and the links are

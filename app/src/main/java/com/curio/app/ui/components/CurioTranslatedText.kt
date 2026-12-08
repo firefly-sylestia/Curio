@@ -1,6 +1,9 @@
 package com.curio.app.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
@@ -18,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +44,7 @@ import com.curio.app.data.TranslateCheck
 import com.curio.app.ui.theme.CurioDialogShape
 import com.curio.app.ui.theme.curioDialogActionButtonColors
 import com.curio.app.ui.theme.curioDialogContainerColor
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -51,9 +58,31 @@ import kotlinx.coroutines.launch
  * pill competing with Like and Reply. Translation is only ever started by a
  * tap — nothing is sent anywhere, because ML Kit runs on this phone.
  *
+ * ── v523 — ON A POST, THE DOOR IS BEHIND A HOLD ─────────────────────────
+ *
+ * The member: *"the translation and auto text shows in every text in post, instead
+ * show it at the flag place and hide the flag and show it only when tap and hold,
+ * same for the share"*. A row of words under EVERY post made the wall read like a
+ * settings screen, so on a post the door is not drawn at all: **a long press on
+ * the words reveals it** ("Translated from …", See original, Language and the
+ * automatic target), together with whatever else the surface keeps quiet — the
+ * post's own Share (see [onHold]).
+ *
+ * The hold is read with `awaitLongPressOrCancellation` on the INITIAL pass and it
+ * never consumes the press, which is the difference between hiding a control and
+ * breaking the post: a tap on the words still opens the post, because the card's
+ * own click never sees a consumed event. The door goes away again on its own after
+ * [REVEAL_MS] (and never while the language picker is open), so a post does not
+ * stay in a state the member did not ask for.
+ *
  * @param maxLines/overflow passed through to the body so a preview keeps the
  *   shape it had before it learned to translate.
  * @param compact tighter spacing for a reply bubble.
+ * @param holdToReveal true on a POST (wall, a post's page, a quote): the Translate
+ *   row is hidden until the words are held. False everywhere else, so a reply and
+ *   a message keep the door where it always was.
+ * @param onHold fired when the hold happens, so a surface can reveal its own
+ *   silently-kept actions (the post page's Share) at the same moment.
  */
 @Composable
 fun CurioTranslatedText(
@@ -63,7 +92,9 @@ fun CurioTranslatedText(
     modifier: Modifier = Modifier,
     maxLines: Int = Int.MAX_VALUE,
     overflow: TextOverflow = TextOverflow.Clip,
-    compact: Boolean = false
+    compact: Boolean = false,
+    holdToReveal: Boolean = false,
+    onHold: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -76,6 +107,17 @@ fun CurioTranslatedText(
     var pendingDownload by remember(text) { mutableStateOf<TranslateCheck.Download?>(null) }
     var downloading by remember(text) { mutableStateOf(false) }
     var downloadError by remember(text) { mutableStateOf<String?>(null) }
+    // v523 — whether the hidden door is showing (always, when it is not hidden).
+    var revealed by remember(text, holdToReveal) { mutableStateOf(!holdToReveal) }
+
+    // A revealed door closes itself, so a post never keeps furniture the member
+    // only asked for while their thumb was down. The picker keeps it open.
+    LaunchedEffect(revealed, showLanguages) {
+        if (revealed && holdToReveal && !showLanguages) {
+            delay(REVEAL_MS)
+            revealed = false
+        }
+    }
 
     fun apply(check: TranslateCheck) {
         when (check) {
@@ -121,8 +163,38 @@ fun CurioTranslatedText(
             style = style,
             color = color,
             maxLines = maxLines,
-            overflow = overflow
+            overflow = overflow,
+            // ── THE HOLD, WITHOUT EATING THE TAP ─────────────────────
+            //
+            // `awaitFirstDown(pass = Initial)` and `awaitLongPressOrCancellation`
+            // only OBSERVE: neither consumes, so the card's own click still lands
+            // on a short tap (a `detectTapGestures` here would swallow it and the
+            // post would stop opening).
+            modifier = if (holdToReveal) {
+                Modifier.pointerInput(text) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Initial
+                        )
+                        val held = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                        if (held.pressed) {
+                            revealed = true
+                            onHold()
+                        }
+                    }
+                }
+            } else {
+                Modifier
+            }
         )
+
+        // ── v523 — NOTHING UNDER THE WORDS UNTIL THEY ARE HELD ───────
+        //
+        // A translation that is already on screen stays visible whatever happens:
+        // hiding the words themselves behind a finger would be worse than the row
+        // this change removed.
+        if (!revealed && translation == null) return@Column
 
         if (translation != null) {
             Row(
@@ -223,6 +295,13 @@ fun CurioTranslatedText(
         )
     }
 }
+
+/**
+ * How long a revealed Translate door stays up on a post before it puts itself
+ * away (v523). Long enough to read the two words and tap one, short enough that
+ * a post is never left wearing controls nobody asked for.
+ */
+private const val REVEAL_MS = 7_000L
 
 /**
  * THE TARGET LANGUAGE, CHOSEN ONCE (v522).

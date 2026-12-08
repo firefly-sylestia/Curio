@@ -403,6 +403,11 @@ fun CommunityScreen(navController: NavController) {
                         launchSingleTop = true
                     }
                 }
+            },
+            onActivity = {
+                navController.navigate(CurioRoutes.SOCIAL_ACTIVITY) {
+                    launchSingleTop = true
+                }
             }
         )
     }
@@ -1079,11 +1084,14 @@ private fun CommunityCardItem(
             if (card.caption.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
                 // v521 — a caption is part of the post, so it translates too.
+                // v523 — and the door is behind a HOLD on the wall, like every
+                // other post text (see [CurioTranslatedText]).
                 CurioTranslatedText(
                     text = card.caption,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 2.dp)
+                    modifier = Modifier.padding(horizontal = 2.dp),
+                    holdToReveal = true
                 )
             }
 
@@ -1277,7 +1285,9 @@ private fun SocialDoorsRow(
     ink: Color,
     onChats: () -> Unit,
     onFriends: () -> Unit,
-    onYou: () -> Unit
+    onYou: () -> Unit,
+    /** v523 — the bell: likes, replies and friend requests in one list. */
+    onActivity: () -> Unit
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -1306,6 +1316,15 @@ private fun SocialDoorsRow(
             label = "You",
             ink = ink,
             onClick = onYou,
+            modifier = Modifier.weight(1f)
+        )
+        CommunityDoorTile(
+            // The hub, on the header rather than in the bar: it is news about
+            // the member's own posts, not a room of the app.
+            icon = CurioIcons.Notifications,
+            label = "Activity",
+            ink = ink,
+            onClick = onActivity,
             modifier = Modifier.weight(1f)
         )
     }

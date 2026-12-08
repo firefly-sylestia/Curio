@@ -1,0 +1,24 @@
+ADD:
+- Translate posts, replies, captions and messages on the phone, with a language picker.
+- Owner: message anyone, and one device at a time with a two-step code.
+- Pictures: high-quality photo mode, full screen viewing and a pixel studio.
+- Pictures: four pixel looks, from the classic 16 colours to a fine 40-colour trace.
+- Social: an Activity hub behind the bell, with likes, replies and friend requests in one list.
+- Social: Explore people is its own page, split off the Friends tab.
+- Social: likes, replies and friend requests now arrive as notifications.
+- Backup: pick what follows your account: notes, captures, Cabinet, quests, progress, settings.
+- Backup: a daily copy to a Google Drive folder you pick.
+
+FIX:
+- Social: a shorter header tear, with the Chats, Friends and You row unchanged.
+- Posts: the Translate door and Share stay hidden until the post is held.
+- Posts: the same post cannot be posted twice by mistake.
+- - Feedback: Not now hides the form for three days.
+- Restore: notes keep photo references, with a marker when a photo is missing.
+- Reading: the dictionary looks words up again, asking Wiktionary a second way when the first route fails.
+- Reading: the free dictionary falls back to a second keyless source.
+- Artwork: the Met's catalogue search works again after its old endpoint retired.
+- Books: classic covers and blurbs load again from Standard Ebooks.
+
+REMOVE:
+- Forms: Never show is gone.

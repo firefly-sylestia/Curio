@@ -5,6 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +44,7 @@ import coil.compose.AsyncImage
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import com.curio.app.data.CurioPictureStyle
+import com.curio.app.data.CurioPixelQuality
 import com.curio.app.data.SvgPicture
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -238,7 +241,10 @@ fun CurioPictureDoor(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
     style: CurioPictureStyle = CurioPictureStyle.PHOTO,
-    onStyle: (CurioPictureStyle) -> Unit = {}
+    onStyle: (CurioPictureStyle) -> Unit = {},
+    /** v523 — how fine the pixel look is, when the pixel look is the one chosen. */
+    quality: CurioPixelQuality = CurioPixelQuality.REFINED,
+    onQuality: (CurioPixelQuality) -> Unit = {}
 ) {
     val attached = SvgPicture.isPicture(svg)
     Surface(
@@ -303,6 +309,30 @@ fun CurioPictureDoor(
                         selected = style == CurioPictureStyle.PIXEL,
                         onClick = { onStyle(CurioPictureStyle.PIXEL) }
                     )
+                }
+            }
+            // ── v523 — THE PIXEL LOOK HAS A FINENESS ────────────────────
+            //
+            // The member: *"keep the style but improve the style quality so its
+            // more aesthetic"*, and, offered one direction, asked for all three:
+            // the same sixteen colours finer, a richer palette, and an even finer
+            // grid. So the row appears only while the pixel look is the one
+            // chosen — a photograph has nothing to pick here.
+            if (attached && style == CurioPictureStyle.PIXEL) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    // Four names do not fit a narrow phone, and a wrapped row
+                    // would push the writer down the page.
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    CurioPixelQuality.entries.forEach { option ->
+                        PictureStylePill(
+                            label = option.label,
+                            selected = option == quality,
+                            onClick = { onQuality(option) }
+                        )
+                    }
                 }
             }
         }

@@ -20,6 +20,42 @@ import kotlin.math.max
  */
 enum class CurioPictureStyle { PHOTO, PIXEL }
 
+/**
+ * v523 — THE PIXEL LOOK, AT THE FINENESS A MEMBER PICKS.
+ *
+ * The member: *"the pixelated quality in curio upload, i like the style but its a
+ * little bad ... can we keep the style but improve the style quality so its more
+ * aesthetic"*, and, offered one direction, asked for **all three**. So the look is
+ * a CHOICE rather than one number, and each entry is a real different picture:
+ *
+ *  - [CLASSIC] is exactly the look the app has always made: 320px on its long
+ *    edge, sixteen colours. The Experiments studio keeps it, because the image it
+ *    saves to the gallery is the filter the member liked in the first place.
+ *  - [REFINED] is the SAME sixteen colours on a grid a third finer, which is what
+ *    turns a staircase edge into a shape. It is what a posted picture gets by
+ *    default.
+ *  - [RICH] spends the extra on COLOUR instead: thirty-two, on that same finer
+ *    grid, so a photograph keeps its gradients rather than banding into stripes.
+ *  - [ULTRA] is both: forty colours on the finest grid, for the sharpest pixel
+ *    picture the text ceiling will hold.
+ *
+ * Every one is still a TRACE (merged `<rect>` runs with `crispEdges`), never a
+ * resampled photograph: the aesthetic is the whole point.
+ */
+enum class CurioPixelQuality(
+    /** The name the door's pill wears. */
+    val label: String,
+    /** Longest edge the tracer works at. */
+    val edge: Int,
+    /** How many colours the palette is cut to. */
+    val colours: Int
+) {
+    CLASSIC("Classic", 320, 16),
+    REFINED("Pixel 16", 420, 16),
+    RICH("Pixel rich", 420, 32),
+    ULTRA("Pixel ultra", 560, 40)
+}
+
 /** The pixel studio's answer: the document to store, and the pixels to save. */
 data class CurioPixelArt(val svg: String, val bitmap: Bitmap)
 
@@ -70,6 +106,12 @@ object SvgPicture {
     private const val TRACE_PALETTE = 16
 
     /**
+     * Where the tracer stops stepping its grid down when a trace will not fit
+     * (see [traceWithin]). Below this a pixel look is blocks, not a picture.
+     */
+    private const val TRACE_FLOOR = 240
+
+    /**
      * Longest edge the HIGH-QUALITY photograph is kept at.
      *
      * 1920 covers a phone's whole display (1080–1440) with room to spare, so a
@@ -111,13 +153,15 @@ object SvgPicture {
     fun fromUri(
         context: Context,
         uri: Uri,
-        style: CurioPictureStyle = CurioPictureStyle.PHOTO
+        style: CurioPictureStyle = CurioPictureStyle.PHOTO,
+        /** How fine a PIXEL trace is — see [CurioPixelQuality]. */
+        quality: CurioPixelQuality = CurioPixelQuality.REFINED
     ): String? = runCatching {
         val bounds = boundsOf(context, uri) ?: return null
         when (style) {
             CurioPictureStyle.PIXEL -> {
-                val source = decodeAt(context, uri, bounds, MAX_EDGE) ?: return null
-                val traced = trace(source)
+                val source = decodeAt(context, uri, bounds, quality.edge) ?: return null
+                val traced = traceWithin(source, quality)
                 source.recycle()
                 if (traced.length in 1..MAX_CHARS) traced else pixelFallback(context, uri, bounds)
             }
@@ -148,10 +192,14 @@ object SvgPicture {
      * the gallery (a vector document cannot be written to a photo gallery
      * directly). Null when the URI cannot be read.
      */
-    fun pixelArt(context: Context, uri: Uri): CurioPixelArt? = runCatching {
+    fun pixelArt(
+        context: Context,
+        uri: Uri,
+        quality: CurioPixelQuality = CurioPixelQuality.CLASSIC
+    ): CurioPixelArt? = runCatching {
         val bounds = boundsOf(context, uri) ?: return null
-        val source = decodeAt(context, uri, bounds, MAX_EDGE) ?: return null
-        val palette = paletteOf(pixelsOf(source), TRACE_PALETTE)
+        val source = decodeAt(context, uri, bounds, quality.edge) ?: return null
+        val palette = paletteOf(pixelsOf(source), quality.colours)
         if (palette.isEmpty()) {
             source.recycle()
             return null
@@ -198,12 +246,50 @@ object SvgPicture {
      * Turns a bitmap into an SVG document, preferring the traced form and
      * falling back to the embedded one when tracing would blow the budget.
      */
-    fun encode(source: Bitmap, style: CurioPictureStyle = CurioPictureStyle.PIXEL): String {
+    fun encode(
+        source: Bitmap,
+        style: CurioPictureStyle = CurioPictureStyle.PIXEL,
+        quality: CurioPixelQuality = CurioPixelQuality.REFINED
+    ): String {
         if (source.width <= 0 || source.height <= 0) return ""
         if (style == CurioPictureStyle.PHOTO) return embedded(source)
-        val traced = trace(source)
+        val traced = traceWithin(source, quality)
         if (traced.length in 1..MAX_CHARS) return traced
         return embedded(source)
+    }
+
+    /**
+     * A trace that FITS the text ceiling, at the finest grid it can hold.
+     *
+     * A finer grid means more rectangles, and a busy picture at
+     * [CurioPixelQuality.ULTRA] can pass [MAX_CHARS] — so the GRID steps down a
+     * fifth at a time until the document fits, and only a picture that will not
+     * fit even at [TRACE_FLOOR] answers "" (the caller then keeps the picture as
+     * an embedded one, see [pixelFallback]). The PALETTE never steps down: the
+     * colours are the look the member chose, the resolution is only what the
+     * table can carry.
+     */
+    private fun traceWithin(source: Bitmap, quality: CurioPixelQuality): String {
+        var edge = quality.edge
+        var bitmap = scaleDown(source, edge)
+        var owned = bitmap !== source
+        while (true) {
+            val palette = paletteOf(pixelsOf(bitmap), quality.colours)
+            val traced = if (palette.isEmpty()) "" else trace(bitmap, palette)
+            if (traced.length in 1..MAX_CHARS) {
+                if (owned) bitmap.recycle()
+                return traced
+            }
+            if (edge <= TRACE_FLOOR) {
+                if (owned) bitmap.recycle()
+                return traced
+            }
+            edge = max(TRACE_FLOOR, (edge * 4) / 5)
+            val smaller = scaleDown(bitmap, edge)
+            if (owned) bitmap.recycle()
+            bitmap = smaller
+            owned = true
+        }
     }
 
     /** True when [svg] looks like a document we wrote (a card may carry none). */
