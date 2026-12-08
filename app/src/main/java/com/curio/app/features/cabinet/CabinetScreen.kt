@@ -248,15 +248,14 @@ fun CabinetScreen(navController: NavController) {
     // header can become the pill — the torn hero's branch never consults it — so
     // the torn style keeps the full reserve. The wide branch keeps its 0: there the
     // hero and its filters lead the grid and scroll with it [CurioLayout.reserveForPill].
-    val contentTop = if (wide) 0.dp else {
-        val full = heroTotal +
-            (if (categoryPanelOpen) CabinetFilterPanelHeight
-             else if (filterUiVisible) CabinetChipBarHeight
-             else 0.dp) + 12.dp
-        if (AppPreferences.headerStyleState == AppPreferences.HeaderStyle.GLASS)
-            CurioLayout.reserveForPill(full)
-        else full
-    }
+    // ── v526 — NOTHING IS RESERVED FOR THE HERO ANY MORE ─────────────────
+    //
+    // The member, on the last pinned header: *"yes, scroll everything"*. The torn
+    // banner and the filter chips are the grid's LEADING ITEMS on every window now
+    // (they used to be an overlay pinned over a fixed reservation on phones), so
+    // the grid starts at the top and its own items carry the space. The reservation
+    // that used to hold the overlay's place is gone with it.
+    val contentTop = 0.dp
     // v105 — the sort control is removed; the Cabinet keeps its default
     // ordering (newest captures first, see [visibleEntries]).
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -620,13 +619,11 @@ fun CabinetScreen(navController: NavController) {
                     .fillMaxSize()
                     .padding(top = contentTop)
             ) {
-            // v-tablet — wide empty page: the torn hero leads the page (the
-            // pinned overlay is phone-only). Nothing scrolls here, so the
-            // hero simply sits above the empty state.
-            if (wide) {
-                Box(Modifier.fillMaxWidth()) {
-                    cabinetHeroFor(null)
-                }
+            // v526 — the hero leads the empty page on every window (there is no
+            // pinned overlay left to draw it). Nothing scrolls here, so it simply
+            // sits above the empty state.
+            Box(Modifier.fillMaxWidth()) {
+                cabinetHeroFor(null)
             }
             MorphEntrance {
                 if (searchActive && searchQuery.isNotBlank()) {
@@ -750,11 +747,12 @@ fun CabinetScreen(navController: NavController) {
                             Modifier.layerBackdrop(chipGlassBackdrop)
                         else Modifier)
                 ) {
-                    // v-tablet — WIDE windows: the torn hero (and the open
-                    // category filter UI) lead the grid and scroll away with
-                    // the cards; phones keep the pinned overlay + fixed
-                    // reservation.
-                    if (wide) {
+                    // v526 — EVERY window: the torn hero (and the open category
+                    // filter UI) lead the grid and scroll away with the cards.
+                    // `run` keeps the block's shape while dropping the window
+                    // condition that used to guard it (phones had a pinned overlay
+                    // instead — see the deletion below).
+                    run {
                         item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
                             cabinetHeroFor(null)
                         }
@@ -872,7 +870,10 @@ fun CabinetScreen(navController: NavController) {
         // snapping down.
         // v-tablet — the PINNED filter bar is phone-only: wide windows
         // compose it as a scrolling grid item right under the hero instead.
-        if (!wide) {
+        // v526 — THE PINNED FILTER BAR IS GONE (see the grid's `filter-ui`
+        // item): the chips and the category panel scroll with the page now, so
+        // there is nothing to pin over the cards and no reservation to keep.
+        if (false) {
         AnimatedVisibility(
             visible = filterUiVisible,
             enter = slideInVertically(
@@ -942,9 +943,7 @@ fun CabinetScreen(navController: NavController) {
         // v-tablet — the PINNED overlay is phone-only: wide windows scroll
         // the hero as the grid's leading item / empty-page top block
         // (cabinetHeroFor above).
-        if (!wide) {
-            cabinetHeroFor(if (isLiquidGlassPillsActive()) chipGlassBackdrop else null)
-        }
+        // v526 — and no pinned hero: it is the grid's first item now.
     }
 }
 

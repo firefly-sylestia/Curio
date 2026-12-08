@@ -795,7 +795,10 @@ fun CommunityScreen(navController: NavController) {
                     .size(58.dp)
                     .then(
                         if (postGlassOn) {
-                            Modifier.liquidGlassCapsule(postFill, useGlobalCapture = true)
+                            // Same rule as the doors above: this disc lives INSIDE
+                            // the NavHost's captured page, so it must not sample
+                            // that capture (cyclic render node → native crash).
+                            Modifier.liquidGlassCapsule(postFill)
                         } else {
                             Modifier.curioDarkGlow(6.dp, postShape)
                         }
@@ -1415,7 +1418,13 @@ internal fun CommunityDoorTile(
             .size(46.dp)
             .then(
                 if (glassOn) {
-                    Modifier.liquidGlassCapsule(circleFill, useGlobalCapture = true)
+                    // ⚠️ NO `useGlobalCapture` HERE. These doors live INSIDE the
+                    // page's captured subtree, and sampling the NavHost's global
+                    // capture from inside it is the v228/v260 cyclic render node —
+                    // it crashed the Social page on open. Without the opt-in the
+                    // capsule takes the safe in-screen path (see liquidGlassCapsule's
+                    // v260 note), which is what every other in-page pill does.
+                    Modifier.liquidGlassCapsule(circleFill)
                 } else {
                     Modifier
                         .curioDarkGlow(3.dp, RoundedCornerShape(50))

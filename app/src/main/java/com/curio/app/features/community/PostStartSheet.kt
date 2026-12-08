@@ -119,18 +119,17 @@ private fun PostStartDoor(
     body: String,
     onClick: () -> Unit
 ) {
-    val glassOn = isLiquidGlassPillsActive()
     val shape = RoundedCornerShape(22.dp)
     val fill = MaterialTheme.colorScheme.surfaceContainerHigh
+    // The sheet is already a glass window (`CurioGlassWindowBlur`), so the rows
+    // are plain frosted plates on top of it. Asking a row for its own refraction
+    // would sample the very layer it is drawn in — the cyclic render node that
+    // crashed the Social page (v260).
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (glassOn) Modifier.liquidGlassCapsule(fill, useGlobalCapture = true)
-                else Modifier
-                    .curioDarkGlow(3.dp, shape)
-                    .background(fill, shape)
-            )
+            .curioDarkGlow(3.dp, shape)
+            .background(fill, shape)
             .clickable(onClickLabel = title, onClick = onClick)
     ) {
         Row(

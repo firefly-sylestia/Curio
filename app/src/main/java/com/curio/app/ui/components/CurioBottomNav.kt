@@ -322,12 +322,16 @@ internal fun curioGlassIndicatorColors(): Pair<Color, Color> {
 // holding only its icon**, and the active one paints a soft round BLOB behind
 // that icon. Nothing widens, no label appears, and the bar's height drops with
 // it: the same four doors, a band thinner.
-private val FloatingPillSize = 46.dp
+// v526 — AND IT GREW BACK A STEP. 46dp circles with a 10dp gap read as four
+// icons crowded into one slab (member: *"the nav bar is too compact the icins too
+// close"*), so each tab is 54dp and the row's gap is 14dp: the same four doors,
+// with air between them and a finger-sized target.
+private val FloatingPillSize = 54.dp
 // v509 — the SHORT-WINDOW size, stepped down with the rest so a landscape
 // phone's bar does not take a band off the body or read oversized.
-private val CompactPillSize = 40.dp
-/** The active blob's inset inside the circle (46 − 2×7 = a 32dp disc). */
-private val NavBlobInset = 7.dp
+private val CompactPillSize = 48.dp
+/** The active blob's inset inside the circle (54 − 2×9 = a 36dp disc). */
+private val NavBlobInset = 9.dp
 
 /**
  * v509 — THE SHORT WINDOW'S OWN "+", DETACHED FROM THE BAR.
@@ -376,7 +380,7 @@ fun CurioCompactCreateButton(
 // icon width (64 → 44dp): just the icon + a sliver of breathing room, so
 // the pill visibly cinches in before the bar unmounts instead of stopping
 // at its idle size ("collapse even more").
-private val FloatingPillCollapsedWidth = 38.dp
+private val FloatingPillCollapsedWidth = 42.dp
 
 // v162 — ONE spring family drives EVERY animated property of the pill
 // (width, active fill, icon tint, label expand/shrink). Before, the width
@@ -482,7 +486,7 @@ fun CurioFloatingNavBar(
     // v524 — ONE SIZE: the circle each tab lives in. There is no expanded width
     // and no label size any more (see the note on [FloatingPillSize]).
     val pillSize = if (compactWindow) CompactPillSize else FloatingPillSize
-    val pillIconSize = if (compactWindow) 19.dp else 21.dp
+    val pillIconSize = if (compactWindow) 21.dp else 23.dp
     // v524 — THE BAR EASES SMALL WHILE THE PAGE SCROLLS, and comes back to full
     // size on the next touch of the bar (see [CurioNavScroll] for the source of
     // that fact and the NavHost for where it is published). A scale, not a
@@ -573,7 +577,11 @@ fun CurioFloatingNavBar(
                         // v524 — every tab is the same circle: the glass bar's own
                         // indicator (a CircleShape over the selected tab's real
                         // width) IS the blob, and nothing widens to reveal a label.
-                        modifier = Modifier.size(pillSize)
+                        // v526 — a touch wider than the classic circle: the glass
+                        // bar lays its tabs edge to edge (no gap to add without
+                        // breaking its indicator maths), so the air between two
+                        // icons comes from the tab being wider than the glyph.
+                        modifier = Modifier.size(pillSize + 8.dp)
                     ) {
                         CurioIcon(
                             name = if (selected) destination.selectedIcon else destination.icon,
@@ -611,9 +619,9 @@ fun CurioFloatingNavBar(
                 // v184 — more breathing room: bar padding 7 → 8dp and pill
                 // gap 6 → 10dp so the inactive pills sit with a little more
                 // space between them.
-                modifier = Modifier.padding(8.dp),
+                modifier = Modifier.padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 CurioBottomNavItems.visibleItems().forEach { destination ->
                     // The hierarchy walk handles nested-graph destinations;
@@ -758,7 +766,7 @@ private fun FloatingNavPill(
             name = if (selected) destination.selectedIcon else destination.icon,
             contentDescription = destination.label,
             tint = iconTint,
-            size = if (compact) 19.dp else 21.dp
+            size = if (compact) 21.dp else 23.dp
         )
     }
 }
