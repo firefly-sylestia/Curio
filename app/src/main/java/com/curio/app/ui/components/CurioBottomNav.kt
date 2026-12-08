@@ -3,7 +3,6 @@ package com.curio.app.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -13,6 +12,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -414,7 +414,6 @@ private val FloatingPillCollapsedWidth = 42.dp
 // (~20% slower still), the calmest glide yet; the NavHost hold extends to
 // ~460ms to match (see CurioNavHost).
 private val PillWidthSpring = spring<Dp>(dampingRatio = 1f, stiffness = 120f)
-private val PillMotionSpring = spring<Float>(dampingRatio = 1f, stiffness = 120f)
 private val PillColorSpring = spring<Color>(dampingRatio = 1f, stiffness = 120f)
 private val PillExpandSpring = spring<IntSize>(dampingRatio = 1f, stiffness = 120f)
 
@@ -483,18 +482,45 @@ fun CurioFloatingNavBar(
     // member: *"dont make the button nav buttons big too"*). Every size below
     // steps down together, so the bar keeps its proportions.
     val compactWindow = CurioLayout.isCompact()
-    // v524 — ONE SIZE: the circle each tab lives in. There is no expanded width
-    // and no label size any more (see the note on [FloatingPillSize]).
-    val pillSize = if (compactWindow) CompactPillSize else FloatingPillSize
-    val pillIconSize = if (compactWindow) 21.dp else 23.dp
-    // v524 — THE BAR EASES SMALL WHILE THE PAGE SCROLLS, and comes back to full
-    // size on the next touch of the bar (see [CurioNavScroll] for the source of
-    // that fact and the NavHost for where it is published). A scale, not a
-    // relayout: the bar keeps its geometry and its hit targets.
-    val navShrink by animateFloatAsState(
-        targetValue = if (CurioNavScroll.scrolling) 0.88f else 1f,
-        animationSpec = spring(dampingRatio = 1f, stiffness = 120f),
-        label = "curioNavBarShrink"
+    // ── v528 — THE BAR RESTS SMALL AND OPENS UNDER THE FINGER ────────────
+    //
+    // The member: *"the resting position of the nav bar should be minimise and
+    // expands when touching"*, and, of the shrunk bar, *"the minimise nav bar
+    // refraction of liquid glass is inaccurate"*. Both are one change.
+    //
+    // The old bar scaled itself with `graphicsLayer` while a page scrolled. A
+    // scale is a DRAW, not a layout: the glass capsule had already sampled and
+    // refracted its backdrop at FULL size, then the whole rendered result was
+    // squashed — which is exactly why the refraction read wrong when small. So
+    // the bar now RESIZES instead: the circle, the icon and the glass capsule's
+    // own height all animate as real layout, the backdrop is sampled at the size
+    // the capsule actually has, and the tiny bar bends light correctly.
+    //
+    // Touch drives it (one interaction source shared by every tab), so the bar
+    // opens for as long as a finger is on it and settles back to its resting
+    // size on release.
+    val barInteraction = remember { MutableInteractionSource() }
+    val barPressed by barInteraction.collectIsPressedAsState()
+    val restPill = if (compactWindow) 42.dp else 46.dp
+    val fullPill = if (compactWindow) CompactPillSize else FloatingPillSize
+    val pillSize by animateDpAsState(
+        targetValue = if (barPressed) fullPill else restPill,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
+        label = "curioNavBarPillSize"
+    )
+    val pillIconSize by animateDpAsState(
+        targetValue = if (barPressed) {
+            if (compactWindow) 21.dp else 23.dp
+        } else {
+            if (compactWindow) 19.dp else 20.dp
+        },
+        animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
+        label = "curioNavBarIconSize"
+    )
+    val barHeight by animateDpAsState(
+        targetValue = if (barPressed) 56.dp else 50.dp,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
+        label = "curioNavBarHeight"
     )
 
     // v149 — the ACTIVE pill wears the current page's category color
@@ -509,10 +535,6 @@ fun CurioFloatingNavBar(
         modifier = modifier
             .navigationBarsPadding()
             .padding(bottom = 12.dp)
-            .graphicsLayer {
-                scaleX = navShrink
-                scaleY = navShrink
-            }
     ) {
         // v227b — FULL liquid-glass mode: the vFlow-style bar replaces
         // the whole pill row — equal-width tabs inside one refracting
@@ -542,6 +564,9 @@ fun CurioFloatingNavBar(
                 backdrop = glassBackdrop,
                 tabsCount = items.size,
                 selectedIndex = glassIndex,
+                // v528 — the capsule is measured at the size it is drawn at, so a
+                // small bar refracts correctly (see the resting-size note above).
+                barHeight = barHeight,
                 accentColor = pageAccent ?: MaterialTheme.colorScheme.primary,
                 indicatorFill = glassIndicatorFill,
                 onSelected = { index ->
@@ -567,8 +592,6 @@ fun CurioFloatingNavBar(
                     CurioLiquidGlassTabBarItem(
                         index = index,
                         onClick = {
-                            // v524 — a touch of the bar brings it back to full size.
-                            CurioNavScroll.settle()
                             if (!selected && selectedRoute != destination.route) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 navController.navigateToTab(destination.route)
@@ -581,7 +604,12 @@ fun CurioFloatingNavBar(
                         // bar lays its tabs edge to edge (no gap to add without
                         // breaking its indicator maths), so the air between two
                         // icons comes from the tab being wider than the glyph.
-                        modifier = Modifier.size(pillSize + 8.dp)
+                        // v528 — the tab is a CIRCLE inside the capsule, sized
+                        // from the bar's own (animated) height, so the glass bar
+                        // shrinks to a real smaller layout rather than a scaled
+                        // picture of a big one.
+                        modifier = Modifier.size(barHeight - 8.dp),
+                        interactionSource = barInteraction
                     ) {
                         CurioIcon(
                             name = if (selected) destination.selectedIcon else destination.icon,
@@ -633,12 +661,16 @@ fun CurioFloatingNavBar(
                         } == true
                     FloatingNavPill(
                         destination = destination,
-                        compact = compactWindow,
                         selected = selected,
                         // v201 — during the leave-hold the pill cinches below
                         // its idle icon width (see [FloatingPillCollapsedWidth]).
                         collapsing = collapsing,
                         activeAccent = pageAccent,
+                        // v528 — one source for the whole bar: touching any tab
+                        // opens the bar (see the resting-size note above).
+                        interactionSource = barInteraction,
+                        restingSize = pillSize,
+                        iconSize = pillIconSize,
                         onClick = {
                             // Compare the route PREFIX: the Shuffle tab is also
                             // the current screen when the deck was opened via a
@@ -679,8 +711,6 @@ fun CurioFloatingNavBar(
 @Composable
 private fun FloatingNavPill(
     destination: CurioBottomDestination,
-    // v509 — the short-window size step (see CurioFloatingNavBar's note).
-    compact: Boolean,
     selected: Boolean,
     // v201 — true only during the bar's leave-hold: the pill cinches to
     // [FloatingPillCollapsedWidth] (tighter than the idle icon pill) so
@@ -690,13 +720,19 @@ private fun FloatingNavPill(
     // null → the theme's PRIMARY (coral) with onPrimary ink (v161: the old
     // secondary/butter fallback read as a stray yellow on Cabinet "All").
     activeAccent: Color?,
+    // v528 — the bar's one press source, so touching a tab opens the bar.
+    interactionSource: MutableInteractionSource,
+    // v528 — the bar's animated circle (it rests small and opens under the
+    // finger; see CurioFloatingNavBar's note) and the icon that scales with it.
+    restingSize: Dp,
+    iconSize: Dp,
     onClick: () -> Unit
 ) {
-    // v524 — no width morph and no label: the tab is a CIRCLE. The only size
-    // change left is the leave-hold cinch, so the bar can still visibly collapse.
+    // v524 — no width morph and no label: the tab is a CIRCLE. What is left is the
+    // bar's own resting size and the leave-hold cinch, so it can still visibly
+    // collapse.
     val pillWidth by animateDpAsState(
-        targetValue = if (collapsing) FloatingPillCollapsedWidth
-        else (if (compact) CompactPillSize else FloatingPillSize),
+        targetValue = if (collapsing) FloatingPillCollapsedWidth else restingSize,
         animationSpec = PillWidthSpring,
         label = "floatingNavPillWidth"
     )
@@ -727,36 +763,29 @@ private fun FloatingNavPill(
     )
     // v167 — NO tap ripple: the pill's click uses a null indication, so
     // tapping a tab never flashes the grey ripple circle (the user called
-    // it "the touch shadow in nav bar"). The interactionSource is still
-    // remembered so the semantics/click remain fully functional.
-    val pillInteraction = remember { MutableInteractionSource() }
+    // it "the touch shadow in nav bar").
+    // v528 — the source is the BAR's now (see the parameter note).
     Box(
         modifier = Modifier
             .size(pillWidth)
             .clip(RoundedCornerShape(50))
             .clickable(
-                interactionSource = pillInteraction,
+                interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick
             ),
         contentAlignment = Alignment.Center
     ) {
-        // ── v524 — THE ACTIVE BLOB ─────────────────────────────────────
-        // A soft disc behind the icon, sized to sit INSIDE the circle. It fades
-        // and settles on the shared pill spring, so choosing a tab looks like the
-        // light arriving on it rather than a slab inflating.
-        val blobScale by animateFloatAsState(
-            targetValue = if (selected) 1f else 0.72f,
-            animationSpec = PillMotionSpring,
-            label = "floatingNavBlobScale"
-        )
+        // ── v528 — THE ACTIVE MARK IS A FILLED CIRCLE ────────────────
+        //
+        // The member: *"i dont like the active blob in nav bar"*. The soft disc
+        // that shrank and bloomed behind the icon is gone; the selected tab wears
+        // a crisp circle in the page's accent at its full size, and the circle
+        // simply fades out of the previous tab on the same colour spring. Nothing
+        // scales, so the mark reads as a state, not as an animation.
         Box(
             modifier = Modifier
                 .size(pillWidth - NavBlobInset * 2)
-                .graphicsLayer {
-                    scaleX = blobScale
-                    scaleY = blobScale
-                }
                 .clip(RoundedCornerShape(50))
                 .background(fillColor)
         )
@@ -766,64 +795,8 @@ private fun FloatingNavPill(
             name = if (selected) destination.selectedIcon else destination.icon,
             contentDescription = destination.label,
             tint = iconTint,
-            size = if (compact) 21.dp else 23.dp
+            size = iconSize
         )
-    }
-}
-
-/**
- * v524 — WHETHER A PAGE IS BEING SCROLLED RIGHT NOW, so the floating nav bar can
- * ease a little smaller while it moves and spring back the moment a tab is
- * touched.
- *
- * The member: *"smooth size small like when iscroll the size slowly eases in like
- * a little smaller, and when i tap it enlarges to the original size with smooth
- * motion"*. It lives HERE, beside the bar, because it is the bar's own state:
- * the NavHost publishes it from ONE `nestedScroll` connection wrapped around the
- * content (see CurioNavHost) and every page feeds it by scrolling — no screen has
- * to know the bar exists, and a new page gets the behaviour for free.
- *
- * It is deliberately NOT a per-page scroll offset: the bar does not care which
- * page scrolled or how far, only whether a finger is still moving one. The
- * release is timed in the NavHost (a short idle window), so a flick that keeps
- * rolling keeps the bar small and a page at rest grows it back.
- */
-object CurioNavScroll {
-    var scrolling by mutableStateOf(false)
-        private set
-
-    /** Bumped on every scroll tick so the NavHost's idle clock can re-arm. */
-    private var tickState by mutableStateOf(0)
-
-    /** Read by the NavHost: changes on every scroll movement. */
-    val tick: Int
-        get() = tickState
-
-    /** A scroll tick happened: the bar eases in if it has not already. */
-    fun moving() {
-        if (!scrolling) scrolling = true
-        tickState++
-    }
-
-    /** The bar was touched, or the page came to rest: full size again. */
-    fun settle() {
-        if (scrolling) scrolling = false
-    }
-}
-
-/**
- * v524 — the nav bar's ear: any real scroll movement in the page content tells
- * [CurioNavScroll] the page is moving. It observes and passes everything through
- * untouched (`Offset.Zero`), so no gesture changes behaviour — this is a tap on
- * the window, not a participant in the scroll.
- */
-object CurioNavScrollConnection : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
-    override fun onPreScroll(
-        available: androidx.compose.ui.geometry.Offset,
-        source: androidx.compose.ui.input.nestedscroll.NestedScrollSource
-    ): androidx.compose.ui.geometry.Offset {
-        if (available.x != 0f || available.y != 0f) CurioNavScroll.moving()
-        return androidx.compose.ui.geometry.Offset.Zero
     }
 }
 

@@ -1126,8 +1126,13 @@ private fun CommunityCardItem(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1
                     )
+                    // v528 — the handle and WHEN it was posted share the line,
+                    // the way the comment above always said they should. See
+                    // [postAgeLabel] for the scale (hours → days → date).
                     Text(
-                        text = card.authorHandleLabel,
+                        text = listOf(card.authorHandleLabel, postAgeLabel(card.createdAtMillis))
+                            .filter { it.isNotBlank() }
+                            .joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1

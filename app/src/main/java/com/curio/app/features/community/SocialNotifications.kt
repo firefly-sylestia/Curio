@@ -80,6 +80,14 @@ internal object SocialNotifications {
     private const val MESSAGE_NOTIFICATION_BASE = 7311
     private const val COMMUNITY_NOTIFICATION_BASE = 7312
 
+    /**
+     * v528 — THE one Social entry (see [community]). Stable across events and
+     * across process restarts, so the shade can only ever hold a single line of
+     * social news that keeps getting fresher.
+     */
+    private val COMMUNITY_SUMMARY_ID =
+        notificationId(COMMUNITY_NOTIFICATION_BASE, "social-summary")
+
     /** Stable, distinct shade entries per peer/card without unbounded ids. */
     private fun notificationId(base: Int, stableKey: String): Int {
         val hash = stableKey.hashCode() and 0x7fffffff
@@ -248,12 +256,21 @@ internal object SocialNotifications {
     /**
      * "Someone posted" — tapping it lands on the community wall
      * ([PendingCommunityOpen]), which is where the new card actually is.
+     *
+     * ── v528 — ONE SOCIAL ENTRY, NOT ONE PER EVENT ──────────────────────
+     * The member: *"fix the notification"* — and the shade was filling up. Every
+     * event keyed its own id off `"$title|$body"`, so a busy wall or a run of
+     * likes put a STRIP of separate Social notifications in the shade, each one a
+     * near-copy of the last. Social news is one stream, not one entry per line: it
+     * now owns a single stable id, so the newest event UPDATES the same entry
+     * (the shade shows when it last changed) instead of stacking another card on
+     * top of the previous one. Messages keep their per-conversation entries — a
+     * chat really is one entry per person.
      */
     fun community(context: Context, title: String, body: String) {
-        val notificationKey = "$title|$body"
         post(
             context = context,
-            notificationId = notificationId(COMMUNITY_NOTIFICATION_BASE, notificationKey),
+            notificationId = COMMUNITY_SUMMARY_ID,
             channelId = COMMUNITY_CHANNEL,
             channelName = "Social",
             channelDescription = "New posts on the wall",
@@ -268,7 +285,7 @@ internal object SocialNotifications {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(PendingCommunityOpen.EXTRA_OPEN_COMMUNITY, true)
             },
-            requestCode = notificationId(COMMUNITY_NOTIFICATION_BASE, notificationKey)
+            requestCode = COMMUNITY_SUMMARY_ID
         )
     }
 
@@ -435,6 +452,11 @@ internal fun SocialNotificationWatcher() {
     LaunchedEffect(token, myUserId, enabled, onlineMode) {
         if (!enabled || !onlineMode || token == null || myUserId == null) return@LaunchedEffect
         var baseline: Map<String, Int>? = null
+        // v528 — the message each conversation was LAST announced for. A poll
+        // that lands on the same message again (an unread count that flickers,
+        // a re-login, a retry) must not buzz the shade a second time for words
+        // the member has already been told about.
+        val announced = HashMap<String, String>()
         while (true) {
             SocialApi.threads(token, myUserId).onSuccess { threads ->
                 val counts = threads.associate { it.person.userId to it.unread }
@@ -446,11 +468,15 @@ internal fun SocialNotificationWatcher() {
                     .filter { thread ->
                         (counts[thread.person.userId] ?: 0) > (before[thread.person.userId] ?: 0)
                     }
+                    .filter { thread ->
+                        announced[thread.person.userId] != thread.lastMessageId
+                    }
                     // A muted conversation is read like the others (that is
                     // what keeps the baseline honest) and then dropped.
                     .filterNot { it.person.userId in AppPreferences.mutedConversationsState }
                     .maxByOrNull { it.lastAtMillis }
                     ?.let { thread ->
+                        announced[thread.person.userId] = thread.lastMessageId
                         SocialNotifications.message(
                             context = context,
                             person = thread.person,
@@ -467,14 +493,44 @@ internal fun SocialNotificationWatcher() {
     // ── wall ─────────────────────────────────────────────────────────────
     LaunchedEffect(token, myUserId, enabled, onlineMode) {
         if (!enabled || !onlineMode || token == null || myUserId == null) return@LaunchedEffect
-        var newestSeen: String? = null
+        // ── v528 — THE WALL ANNOUNCES EACH CARD ONCE, EVER ──────────────
+        //
+        // Two bugs lived in the old anchor. It tracked ONE id (`takeWhile { it.id
+        // != previous }`), so the moment that anchor was missing from the feed —
+        // the card aged out of the page, was deleted, or simply did not come back
+        // in the same order — `takeWhile` returned EVERY card and the whole wall
+        // was announced again. And the anchor was in-memory, so a restart had no
+        // idea what it had already told the member.
+        //
+        // Now: a SET of ids already seen this process, plus a persisted stamp of
+        // the newest card ever announced ([SocialWallSeen]) so a restart can never
+        // replay yesterday's wall. The first tick of a process is a pure baseline —
+        // it records the stamp and announces nothing, so opening Curio is quiet.
+        var known: Set<String>? = null
+        var announcedThrough = SocialWallSeen.announcedAt(context, myUserId)
         while (true) {
             CommunityApi.feed(token, myUserId).onSuccess { cards ->
-                val previous = newestSeen
-                newestSeen = cards.firstOrNull()?.id
-                val fresh = if (previous == null) emptyList()
-                else cards.takeWhile { it.id != previous }
-                val fromOthers = fresh.filterNot { it.mine }
+                val ids = cards.map { it.id }.toSet()
+                val before = known
+                known = ids
+                if (before == null && announcedThrough == 0L) {
+                    // FRESH INSTALL, quiet baseline: no stamp has ever been kept,
+                    // so nothing on this page is news. `cards` is newest-first, so
+                    // its head is the newest card that already existed.
+                    val newest = cards.firstOrNull()?.createdAtMillis ?: 0L
+                    if (newest > 0L) {
+                        announcedThrough = newest
+                        SocialWallSeen.markAnnounced(context, myUserId, newest)
+                    }
+                    return@onSuccess
+                }
+                // A relaunch is NOT quiet when there is a stamp: anything newer
+                // than it arrived while the app was away, and it is exactly what
+                // the member asked to be told about.
+                val fromOthers = cards
+                    .filterNot { it.mine }
+                    .filter { before == null || it.id !in before }
+                    .filter { it.createdAtMillis > announcedThrough }
                 if (fromOthers.isNotEmpty()) {
                     val first = fromOthers.first()
                     val who = first.authorLabel
@@ -490,6 +546,11 @@ internal fun SocialNotificationWatcher() {
                         subject.isNotBlank() -> "$subject on the wall."
                         else -> "A new line on the social wall."
                     }
+                    announcedThrough = maxOf(
+                        announcedThrough,
+                        fromOthers.maxOf { it.createdAtMillis }
+                    )
+                    SocialWallSeen.markAnnounced(context, myUserId, announcedThrough)
                     SocialNotifications.community(context, title, body)
                 }
             }
@@ -545,6 +606,36 @@ internal fun SocialNotificationWatcher() {
             SocialPresence.publish(context)
             delay(PRESENCE_MS)
         }
+    }
+}
+
+/**
+ * v528 — WHAT THE WALL HAS ALREADY TOLD THIS ACCOUNT, across restarts.
+ *
+ * The watcher's in-memory set can only answer "did I announce this since launch",
+ * which is exactly the question that let a relaunched app announce the same cards
+ * again. This is the durable half: the newest card's stamp that has been
+ * announced, kept per account (switching accounts must not hide the other one's
+ * wall) in the same tiny SharedPreferences pattern as [SocialActivitySeen].
+ *
+ * A STAMP, not a set of ids, because the shade only needs "nothing at or before
+ * this again": posts are ordered by time, so one number covers every id that has
+ * ever gone past, and it cannot grow without bound the way an id list would.
+ */
+internal object SocialWallSeen {
+
+    private const val PREFS = "curio_social_wall"
+
+    private fun key(userId: String) = "announced_at_$userId"
+
+    fun announcedAt(context: Context, userId: String): Long =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(key(userId), 0L)
+
+    fun markAnnounced(context: Context, userId: String, atMillis: Long) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(key(userId), atMillis)
+            .apply()
     }
 }
 

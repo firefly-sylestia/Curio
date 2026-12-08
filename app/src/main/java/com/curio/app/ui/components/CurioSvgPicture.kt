@@ -243,7 +243,7 @@ fun CurioPictureDoor(
     style: CurioPictureStyle = CurioPictureStyle.PHOTO,
     onStyle: (CurioPictureStyle) -> Unit = {},
     /** v523 — how fine the pixel look is, when the pixel look is the one chosen. */
-    quality: CurioPixelQuality = CurioPixelQuality.REFINED,
+    quality: CurioPixelQuality = CurioPixelQuality.DEFAULT,
     onQuality: (CurioPixelQuality) -> Unit = {},
     /**
      * v525 — THE FULL-QUALITY SIZE DIAL, in px on the picture's longest edge.
@@ -347,8 +347,9 @@ fun CurioPictureDoor(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    // Four names do not fit a narrow phone, and a wrapped row
-                    // would push the writer down the page.
+                    // v528 — two names now (Rich, Ultra). The row still scrolls:
+                    // the door's own pills must never wrap and push the writer
+                    // down the page.
                     modifier = Modifier.horizontalScroll(rememberScrollState())
                 ) {
                     CurioPixelQuality.entries.forEach { option ->

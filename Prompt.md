@@ -1,3 +1,52 @@
+## §130 — RICH PIXELS, ONE SOCIAL ENTRY, A POST'S AGE, AND A NAV BAR THAT RESTS SMALL (v528 / `1.5.16` / `20260985`)
+
+> "make the curio pixel rich and ultra the default remove the pixel 16. and fix the notification and add post
+> time with upto 24 hours and then days and then showing date after a week. also tapping and holding the post
+> doesnt open the dialog with optiosn to translate. and also i dont like the active blob in nav bar, also the
+> resting position of the nav bar should be minimise and expapnds when touching. and the minimise nav bar
+> refraction of liquid glass is inaccurate."
+
+**ASKED AND ANSWERED.** Pixels = **Rich + Ultra only, Rich default**. Notifications = **duplicates or spam**.
+Nav = **filled accent circle, no blob; compact at rest, expands while touched**.
+
+**PIXELS.** `CurioPixelQuality` is now `RICH` (32 colours / 420px, `DEFAULT`) and `ULTRA` (40 / 560). `CLASSIC`
+and `REFINED` ("Pixel 16") are deleted; `pixelArt`, the posting door and the Experiments studio all trace with
+`DEFAULT`, so a saved picture and a posted one are the same look.
+
+**THE HOLD, AND WHY IT NEVER WORKED ON THE WALL.** `awaitLongPressOrCancellation` listens on the MAIN pass and
+returns null the moment the event is consumed — and every post's words sit inside the card's `clickable`, whose
+tap detector consumes the down. The hold was cancelled by the very click it lived beside. It is now read on the
+INITIAL pass and TIMED (`withTimeoutOrNull(longPressTimeoutMillis)` over `awaitPointerEvent(Initial)`), cancelled
+by a lift or a drag past `touchSlop`, never consumed — so the tap still opens the post and the Translate door
+(and the post page's Share, through `onHold`) actually appears.
+
+**NOTIFICATIONS.** Two fixes. `community()` keyed a NEW shade entry off `"$title|$body"`, so social news stacked
+a near-identical card per event — it now owns one stable `COMMUNITY_SUMMARY_ID` that the newest event updates.
+And the wall loop anchored on one id (`takeWhile`), so a missing anchor re-announced the WHOLE wall, and the
+anchor died with the process; it now tracks a per-process id SET, a persisted per-account newest-announced stamp
+(`SocialWallSeen`), and treats a process's first tick as a silent baseline. Message alerts skip a conversation
+whose last announced message id has not changed.
+
+**POST TIME.** `postAgeLabel` — "now" / minutes / hours (under 24h) / days (under a week) / the date (with the
+year once it is not the current one) — rides beside the handle on a wall card and beside the lane on a post's
+page.
+
+**NAV BAR.** The soft blob is gone: the selected tab is a crisp filled accent circle at full size. The bar now
+RESTs at 46dp pills / 50dp capsule (42/48 in a short window) and opens to 56dp while a finger is on it — driven
+by ONE `MutableInteractionSource` shared by every tab. It resizes as REAL LAYOUT instead of `graphicsLayer`
+scaling, which is the refraction fix: the old scale squashed glass that had already refracted at full size.
+`CurioLiquidGlassTabBar(barHeight = …)` carries that height to the capsule, the hidden tab-row copy, the
+indicator and the ink overlay. `CurioNavScroll` / `CurioNavScrollConnection` and the NavHost's `nestedScroll` +
+idle clock are deleted with it.
+
+**VERIFIED:** string/comment-aware brace, paren and bracket balance 0 and no duplicate imports on all 11 changed
+Kotlin files; annotation-displacement scan clean; `git diff --check` clean. **NOT COMPILED** (no Android SDK —
+CI is the compile) and **NOT SEEN ON A DEVICE**: the hold on the wall, the nav bar's two sizes (and its glass at
+rest), and the shade's single Social entry are the things to look at. State `1.5.15 → 1.5.16`, code
+`20260984 → 20260985`, `changelogs/20260985.txt` carried forward (20260984 left untouched).
+
+---
+
 ## §129 — ONE HERO, FULL-BLEED, AND PILLS THAT STAY (v527 / `1.5.15` / `20260984`)
 
 > "the new non sticky pages, which scolls away, they all are bad, they are cut from sides, compare it
@@ -126,7 +175,8 @@ a first contact** (the member accepts the one-time SQL paste). Bar shrink: **whi
 
 **SHRINK (`CurioNavScroll`, `CurioNavScrollConnection`).** One `nestedScroll` connection in `CurioNavHost` that
 only observes (returns `Offset.Zero`), a tick per movement, scale 0.88 on the calm spring, 500ms idle release,
-and any tab tap settles it. Per-page plumbing: none.
+and any tab tap settles it. Per-page plumbing: none. **SUPERSEDED IN v528** — the scroll shrink and both
+objects are deleted; the bar rests small always and opens while touched, as real layout (see §130).
 
 **GLASS.** `isLiquidGlassRequested() = !liteMode`; force-glass bypass removed from `isLiquidGlassPillsActive()`;
 faux sheen removed from the bar; the Liquid / Frosted / Force / Clear switches deleted from both experiment

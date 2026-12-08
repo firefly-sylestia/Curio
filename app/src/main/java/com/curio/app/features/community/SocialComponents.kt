@@ -79,6 +79,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * CURIO'S SOCIAL LANGUAGE — the shared kit the wall, Friends, a profile and a
@@ -451,6 +452,43 @@ internal fun CommunityCard.toggleDislike(): CommunityCard {
         likeCount = if (disliking && likedByMe) (likeCount - 1).coerceAtLeast(0)
         else likeCount
     )
+}
+
+/**
+ * v528 — WHEN A POST WAS POSTED, in the words a wall uses.
+ *
+ * The member: *"add post time with upto 24 hours and then days and then showing
+ * date after a week"*. So the label walks one scale and stops:
+ *
+ *  - under a minute → "now";
+ *  - under an hour → "7m";
+ *  - under a day → "5h" (this is the 24-hour step);
+ *  - under a week → "3d";
+ *  - a week or more → the DATE, "4 Nov" — and the year too once it is not this
+ *    one, because "4 Nov" with no year on a two-year-old post is a lie by
+ *    omission.
+ *
+ * Deliberately short: it rides beside a handle on one line, so it never says
+ * "ago" (the anchor is the present, and every reader knows it) and never spells
+ * out "minutes". Replies keep their own "12m ago" wording — see [agoLabel].
+ */
+internal fun postAgeLabel(millis: Long): String {
+    if (millis <= 0L) return ""
+    val elapsed = (System.currentTimeMillis() - millis).coerceAtLeast(0L)
+    val minutes = elapsed / 60_000L
+    val hours = elapsed / 3_600_000L
+    val days = elapsed / 86_400_000L
+    return when {
+        minutes < 1L -> "now"
+        hours < 1L -> "${minutes}m"
+        hours < 24L -> "${hours}h"
+        days < 7L -> "${days}d"
+        else -> {
+            val posted = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+            val pattern = if (posted.year == LocalDate.now().year) "d MMM" else "d MMM yyyy"
+            DateTimeFormatter.ofPattern(pattern, Locale.getDefault()).format(posted)
+        }
+    }
 }
 
 /**

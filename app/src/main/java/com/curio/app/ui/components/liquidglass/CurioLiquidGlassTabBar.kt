@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -101,6 +102,9 @@ fun RowScope.CurioLiquidGlassTabBarItem(
     index: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // v528 — the bar's shared press source, so touching any tab opens the
+    // resting-small bar (see CurioBottomNav's resting-size note).
+    interactionSource: MutableInteractionSource? = null,
     content: @Composable RowScope.() -> Unit
 ) {
     val scale = LocalLiquidGlassTabScale.current
@@ -112,7 +116,7 @@ fun RowScope.CurioLiquidGlassTabBarItem(
             .then(
                 if (isOverlay) Modifier
                 else Modifier.clickable(
-                    interactionSource = null,
+                    interactionSource = interactionSource,
                     indication = null,
                     role = Role.Tab,
                     onClick = onClick
@@ -146,6 +150,10 @@ fun CurioLiquidGlassTabBar(
     indicatorFill: Color = Color.White,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.40f),
     isBlurEnabled: Boolean = true,
+    // v528 — the capsule is MEASURED at this height. Resizing the real layout
+    // (instead of scaling the drawn result) is what keeps the refraction honest
+    // while the nav bar rests small; see CurioBottomNav's resting-size note.
+    barHeight: Dp = 64.dp,
     // v262 — ghost suppression scoped to the PET DESIGNER only: when true,
     // the blob samples the PAGE ONLY (no hidden tab-row copy), so its glass
     // never doubles the tab icon/label there. The HOME NAV keeps the full
@@ -453,7 +461,7 @@ fun CurioLiquidGlassTabBar(
                     // v233 — PARALLAX TILT EDGE GLOW: the bar's rim catches
                     // the light against the device tilt (iOS depth cue).
                     drawGlassTiltEdgeGlow()
-                }                    .height(64.dp)
+                }                    .height(barHeight)
                     .padding(4.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = measuringContent
@@ -493,7 +501,7 @@ fun CurioLiquidGlassTabBar(
                         }
                     )
                     .then(interactiveHighlight?.modifier ?: Modifier)
-                    .height(56.dp)
+                    .height(barHeight - 8.dp)
                     .padding(horizontal = 4.dp),
                 // v246 — the hidden copy is UNTINTED now. The old accent
                 // ColorFilter is what made the ink look category-colored
@@ -666,7 +674,7 @@ fun CurioLiquidGlassTabBar(
                             }
                         }
                     )
-                    .height(56.dp)
+                    .height(barHeight - 8.dp)
                     .width(with(density) {
                         // Reads the metrics version so width changes from the
                         // per-frame expand/collapse springs re-compose us.
@@ -706,7 +714,7 @@ fun CurioLiquidGlassTabBar(
                             // starts, leaving ONLY the refraction showing.
                             alpha = inkOverlayAlpha
                         }
-                        .height(64.dp)
+                        .height(barHeight)
                         .padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     content = measuringContent

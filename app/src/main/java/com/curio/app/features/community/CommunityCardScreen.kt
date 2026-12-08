@@ -333,9 +333,11 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
                                     maxLines = 1
                                 )
                                 Text(
+                                    // v528 — handle · lane · age (see [postAgeLabel]).
                                     text = listOfNotNull(
                                         current.authorHandleLabel,
-                                        current.categoryName.takeIf { it.isNotBlank() }
+                                        current.categoryName.takeIf { it.isNotBlank() },
+                                        postAgeLabel(current.createdAtMillis).takeIf { it.isNotBlank() }
                                     ).joinToString(" · "),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -21,26 +21,21 @@ import kotlin.math.max
 enum class CurioPictureStyle { PHOTO, PIXEL }
 
 /**
- * v523 — THE PIXEL LOOK, AT THE FINENESS A MEMBER PICKS.
+ * v528 — THE PIXEL LOOK, AT THE FINENESS A MEMBER PICKS.
  *
- * The member: *"the pixelated quality in curio upload, i like the style but its a
- * little bad ... can we keep the style but improve the style quality so its more
- * aesthetic"*, and, offered one direction, asked for **all three**. So the look is
- * a CHOICE rather than one number, and each entry is a real different picture:
+ * The member: *"make the curio pixel rich and ultra the default remove the pixel
+ * 16"*. The two sixteen-colour traces are GONE (the 320px classic and the 420px
+ * "Pixel 16"): sixteen colours is what made a photograph band into stripes, and
+ * the member has chosen the richer half of the range as the whole range.
  *
- *  - [CLASSIC] is exactly the look the app has always made: 320px on its long
- *    edge, sixteen colours. The Experiments studio keeps it, because the image it
- *    saves to the gallery is the filter the member liked in the first place.
- *  - [REFINED] is the SAME sixteen colours on a grid a third finer, which is what
- *    turns a staircase edge into a shape. It is what a posted picture gets by
- *    default.
- *  - [RICH] spends the extra on COLOUR instead: thirty-two, on that same finer
- *    grid, so a photograph keeps its gradients rather than banding into stripes.
- *  - [ULTRA] is both: forty colours on the finest grid, for the sharpest pixel
- *    picture the text ceiling will hold.
+ *  - [RICH] is the DEFAULT: thirty-two colours on a 420px grid, so a photograph
+ *    keeps its gradients and a shape keeps its edge.
+ *  - [ULTRA] spends more of the text budget: forty colours on a 560px grid, the
+ *    sharpest pixel picture the column will hold.
  *
- * Every one is still a TRACE (merged `<rect>` runs with `crispEdges`), never a
- * resampled photograph: the aesthetic is the whole point.
+ * Both are still a TRACE (merged `<rect>` runs with `crispEdges`), never a
+ * resampled photograph: the aesthetic is the whole point. [DEFAULT] is the one
+ * every posting door and the Experiments studio start on.
  */
 enum class CurioPixelQuality(
     /** The name the door's pill wears. */
@@ -50,10 +45,13 @@ enum class CurioPixelQuality(
     /** How many colours the palette is cut to. */
     val colours: Int
 ) {
-    CLASSIC("Classic", 320, 16),
-    REFINED("Pixel 16", 420, 16),
     RICH("Pixel rich", 420, 32),
-    ULTRA("Pixel ultra", 560, 40)
+    ULTRA("Pixel ultra", 560, 40);
+
+    companion object {
+        /** The quality a picture is posted (and saved from the studio) as. */
+        val DEFAULT = RICH
+    }
 }
 
 /** The pixel studio's answer: the document to store, and the pixels to save. */
@@ -155,7 +153,7 @@ object SvgPicture {
         uri: Uri,
         style: CurioPictureStyle = CurioPictureStyle.PHOTO,
         /** How fine a PIXEL trace is — see [CurioPixelQuality]. */
-        quality: CurioPixelQuality = CurioPixelQuality.REFINED,
+        quality: CurioPixelQuality = CurioPixelQuality.DEFAULT,
         /**
          * v525 — HOW LARGE a full-quality picture is kept, in px on its longest
          * edge (the composer's Size dial: 1080 / 1440 / 1920). Only the PHOTO
@@ -201,7 +199,7 @@ object SvgPicture {
     fun pixelArt(
         context: Context,
         uri: Uri,
-        quality: CurioPixelQuality = CurioPixelQuality.CLASSIC
+        quality: CurioPixelQuality = CurioPixelQuality.DEFAULT
     ): CurioPixelArt? = runCatching {
         val bounds = boundsOf(context, uri) ?: return null
         val source = decodeAt(context, uri, bounds, quality.edge) ?: return null
@@ -255,7 +253,7 @@ object SvgPicture {
     fun encode(
         source: Bitmap,
         style: CurioPictureStyle = CurioPictureStyle.PIXEL,
-        quality: CurioPixelQuality = CurioPixelQuality.REFINED
+        quality: CurioPixelQuality = CurioPixelQuality.DEFAULT
     ): String {
         if (source.width <= 0 || source.height <= 0) return ""
         if (style == CurioPictureStyle.PHOTO) return embedded(source)

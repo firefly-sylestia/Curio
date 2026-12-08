@@ -245,10 +245,10 @@ internal fun CommunityPostScreen(
     // a choice, not two different uploads.
     var pictureUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var pictureStyle by remember { mutableStateOf(CurioPictureStyle.PHOTO) }
-    // v523 — and HOW FINE the pixel look is (Classic · Pixel 16 · Rich · Ultra).
+    // v528 — and HOW FINE the pixel look is (Rich · Ultra, Rich by default).
     // It is part of the same choice as the style, so switching either re-encodes
     // the picture that is already picked rather than asking for it again.
-    var pictureQuality by remember { mutableStateOf(CurioPixelQuality.REFINED) }
+    var pictureQuality by remember { mutableStateOf(CurioPixelQuality.DEFAULT) }
     // v525 — and how LARGE a full-quality photo is kept (the door's Size dial).
     var pictureEdge by remember { mutableStateOf(1440) }
 
