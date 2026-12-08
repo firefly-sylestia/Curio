@@ -123,6 +123,26 @@ object ArtworkFetch {
 
     private const val MET = "https://collectionapi.metmuseum.org/public/collection/v1"
 
+    /**
+     * v523 — THE MET'S SEARCH IS v1.1 NOW, AND v1 IS RETIRED.
+     *
+     * `…/public/collection/v1/search` was **retired on 2026-10-01**: it answers
+     * **410 Gone** with a `replacement` field, so the sheet's Met door had stopped
+     * answering at all and a painting fell through to whichever other door knew it
+     * (the member: the artwork sheet used to be the attributed record, not a
+     * Wikipedia paragraph). The replacement is Elastic-backed and PAGINATED, so it
+     * is asked with `offset` and `limit`; its answer is the same
+     * `{ total, objectIDs }` shape the old one gave, which is why only the search
+     * line moved. **The OBJECT route (`…/v1/objects/<id>`) is unchanged** and still
+     * v1, so this is a constant of its own rather than `MET` plus a suffix — the
+     * two versions must not be spelled the same way in two places.
+     */
+    private const val MET_SEARCH =
+        "https://collectionapi.metmuseum.org/public/collection/v1.1/search"
+
+    /** How many search hits a work lookup reads (each one is a record request). */
+    private const val MET_SEARCH_ROWS = 5
+
     /** title|artist → the record (an absent record is cached as null-free). */
     private val cache = ConcurrentHashMap<String, ArtworkInfo>()
 
@@ -358,8 +378,9 @@ object ArtworkFetch {
     /** The Met's search ids for a query, best-effort. */
     private fun metIds(query: String, artistScoped: Boolean): List<Int> {
         val url = buildString {
-            append("$MET/search?hasImages=true&q=")
+            append("$MET_SEARCH?q=")
             append(Uri.encode(query))
+            append("&hasImages=true&offset=0&limit=$MET_SEARCH_ROWS")
             if (artistScoped) append("&artistOrCulture=true")
         }
         val body = getJson(url) ?: return emptyList()

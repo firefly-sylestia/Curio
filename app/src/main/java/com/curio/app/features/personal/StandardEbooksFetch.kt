@@ -8,8 +8,7 @@ import java.net.URLEncoder
  * A classic is the one kind of book whose cover, blurb and author are all
  * published for free by somebody who wants them read: Standard Ebooks rebuilds
  * public-domain literature as properly typeset ebooks and publishes a cover for
- * every one of them, plus a one-line summary and a real blurb — all of it on an
- * Atom feed that asks for no key, no account and nothing in return.
+ * every one of them, plus a one-line summary and a real blurb.
  *
  * ── WHY IT IS WORTH A DOOR OF ITS OWN ───────────────────────────────────
  *
@@ -21,19 +20,31 @@ import java.net.URLEncoder
  * could sit on a shelf with a blank plate while a finished cover existed — with
  * a summary and a blurb beside it.
  *
- * ── VERIFIED AGAINST THE LIVE FEED, NOT REMEMBERED ──────────────────────
+ * ── v523 — THE FEED IS NOT PUBLIC ANY MORE, THE CATALOGUE IS ────────────
  *
- * `/feeds/opds/all?query=<words>&per-page=<n>` answers Atom with `<entry>` per
- * book: `<title>`, `<author><name>`, `<summary type="text">`, a `<content>` that
- * holds the longer blurb, and `<link rel="http://opds-spec.org/image"
- * href="…/downloads/cover.jpg">` for the artwork (the same feed ships the
- * ebook's own files under `acquisition` links, which this door deliberately
- * ignores — see [Entry]). Every one of those tags was read off a live response
- * while this was written, and the matching rule below is strict for the same
- * reason: a full-text feed search will happily answer a query about one book
- * with four others.
+ * This door used to read `/feeds/opds/all`, an Atom OPDS feed. That feed now
+ * **answers 401**: Standard Ebooks made its OPDS feeds a Patrons Circle benefit
+ * (HTTP Basic, a member's own email as the username, an empty password), so the
+ * door had quietly stopped answering for every member of the app — nothing was
+ * wrong with the code, the catalogue had moved behind a login.
  *
- * The EPUB the feed offers is a genuine next step for this shelf (a classic that
+ * Their **website** is open to everybody, and it is what this reads now:
+ *
+ *  - `/ebooks?query=<words>&per-page=<n>` lists the matching books as
+ *    `<li typeof="schema:Book" about="/ebooks/<author>/<slug>">`, each carrying
+ *    the title and the author as `<span property="schema:name">` and the cover as
+ *    a real `<img src="/images/covers/<file>/<hash>/cover@2x.jpg">`.
+ *  - `/ebooks/<author>/<slug>` carries the blurb in its own `<meta
+ *    name="description">`, prefixed with the download line
+ *    ("Free epub ebook download of the Standard Ebooks edition of <Title>: …"),
+ *    which is stripped so the sheet reads the book's words rather than the shop's.
+ *
+ * Verified against the live site while this was written: the search page returned
+ * a Dickens list with covers, and the book page's meta description held the blurb.
+ * The matching rule below is unchanged and stays strict for the same reason: a
+ * full-text search will happily answer a query about one book with four others.
+ *
+ * The EPUB the site offers is a genuine next step for this shelf (a classic that
  * arrives with its own file), and it is deliberately NOT taken here: adopting a
  * file onto a row changes what the row IS, and that is a decision for the member
  * rather than a side effect of a cover lookup.
@@ -44,19 +55,28 @@ internal object StandardEbooksFetch {
     internal data class Entry(
         val title: String,
         val author: String,
-        /** A real cover URL (Standard Ebooks' own artwork), or "" if the feed had none. */
+        /** A real cover URL (Standard Ebooks' own artwork), or "" if the page had none. */
         val coverUrl: String,
-        /** The feed's one-line summary, then the longer blurb — already plain text. */
+        /** The book's own blurb, already plain text (or "" when the page has none). */
         val description: String
     )
 
-    /** The catalogue's own OPDS feed. `query` and `per-page` are both honoured. */
-    private const val FEED = "https://standardebooks.org/feeds/opds/all"
+    private const val SITE = "https://standardebooks.org"
+
+    /** The catalogue's own search page. `query` and `per-page` are both honoured. */
+    private const val SEARCH = "$SITE/ebooks"
+
+    /** One request per lookup, so the page is asked for as many rows as it offers. */
+    private const val ROWS = 24
+
+    /** The download line the book page's description meta starts with. */
+    private const val DESCRIPTION_PREFIX =
+        "Free epub ebook download of the Standard Ebooks edition of "
 
     /**
      * The classic matching [title] (with [author] as a tie breaker when the
-     * caller has one), or null when the feed has nothing that really is this
-     * book — an unreachable feed, a blank answer, or a title no entry matches.
+     * caller has one), or null when the catalogue has nothing that really is this
+     * book — an unreachable site, a blank answer, or a title no row matches.
      *
      * Null (rather than an empty Entry) is the honest answer for every one of
      * those: a caller cascading through providers must be able to keep going.
@@ -64,82 +84,105 @@ internal object StandardEbooksFetch {
     internal fun find(title: String, author: String?): Entry? {
         val wanted = title.trim()
         if (wanted.length < 2) return null
-        val url = "$FEED?query=${encode(wanted)}&per-page=5"
-        val feed = httpGet(url) ?: return null
+        val page = httpGet("$SEARCH?query=${encode(wanted)}&per-page=$ROWS") ?: return null
         val wantedKey = key(wanted)
         val wantedAuthor = author?.trim().orEmpty()
-        var fallback: Entry? = null
-        for (block in entries(feed)) {
-            val foundTitle = tag(block, "title") ?: continue
+        var fallback: Pair<String, Entry>? = null
+        for (block in rows(page)) {
+            val path = PATH.find(block)?.groupValues?.get(1) ?: continue
+            val foundTitle = unescape(titleOf(block)).trim()
             if (foundTitle.isBlank()) continue
             val entry = Entry(
-                title = unescape(foundTitle),
-                author = unescape(nameOf(block)),
-                coverUrl = coverOf(block),
-                description = summaryOf(block)
+                title = foundTitle,
+                author = unescape(authorOf(block)).trim(),
+                coverUrl = coverOf(block, path),
+                description = ""
             )
             val foundKey = key(entry.title)
             val titleFits = foundKey == wantedKey || acceptable(wantedKey, foundKey)
             if (!titleFits) continue
             // An exact title with nobody to compare against is a match; when the
             // caller HAS an author, a title-only match is kept as the fallback
-            // rather than returned, so a same-title-different-author entry does
-            // not win by being first in the feed.
+            // rather than returned, so a same-title-different-author row does not
+            // win by being first in the list.
             val authorFits = wantedAuthor.isEmpty() || entry.author.isBlank() ||
                 entry.author.contains(wantedAuthor, ignoreCase = true) ||
                 wantedAuthor.contains(entry.author, ignoreCase = true)
-            if (foundKey == wantedKey && authorFits) return entry
-            if (fallback == null) fallback = entry
+            if (foundKey == wantedKey && authorFits) return withBlurb(entry, path)
+            if (fallback == null) fallback = path to entry
         }
-        return fallback
+        // A fallback costs one more request (its own page, for the blurb), so it is
+        // read only after the whole list has been walked.
+        return fallback?.let { (path, entry) -> withBlurb(entry, path) }
     }
 
-    // ── The feed, read for the four things a row wears ─────────────────────
+    // ── The catalogue page, read for the three things a row wears ───────────
 
-    /** Every `<entry>` block of the feed, in the order it was served. */
-    private fun entries(feed: String): List<String> =
-        Regex("<entry>(.*?)</entry>", RegexOption.DOT_MATCHES_ALL)
-            .findAll(feed)
-            .map { it.groupValues[1] }
+    /** Every book row of the search page, in the order it was served. */
+    private fun rows(page: String): List<String> =
+        Regex("<li\\s[^>]*typeof=\"schema:Book\"[^>]*>(.*?)</li>", RegexOption.DOT_MATCHES_ALL)
+            .findAll(page)
+            .map { it.value }
             .toList()
 
-    /** The first `<tag …>text</tag>` inside [block], with its attributes ignored. */
-    private fun tag(block: String, name: String): String? =
-        Regex("<$name(?:\\s[^>]*)?>(.*?)</$name>", RegexOption.DOT_MATCHES_ALL)
+    /** The book's own path (`/ebooks/<author>/<slug>`), which is also its page. */
+    private val PATH = Regex("about=\"(/ebooks/[^\"]+)\"")
+
+    /** A `schema:name` span — the title when read off the row, the author inside it. */
+    private val SCHEMA_NAME =
+        Regex("<span\\s[^>]*property=\"schema:name\"[^>]*>(.*?)</span>", RegexOption.DOT_MATCHES_ALL)
+
+    /** The row's title: the FIRST `schema:name` in it (the author's is inside `<p class="author">`). */
+    private fun titleOf(block: String): String =
+        SCHEMA_NAME.find(block)?.groupValues?.get(1).orEmpty()
+
+    /** The row's author: the `schema:name` inside its `<p class="author">`. */
+    private fun authorOf(block: String): String {
+        val authorBlock = Regex("<p\\s[^>]*class=\"author\"[^>]*>(.*?)</p>", RegexOption.DOT_MATCHES_ALL)
             .find(block)
             ?.groupValues?.get(1)
-            ?.trim()
-
-    /** `<author><name>Jules Verne</name>` — the author's own name, without the URI. */
-    private fun nameOf(block: String): String {
-        val author = tag(block, "author") ?: return ""
-        return tag(author, "name").orEmpty()
+            ?: return ""
+        return SCHEMA_NAME.find(authorBlock)?.groupValues?.get(1).orEmpty()
     }
 
     /**
-     * The cover URL. The feed carries two sizes of the same artwork
-     * (`opds-spec.org/image` around 600px wide, `/image/thumbnail` around 150):
-     * the real one is taken, and Coil downscales it for a card, because the
-     * thumbnail is small enough to look soft on a tablet.
+     * The cover URL. The row's own `<img>` is the 2x artwork (`cover@2x.jpg`,
+     * around 450px wide) — big enough for a card and a sheet — and the book's
+     * `/downloads/cover.jpg` is the fallback when a row has no picture of its own.
      */
-    private fun coverOf(block: String): String {
-        val link = Regex("<link\\s[^>]*>")
-            .findAll(block)
-            .map { it.value }
-            .firstOrNull { it.contains("opds-spec.org/image\"") }
-            ?: return ""
-        val href = Regex("href=\"([^\"]*)\"").find(link)?.groupValues?.get(1) ?: return ""
-        return unescape(href).replace("http://", "https://")
+    private fun coverOf(block: String, path: String): String {
+        val src = Regex("<img\\s[^>]*src=\"([^\"]+)\"").find(block)?.groupValues?.get(1).orEmpty()
+        if (src.isNotBlank()) return absolute(src)
+        return "$SITE$path/downloads/cover.jpg"
     }
 
-    /** The one-line `<summary>` when there is one, else the longer `<content>` blurb. */
-    private fun summaryOf(block: String): String {
-        val summary = tag(block, "summary")?.takeIf { it.isNotBlank() }
-        val content = tag(block, "content").orEmpty()
-        val text = listOfNotNull(summary, content.takeIf { it.isNotBlank() })
-            .joinToString(" ")
-            .let { plainText(it) }
-        return text
+    /** A link out of the page, as a URL. */
+    private fun absolute(href: String): String = when {
+        href.startsWith("http") -> href
+        href.startsWith("/") -> SITE + href
+        else -> "$SITE/$href"
+    }
+
+    /**
+     * The book's blurb, read off its own page.
+     *
+     * The description meta is the download line followed by the book's own
+     * sentence — `… edition of Mansfield Park: A young girl is sent to live …` — so
+     * the prefix goes, then the title and the colon that ends it. A page whose meta
+     * is only the download line has no blurb, and answers "" rather than repeating
+     * the title back as an about-text.
+     */
+    private fun withBlurb(entry: Entry, path: String): Entry {
+        val page = httpGet("$SITE$path") ?: return entry
+        val meta = Regex("<meta\\s[^>]*name=\"description\"[^>]*>").find(page)?.value ?: return entry
+        val raw = Regex("content=\"([^\"]*)\"").find(meta)?.groupValues?.get(1) ?: return entry
+        var text = plainText(unescape(raw))
+        if (text.startsWith(DESCRIPTION_PREFIX)) text = text.removePrefix(DESCRIPTION_PREFIX)
+        val colon = text.indexOf(": ")
+        // The title is what the meta names before its colon; anything past it is the
+        // book's own words. With no colon there is nothing but the title.
+        if (colon in 1..160) text = text.substring(colon + 2).trim() else return entry
+        return if (text.isBlank()) entry else entry.copy(description = text)
     }
 
     // ── Matching, and the plumbing ─────────────────────────────────────────
@@ -159,9 +202,9 @@ internal object StandardEbooksFetch {
      * same way: one contains the other AND they are close in length, so
      * "the odyssey" matches "the odyssey of homer" while refusing to hand a
      * query for "the sea" an entry called "the sea, the sea, the sea, the sea".
-     * The ratio is what does the refusing — a full-text feed search is a
-     * generous thing, and a provider that answers with the WRONG book is worse
-     * than one that answers with nothing.
+     * The ratio is what does the refusing — a full-text search is a generous
+     * thing, and a provider that answers with the WRONG book is worse than one
+     * that answers with nothing.
      */
     private fun acceptable(wanted: String, found: String): Boolean {
         if (wanted.length < 4 || found.isBlank()) return false
@@ -182,6 +225,7 @@ internal object StandardEbooksFetch {
         .replace("&quot;", "\"")
         .replace("&#039;", "'")
         .replace("&apos;", "'")
+        .replace("&nbsp;", " ")
         .replace("&lt;", "<")
         .replace("&gt;", ">")
         .replace("&amp;", "&")
@@ -195,7 +239,14 @@ internal object StandardEbooksFetch {
             conn.requestMethod = "GET"
             conn.connectTimeout = 8000
             conn.readTimeout = 8000
-            conn.setRequestProperty("User-Agent", "Curio/1.0")
+            // v523 — a real agent for the catalogue's own pages: a bare version
+            // string is the shape sites refuse, and this door has already been
+            // burned once by a feed it could no longer read.
+            conn.setRequestProperty(
+                "User-Agent",
+                "Curio/1.6 (https://github.com/firefly-sylestia/Curio)"
+            )
+            conn.setRequestProperty("Accept", "text/html")
             if (conn.responseCode != 200) return null
             conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         } finally {

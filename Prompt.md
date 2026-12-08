@@ -1,5 +1,68 @@
 # Prompt.md — the running log of the current request
 
+## §124 — THE DOORS STILL OPEN: A SWEEP OF EVERY SOURCE, AND WIKTIONARY ASKED TWICE (v523 / `1.5.7` / `20260976`)
+
+> "wiktionary wasnt loading, nd double check all api free and all if they are working and the links are
+> updated, and check for any new apis avalaiable we can add for things."
+
+**METHOD.** Every endpoint the app holds was CALLED, not remembered — one `curl` per door with the app's
+settings, plus the pages each one depends on. What follows is what the live answers said on 2026-12-08.
+
+**WIKTIONARY — WHY IT WOULD NOT LOAD.** The endpoint itself was UP (200 for `curio`, `hello`, `serendipity`),
+so the failure was on the request, and there are exactly two ways it fails silently:
+- **The agent.** Wikimedia refuses a `User-Agent` that names nobody you can contact: the same endpoint answered
+ **200** for a descriptive string and **403** for an empty one (checked). The file sent
+ "Curio/1.1 (Android reader dictionary)" — named, but with nobody to write to, which is the shape the policy
+ calls non-compliant; since March 2026 an unidentified agent is also on a much smaller per-minute quota.
+- **The route.** `page/definition` is the EXPERIMENTAL REST route (`profile="…/definition/0.8.1"`). Any 403,
+ 429 or 5xx from it arrived at the sheet as `null`, and `null` is the sheet's own word for "could not be
+ reached", so the member had no way to tell a broken route from a dead network.
+**FIXED:** `AGENT` is now `Curio/1.6 (https://github.com/firefly-sylestia/Curio) Android` on every Wikimedia call,
+and a route that did not ANSWER is asked again through the **stable MediaWiki Action API**
+(`action=parse&prop=wikitext`), parsed by `parseWikitext`/`wikiPlain`. Verified against the live API with a
+replica of the same rules: `curio`, `serendipity`, `hello`, `water`, `run` all read correctly (parts of speech,
+clean senses) and an invented word returns nothing. **A 200 and a 404 are answers and are never retried**; the
+second route is the same SOURCE, never the other door the member did not pick.
+
+**THE FREE DOOR WAS DEAD.** `api.dictionaryapi.dev` answered **403 with a Cloudflare challenge page** ("Just a
+moment…") for every client tried, browser agent included. Added a second keyless route,
+`freedictionaryapi.com` (200; same Wiktionary text, CC BY-SA; an unknown word is an empty `entries` list, so
+the miss path and spelling suggestions still run).
+
+**THE MET'S SEARCH WAS RETIRED.** `…/public/collection/v1/search` answers **410 Gone** since **2026-10-01**,
+with a `replacement` field naming `…/v1.1/search` (Elastic-backed, paginated by `offset`/`limit`). The artwork
+sheet's Met door and the source lab's probe now use v1.1; the OBJECT route (`…/v1/objects/<id>`) is unchanged.
+Checked live: `?q=starry night&hasImages=true&offset=0&limit=3` → `{total, objectIDs}`, the same shape the old
+route returned, and `artistOrCulture=true` is still honoured.
+
+**STANDARD EBOOKS WENT MEMBERS-ONLY.** `/feeds/opds*` answers **401** now: Standard Ebooks made its OPDS feeds
+a Patrons Circle benefit (Basic auth, the member's own email). The door had silently stopped answering for
+everybody. It reads the **open website** instead: `/ebooks?query=…` rows (`about`, `schema:name`, `cover@2x.jpg`)
+and the book page's `<meta name="description">` for the blurb. Verified live on four classics — Mansfield Park,
+Moby-Dick, Middlemarch, The Mystery of Edwin Drood — each with its real cover and its real blurb.
+
+**CHECKED AND LEFT ALONE (working, or already handled):** Wikipedia summary + search, Wikidata, Open Library
+(search, authors, covers, editions), Crossref, iTunes (music + ebooks), Deezer, MusicBrainz, Cover Art Archive,
+TVmaze, MangaDex, Kitsu, AniList GraphQL, Cleveland Museum, Art Institute (API 200), blobatar, GitHub releases,
+Datamuse. **Known and unchanged on purpose:** keyless Google Books answers **429** (the app only asks with a key,
+and app/AGENTS.md already says so), Jikan timed out from this host (Cloudflare-protected; AniList and Kitsu
+already cover the same lane), Art Institute's images 403 to a non-browser client (why it is not wired), Deezer's
+search is empty anonymously (already recorded).
+
+**NEW DOORS THAT ANSWER AND ARE NOT WIRED (asked, not added):** `freedictionaryapi.com` (now used only as the
+free door's fallback), **Datamuse** (keyless synonyms/word suggestions for the dictionary), the **Wikimedia
+on-this-day feed** (`api.wikimedia.org/feed/v1/wikipedia/en/onthisday/…`, keyless), **PoetryDB** (keyless poems),
+**arXiv** (open papers), **Openverse** (images; 504 at the time of checking), **Project Gutenberg OPDS**
+(`gutenberg.org/ebooks/search.opds/` — the public catalogue Standard Ebooks used to be). Each is a new measure,
+so it waits for the member's word.
+
+**VERIFIED:** brace/paren/bracket balance 0 on all four edited Kotlin files, no duplicated declarations, the old
+agent string remains only in the note that explains it, `git diff --check` clean, and both rewritten parsers
+checked against live payloads with same-rule replicas. **NOT COMPILED** (no Android SDK here — CI is the
+compile). State `1.5.6 → 1.5.7`, code `20260975 → 20260976`, `changelogs/20260976.txt` carried forward.
+
+---
+
 ## §123 — CHOOSE WHAT FOLLOWS YOU, DRIVE, AND A SHORTER TEAR (v522, NOT PUSHED)
 
 > "can we add google drive backup option, and also for the cabinet and all notes etc not just journal but

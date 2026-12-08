@@ -1631,12 +1631,19 @@ app/src/main/java/com/curio/app/
     `itunes.apple.com/search?term=…&entity=ebook`, upscales the 100px
     artwork token to 600px, picks the best title+author match via the
     shared `matchScore` heuristic (same as the album resolver).
-  - **Standard Ebooks** (`standardEbooksCover`, v426b): keyless, and the
-    door that answers for a CLASSIC — its OPDS feed's own search
-    (`standardebooks.org/feeds/opds/all?query=…&per-page=5`) with the same
-    strict matching `StandardEbooksFetch` uses for a blurb. iTunes' ebook
-    search is a shop that often has no nineteenth-century novel at all, and
-    Open Library's title endpoint serves a 1×1 placeholder for many, so
+  - **Standard Ebooks** (`standardEbooksCover`, v426b; v523): keyless, and the
+    door that answers for a CLASSIC — read off the CATALOGUE PAGES, not the
+    OPDS feed. `/ebooks?query=…&per-page=24` answers `li[typeof="schema:Book"]`
+    rows: `about` is the book's own path, the first `schema:name` span is the
+    title (the author's sits inside `p.author`) and the row's `img` is its
+    `cover@2x.jpg`; the book's own page carries the blurb in
+    `<meta name="description">` after the download line, which is stripped.
+    **The feed is gone: `/feeds/opds*` answers 401 now** (Standard Ebooks made
+    its OPDS feeds a Patrons Circle benefit), so the old Atom reader had silently
+    stopped answering for every member. Matching stays strict, and a fallback row
+    costs one extra request for its blurb — read only after the list is walked.
+    iTunes' ebook search is a shop that often has no nineteenth-century novel at
+    all, and Open Library's title endpoint serves a 1×1 placeholder for many, so
     this is the keyless source that produces a REAL cover for one.
   - **LibraryThing** (`libraryThingCover`): ISBN-gated + key-gated —
     resolves the ISBN via a keyless Google Books volume search
@@ -10486,6 +10493,7 @@ Asked for in the same breath as the API fixes — *"also fetching artworks, pain
 - **THE ⋯ MENU IS ROUNDED PILLS.** Notes, Highlights, Dictionary, Share a passage, Tap zones (the switch moved off the foot, with a long-press for its placement editor) and Reading settings. Sharing (`shareReaderPlace`) sends the passage if words are selected, the book's name and the place — never a link to a file on the phone.
 - **A SINGLE WORD IS A LOOKUP (`ReaderSelectionBar`).** One word and the bar shows ONLY the dictionary icon; a longer sweep gets the wide floating capsule toolbar (one row, full radius, one lift, icons only, `animateContentSize`) the member asked for. The two-row panel with the quoted passage is gone.
 - **THE DICTIONARY IS IN THE APP (`ReaderDictionary.kt`, new).** Keyless Wiktionary `page/definition/<word>` — one request, memoised answers AND misses, a short budget (4s/5s), `en` only, markup stripped, and only word-shaped terms asked for (letters, hyphen, apostrophe). `null` means "could not be reached"; an empty list means "no such word" and the sheet draws them differently.
+- **EVERY ONLINE DOOR IS ASKED TWICE, THE SECOND TIME THE STABLE WAY (v523; `ReaderDictionary.AGENT`, `wiktionarySenses`, `freeSenses`, `parseWikitext`).** The member: *"wiktionary wasnt loading"*. Two causes, both silent: Wikimedia **refuses a User-Agent that gives nobody to contact** (403 — checked live: 200 for `AGENT`, 403 for an empty one; since March 2026 an unidentified agent is also on a much smaller quota), and the REST `page/definition` route is the **experimental** one. So **a route that did not ANSWER is asked again through the MediaWiki Action API** (`action=parse&prop=wikitext` — the route Wikimedia documents as permanent, and the one `suggest` already used), parsed by `parseWikitext`/`wikiPlain`: `==English==` only, a deeper heading **that NAMES a part of speech** opens a group (`===Noun===`, or `====Verb====` on a page split by etymology — the heading LEVEL alone is wrong, it labelled `water` "Etymology 1" and "Etymology 2"), `#` lines are senses while `##`/`#:`/`#*` are not, and links, templates and italics are stripped. **A 200 and a 404 are answers and are never retried**, and the second route is the SAME source — never the other door the member did not pick (the v440 contract stands). The free door follows the same rule against `freedictionaryapi.com`, because **dictionaryapi.dev answers Cloudflare's 403 challenge** to a client it dislikes (verified for a word that certainly exists): keyless, the same Wiktionary text, and an unknown word is an empty `entries` list rather than an error, so the miss path and its spelling suggestions still run.
 - **READING SETTINGS ARE A PAGE OF THEIR OWN (`ReaderSettingsScreen.kt`, new; `CurioRoutes.READER_SETTINGS`).** Full screen in the READER's paper and type, never the settings family ("dont use settings style use the reader style ui for it"): the paper row, the type row, the THREE-WAY orientation (which a switch cannot say), Horizontal pages, and the tap zones with their placement door. It opens OVER the book from the ⋯ menu, and the same composable is a destination of its own behind `ReaderSettingsRoute` — wired on the Dev page for now ("wire it in dev exp for now") and visible from the reader either way. **If a second surface ever needs it, keep the route a door to this one composable.**
 
 ### v432 — a double tap lands where it was tapped, and a pinch is never a tap

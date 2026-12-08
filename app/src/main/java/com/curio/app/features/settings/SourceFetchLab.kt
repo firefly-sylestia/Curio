@@ -326,9 +326,11 @@ internal object SourceFetchCatalog {
                 note = "The museum's own catalog: a work's record, its picture and its credit line",
                 where = "features/reveal/ArtworkSheet.kt",
                 probe = {
+                    // v523 — v1's search was retired on 2026-10-01 (410 Gone); the
+                    // replacement is v1.1, and it must be asked with a page.
                     probeRequest(
-                        "https://collectionapi.metmuseum.org/public/collection/v1/search" +
-                            "?hasImages=true&q=" + Uri.encode("Starry Night")
+                        "https://collectionapi.metmuseum.org/public/collection/v1.1/search" +
+                            "?hasImages=true&offset=0&limit=3&q=" + Uri.encode("Starry Night")
                     )
                 }
             ),

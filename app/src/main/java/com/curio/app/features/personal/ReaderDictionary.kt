@@ -95,6 +95,30 @@ internal object ReaderDictionary {
      */
     private data class Fetch(val code: Int, val body: String?)
 
+    /**
+     * Whether this GET was an ANSWER — a 200, or the 404 that means "no such
+     * word". Every other status (and code 0, a call that never happened) is a
+     * route that failed, which is the one thing worth asking again.
+     */
+    private val Fetch.answered: Boolean get() = code == 200 || code == 404
+
+    /**
+     * v523 — THE AGENT WIKIMEDIA ASKS FOR.
+     *
+     * The member's report was *"wiktionary wasnt loading"*, and this is the first
+     * thing it can be. Wikimedia's User-Agent policy requires a client to name
+     * itself **and to give a way to contact it**; a request that carries nothing
+     * identifiable is refused with a 403 (verified against the live endpoint: 200
+     * for this string, 403 for an empty one), and since March 2026 an agent with
+     * no identifying contact is also held to a much smaller per-minute quota. The
+     * old string, "Curio/1.1 (Android reader dictionary)", named the app but gave
+     * nobody to write to — the shape the policy calls non-compliant — so a member
+     * could meet a refused read on a lookup that had nothing wrong with it. Every
+     * Wikimedia call in this file sends this, in the documented
+     * `<client>/<version> (<contact>)` form.
+     */
+    private const val AGENT = "Curio/1.6 (https://github.com/firefly-sylestia/Curio) Android"
+
     /** At most this many senses per part of speech, and this many groups. */
     private const val MAX_SENSES = 4
     private const val MAX_GROUPS = 4
@@ -167,7 +191,7 @@ internal object ReaderDictionary {
                     conn.connectTimeout = 4_000
                     conn.readTimeout = 6_000
                     conn.setRequestProperty("Accept", "application/json")
-                    conn.setRequestProperty("User-Agent", "Curio/1.1 (Android reader dictionary)")
+                    conn.setRequestProperty("User-Agent", AGENT)
                     if (conn.responseCode == 200) {
                         conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                     } else {
@@ -283,36 +307,85 @@ internal object ReaderDictionary {
             // inline lambda: a non-local return makes the compiler emit its
             // `$$$$$NON_LOCAL_RETURN$$$$$` helper class, and R8 refuses to dex
             // that name (see the note in the app's other fetch doors).
-            val fetched = when (source) {
-                ReaderDictionarySource.WIKTIONARY -> getJson(term)
-                ReaderDictionarySource.FREE -> getFreeJson(term)
-            }
-            val body = fetched.body
+            // ── v523 — A ROUTE THAT FAILED IS ASKED AGAIN, THE LONG WAY ─────
+            //
+            // The member: *"wiktionary wasnt loading"*. The REST definition route
+            // this file was built on is the EXPERIMENTAL one — Wikimedia serves it
+            // under `profile="…/definition/0.8.1"`, it answers 403 to an agent it
+            // cannot identify and 429 to a client over its quota, and every one of
+            // those arrived here as `null`, which is the sheet's own word for
+            // "the dictionary could not be reached". So a read of the preferred
+            // route that did not ANSWER is asked again through the STABLE MediaWiki
+            // Action API (`action=parse`): the same encyclopaedia, the same keyless
+            // door, a route Wikimedia documents as permanent, and it is where
+            // `suggest` already goes.
+            //
+            // **Only a failed route is retried** — a 200 and a 404 are answers, and
+            // asking twice for them would double every miss. And this is NOT the
+            // other SOURCE: the member's own choice is still the only source asked
+            // (see the contract above); this is that source reached another way.
+            //
             // ── v443 — A 404 IS AN ANSWER ───────────────────────────────────
             //
             // "The source has no entry for this word" (an EMPTY list, which the
             // sheet says as "Nothing for …" and which is what puts the spelling
             // suggestions on screen) is a different thing from "the source could
-            // not be reached" (null). Both used to arrive as null, so a word
-            // Wiktionary simply does not carry looked like a network failure and
-            // the miss path — suggestions, the nearest entry that DOES exist —
-            // was unreachable code. 404 is the only status that means "no such
-            // headword"; anything else that is not a 200 is still a failure.
-            // The type is written out because a branch is `emptyList()`: left to
-            // infer it would be `List<Nothing>`, and the contract here is a list of
-            // SENSES (or null for a failure) — the member's own explicit type keeps
-            // the cache and the sheet reading the same list.
-            val senses: List<ReaderDictionarySense>? = when {
-                fetched.code == 404 -> emptyList()
-                fetched.code != 200 || body == null -> null
-                else -> when (source) {
-                    ReaderDictionarySource.WIKTIONARY -> parse(body)
-                    ReaderDictionarySource.FREE -> parseFree(body)
-                }
+            // not be reached" (null). 404 is the only status that means "no such
+            // headword"; anything else that is not a 200 is still a failure. The
+            // type is written out because a branch is `emptyList()`: left to infer
+            // it would be `List<Nothing>`, and the contract here is a list of
+            // SENSES (or null for a failure).
+            val senses: List<ReaderDictionarySense>? = when (source) {
+                ReaderDictionarySource.WIKTIONARY -> wiktionarySenses(term)
+                ReaderDictionarySource.FREE -> freeSenses(term)
             }
             if (senses != null) cache[key] = senses
             senses
         }
+
+    /**
+     * One source, two routes: Wiktionary's REST definition endpoint, then the
+     * Action API when the first did not answer (see [define]).
+     *
+     * The second route answers in WIKITEXT rather than in the profile's own JSON,
+     * so it is parsed by [parseWikitext] rather than by [parse]; a page that does
+     * not exist comes back as an `error` object with a 200, which is the same
+     * answer a 404 is.
+     */
+    private fun wiktionarySenses(term: String): List<ReaderDictionarySense>? {
+        val rest = getJson(term)
+        if (rest.answered) {
+            return if (rest.code == 404) emptyList() else rest.body?.let { parse(it) }
+        }
+        val backup = getWikitext(term)
+        if (!backup.answered || backup.code == 404) {
+            return if (backup.answered) emptyList() else null
+        }
+        return backup.body?.let { parseWikitext(it) }
+    }
+
+    /**
+     * The free door, with the same second-route rule.
+     *
+     * dictionaryapi.dev sits behind Cloudflare, and a client it does not like is
+     * answered with a **403 challenge page** rather than an entry (verified from a
+     * host its bot rules dislike, for a word that certainly exists). A member met
+     * that as "the free dictionary could not be reached". The backup is
+     * freedictionaryapi.com: keyless, the SAME Wiktionary text under CC BY-SA, and
+     * an unknown word is an answer (a 200 with an empty `entries` list), so the
+     * miss path and the spelling suggestions keep working.
+     */
+    private fun freeSenses(term: String): List<ReaderDictionarySense>? {
+        val primary = getFreeJson(term)
+        if (primary.answered) {
+            return if (primary.code == 404) emptyList() else primary.body?.let { parseFree(it) }
+        }
+        val backup = getFreeBackupJson(term)
+        if (!backup.answered || backup.code == 404) {
+            return if (backup.answered) emptyList() else null
+        }
+        return backup.body?.let { parseFreeBackup(it) }
+    }
 
     /**
      * The second door: dictionaryapi.dev, the free no-key English dictionary.
@@ -322,6 +395,43 @@ internal object ReaderDictionary {
      */
     private fun getFreeJson(term: String): Fetch =
         fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + Uri.encode(term))
+
+    /** The free door's backup route, when dictionaryapi.dev does not answer. */
+    private fun getFreeBackupJson(term: String): Fetch =
+        fetch("https://freedictionaryapi.com/api/v1/entries/en/" + Uri.encode(term))
+
+    /**
+     * freedictionaryapi.com's answer, as the sheet draws it.
+     *
+     * `{ word, entries: [ { partOfSpeech, senses: [ { definition } ] } ] }` — the
+     * part of speech is lowercase here (`noun`), so it is capitalised to read like
+     * Wiktionary's own label, and an unknown word is an EMPTY `entries` list rather
+     * than an error.
+     */
+    private fun parseFreeBackup(body: String): List<ReaderDictionarySense> {
+        val root = runCatching { JSONObject(body) }.getOrNull() ?: return emptyList()
+        val entries = root.optJSONArray("entries") ?: return emptyList()
+        val out = ArrayList<ReaderDictionarySense>()
+        var i = 0
+        while (i < entries.length() && out.size < MAX_GROUPS) {
+            val entry = entries.optJSONObject(i)
+            i += 1
+            if (entry == null) continue
+            val part = entry.optString("partOfSpeech").trim()
+                .replaceFirstChar { it.uppercaseChar() }
+            val senses = entry.optJSONArray("senses") ?: continue
+            val lines = ArrayList<String>()
+            var j = 0
+            while (j < senses.length() && lines.size < MAX_SENSES) {
+                val sense = senses.optJSONObject(j)
+                j += 1
+                val text = sense?.optString("definition").orEmpty().trim()
+                if (text.isNotBlank()) lines.add(text)
+            }
+            if (lines.isNotEmpty()) out.add(ReaderDictionarySense(part, lines))
+        }
+        return out
+    }
 
     /**
      * dictionaryapi.dev's answer, as the sheet draws it.
@@ -364,6 +474,109 @@ internal object ReaderDictionary {
         fetch("https://en.wiktionary.org/api/rest_v1/page/definition/" + Uri.encode(term))
 
     /**
+     * The same door, the stable way (v523): the Action API's own wikitext.
+     *
+     * `action=parse` is the route Wikimedia documents as permanent, and it is the
+     * one `suggest` already uses for spellings — so a member whose network (or
+     * quota, or agent) is refused by the experimental REST route still gets the
+     * word's meanings. A missing page is an `error` in a 200 body, which
+     * [parseWikitext] reads as "no such headword".
+     */
+    private fun getWikitext(term: String): Fetch = fetch(
+        "https://en.wiktionary.org/w/api.php?action=parse&format=json&formatversion=2" +
+            "&redirects=1&prop=wikitext&page=" + Uri.encode(term)
+    )
+
+    /**
+     * WIKTEXT, as the sheet draws it.
+     *
+     * Only the English section is read (`==English==`, `en` only — the same rule
+     * the REST payload gets). Inside it, a deeper heading that NAMES a part of
+     * speech (`===Noun===`, or `====Verb====` on a page split by etymology) opens
+     * a group and the senses are the `#` lines under it: `##` sub-senses, `#:`
+     * examples and `#*` quotations are not definitions and are skipped, and the
+     * wiki markup a sense carries — `[[links]]`, `{{l|en|gloss}}` templates,
+     * `''italics''` — is stripped by [wikiPlain], so a sense reads as the sentence
+     * it is.
+     */
+    private fun parseWikitext(body: String): List<ReaderDictionarySense> {
+        val root = runCatching { JSONObject(body) }.getOrNull() ?: return emptyList()
+        // A page that does not exist is an ANSWER here, not a failure.
+        if (root.has("error")) return emptyList()
+        val text = root.optJSONObject("parse")?.optString("wikitext") ?: return emptyList()
+        if (text.isBlank()) return emptyList()
+        val groups = LinkedHashMap<String, MutableList<String>>()
+        var inEnglish = false
+        var group: String? = null
+        for (raw in text.lines()) {
+            val line = raw.trim()
+            val heading = WIKI_HEADING.find(line)
+            if (heading != null) {
+                val level = heading.groupValues[1].length
+                val title = heading.groupValues[2].trim()
+                when {
+                    level == 2 -> {
+                        inEnglish = title.equals("English", true)
+                        group = null
+                    }
+                    // Any deeper heading that NAMES a part of speech opens a group;
+                    // every other one (Etymology, Pronunciation, Translations)
+                    // closes it. A page split by etymology puts its senses under
+                    // `====Noun====` rather than `===Noun===`, so the rule cannot be
+                    // "level three" — that read `water` as being defined by
+                    // "Etymology 1" and "Etymology 2".
+                    else -> group = if (inEnglish && isPartOfSpeech(title)) title else null
+                }
+                continue
+            }
+            if (!inEnglish) continue
+            val part = group ?: continue
+            if (!line.startsWith("#")) continue
+            if (line.startsWith("##") || line.startsWith("#:") || line.startsWith("#*")) continue
+            val senses = groups.getOrPut(part.replaceFirstChar { it.uppercaseChar() }) {
+                ArrayList()
+            }
+            if (senses.size >= MAX_SENSES) continue
+            val definition = wikiPlain(line.substring(1).trim())
+            if (definition.length > 1) senses.add(definition)
+        }
+        return groups.entries
+            .filter { it.value.isNotEmpty() }
+            .take(MAX_GROUPS)
+            .map { ReaderDictionarySense(it.key, it.value) }
+    }
+
+    /** True when a heading names a part of speech, which is the sheet's own label. */
+    private fun isPartOfSpeech(title: String): Boolean =
+        title.lowercase() in PARTS_OF_SPEECH
+
+    /** The headings that open a group of senses (Wiktionary's own level-3/4 names). */
+    private val PARTS_OF_SPEECH = setOf(
+        "noun", "proper noun", "verb", "adjective", "adverb", "pronoun",
+        "preposition", "postposition", "conjunction", "determiner", "article",
+        "interjection", "numeral", "particle", "contraction", "phrase", "proverb",
+        "prefix", "suffix", "infix", "interfix", "circumfix", "letter", "symbol",
+        "abbreviation", "initialism", "acronym", "classifier", "counter",
+        "romanization", "punctuation mark", "diacritical mark"
+    )
+
+    /** A sense with its wiki markup taken off, in the same shape [plain] returns. */
+    private fun wikiPlain(value: String): String {
+        var text = value
+        // Nested links (`[[word|the [[other]] word]]`) are rare but real, so the
+        // link rule is applied until it stops changing the line.
+        repeat(3) {
+            text = text.replace(WIKI_LINK) { match ->
+                match.groupValues[2].ifBlank { match.groupValues[1] }
+            }
+        }
+        text = text.replace(WIKI_WORD_TEMPLATE, "$1")
+        text = text.replace(WIKI_TEMPLATE, " ")
+        text = text.replace("'''", "").replace("''", "")
+        return plain(text)
+    }
+
+    /**
      * ONE GET, BEST-EFFORT, AND IT KEEPS THE STATUS CODE.
      *
      * A lookup on a page can afford 4s to connect and 6s to read — one that
@@ -380,8 +593,9 @@ internal object ReaderDictionary {
             conn.connectTimeout = 4_000
             conn.readTimeout = 6_000
             conn.setRequestProperty("Accept", "application/json")
-            // Wiktionary asks for a real agent, and refusing one is its right.
-            conn.setRequestProperty("User-Agent", "Curio/1.1 (Android reader dictionary)")
+            // Wiktionary asks for a real agent, and refusing one is its right —
+            // see [AGENT] for what the policy requires of the string.
+            conn.setRequestProperty("User-Agent", AGENT)
             val code = conn.responseCode
             val body = if (code == 200) {
                 conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -467,6 +681,19 @@ internal object ReaderDictionary {
 
     /** One sentence at a time, for the context line beside a meaning. */
     private val SENTENCE = Regex("[^.!?]+[.!?]*")
+
+    /** A wikitext heading (`==English==`, `===Noun===`) and its own level. */
+    private val WIKI_HEADING = Regex("^(={2,6})\\s*(.+?)\\s*\\1\\s*$")
+
+    /** A wiki link — `[[word]]` or `[[page|the words shown]]`. */
+    private val WIKI_LINK = Regex("\\[\\[([^\\[\\]|]+)(?:\\|([^\\[\\]]*))?\\]\\]")
+
+    /** The templates that name a WORD (`{{l|en|curio}}`), whose last field is the word. */
+    private val WIKI_WORD_TEMPLATE =
+        Regex("\\{\\{\\s*(?:l|m|link|mention|lite)\\s*\\|[^|{}]*\\|([^{}|]+)\\}\\}")
+
+    /** Every other template, which contributes markup rather than words. */
+    private val WIKI_TEMPLATE = Regex("\\{\\{[^{}]*\\}\\}")
 
     private val WHITESPACE = Regex("\\s+")
 
