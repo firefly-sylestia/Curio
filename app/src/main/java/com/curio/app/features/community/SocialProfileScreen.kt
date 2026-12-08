@@ -208,6 +208,23 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
 
     LaunchedEffect(userId, token) { if (token != null) load() }
 
+    // v524 — A CONVERSATION ALREADY STARTED IS A DOOR.
+    //
+    // The member: *"if someone dms a user like admin they can easily reply to
+    // them without needing to add as in friends"*. The database now allows a
+    // reply to whoever wrote to you first (`curio_wrote_to_me` in the
+    // `dm_insert_friends` policy); this is the same fact on screen, so the pill
+    // is there before the member is told they cannot use it.
+    var theyWroteFirst by remember(userId) { mutableStateOf(false) }
+    LaunchedEffect(userId, token, myUserId) {
+        val active = token
+        val me = myUserId
+        if (active == null || me == null || userId == me) return@LaunchedEffect
+        SocialApi.threads(active, me).onSuccess { threads ->
+            theyWroteFirst = threads.any { it.person.userId == userId }
+        }
+    }
+
     val hasBio = person?.bio?.isNullOrBlank() == false
 
     /**
@@ -225,8 +242,10 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
             cards = cards,
             friendRequestId = friendRequestId,
             // The seeded owner may open a conversation with anyone who has
-            // Online Mode on; everyone else still needs the friendship.
-            canMessageDirectly = myAdmin?.owner == true,
+            // Online Mode on; everyone else still needs the friendship — OR
+            // they wrote to you first, in which case an answer is always
+            // allowed (v524, see `theyWroteFirst`).
+            canMessageDirectly = myAdmin?.owner == true || theyWroteFirst,
             asked = asked,
             following = following,
             onFollow = onFollow@{

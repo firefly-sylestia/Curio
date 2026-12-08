@@ -299,7 +299,13 @@ internal fun BackdropEffectScope.curioLens(
  * silently nothing.
  */
 fun isLiquidGlassRequested(): Boolean =
-    AppPreferences.liquidGlassPillsState && isLiteGlassAllowed
+    // v524 — ALWAYS ON (outside Lite mode). The member: *"turn on liquid glass
+    // without the frosted glass toggle"* — glass is no longer an experiment the
+    // member has to find and flip, so there is no switch left to read. Lite mode
+    // still holds it down (it is the one setting that exists to save a weak
+    // phone's GPU — see the note below), and a device that cannot REFRACT gets the
+    // default solid surface, never a simulated coat.
+    !AppPreferences.liteModeState
 
 /**
  * v454 — LITE MODE holds the glass switch down too.
@@ -352,7 +358,10 @@ private val isLiteGlassAllowed: Boolean
  */
 fun isLiquidGlassPillsActive(): Boolean {
     if (!isLiquidGlassRequested()) return false
-    if (AppPreferences.forceGlassEnabled) return true
+    // v524 — the "force glass" bypass is GONE with the toggle that fed it: the
+    // member asked for the real thing only, so a device below Android 12 (or a
+    // driver the probe refuses) falls back to the default surface rather than
+    // being pushed into refraction it cannot run.
     if (android.os.Build.VERSION.SDK_INT < 31) return false
     val ctx = CurioGlassPills.appContext
     return if (ctx != null) canUseLiquidGlass(ctx) else true

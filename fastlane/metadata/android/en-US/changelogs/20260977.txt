@@ -13,7 +13,7 @@ FIX:
 - Social: a shorter header tear, with the Chats, Friends and You row unchanged.
 - Posts: the Translate door and Share stay hidden until the post is held.
 - Posts: the same post cannot be posted twice by mistake.
-- - Feedback: Not now hides the form for three days.
+- Feedback: Not now hides the form for three days.
 - Restore: notes keep photo references, with a marker when a photo is missing.
 - Reading: the dictionary looks words up again, asking Wiktionary a second way when the first route fails.
 - Reading: the free dictionary falls back to a second keyless source.

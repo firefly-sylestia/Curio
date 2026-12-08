@@ -155,42 +155,21 @@ fun UserExperimentsScreen(navController: NavController) {
                 }
             }
 
+            // v524 — THE GLASS SWITCHES ARE GONE (see ExperimentsScreen for the
+            // full note): glass is always on, a device that cannot refract gets
+            // the default solid surface, and only the TUNING dialog is left.
             item { SettingsSectionHeading("Liquid glass") }
             item {
                 SettingsOptionCard {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    ExperimentSwitchRow("Liquid glass", "Refracting glass on the nav bar and floating pills. Not supported by all devices, and can be very laggy on lower-end phones", AppPreferences.liquidGlassPillsState) {
-                        AppPreferences.setLiquidGlassPillsEnabled(context, it)
-                    }
-                    if (AppPreferences.liquidGlassPillsState) {
-                        CurioSettingsDivider()
-                        // v482/v487 — the FROSTED look (default ON): a heavy,
-                        // real blur under a thin tint of the surface's own colour,
-                        // so text on the glass stays crisp. Turning it off returns
-                        // the clear refracting glass.
-                        ExperimentSwitchRow("Frosted glass", "A heavy, real blur with only a thin tint on top. The page behind reads as soft, out-of-focus glass and anything drawn on the glass stays sharp. Reaches bottom sheets and dialogs too, and blurs the page behind them.", AppPreferences.glassFrostedState) {
-                            AppPreferences.setGlassFrostedEnabled(context, it)
-                        }
-                        CurioSettingsDivider()
-                        ExperimentSwitchRow("Force glass", "Bypass device capability checks and always enable glass", AppPreferences.forceGlassEnabled) {
-                            AppPreferences.setForceGlassEnabled(context, it)
-                        }
-                        if (!AppPreferences.glassFrostedState) {
-                        CurioSettingsDivider()
-                        ExperimentSwitchRow("Clear glass", "Less frost, stronger refraction. Glass reads clear, like the glow under your finger", AppPreferences.glassClarityState) {
-                            AppPreferences.setGlassClarityEnabled(context, it)
-                        }
-                        }
-                        CurioSettingsDivider()
-                        var showGlassTuning by remember { mutableStateOf(false) }
-                        SettingsOptionRow(
-                            CurioIcons.Tune,
-                            "Tune glass",
-                            "Reflection, refraction and blur, with a live preview"
-                        ) { showGlassTuning = true }
-                        if (showGlassTuning) {
-                            GlassTuningDialog(onDismiss = { showGlassTuning = false })
-                        }
+                    var showGlassTuning by remember { mutableStateOf(false) }
+                    SettingsOptionRow(
+                        CurioIcons.Tune,
+                        "Tune glass",
+                        "Reflection, refraction and blur, with a live preview"
+                    ) { showGlassTuning = true }
+                    if (showGlassTuning) {
+                        GlassTuningDialog(onDismiss = { showGlassTuning = false })
                     }
                 }
                 }

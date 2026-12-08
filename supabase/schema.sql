@@ -3633,3 +3633,64 @@ begin
         raise warning 'FAIL  identity columns on form skips: %', anon_open;
     end if;
 end $$;
+
+-- ───────────────────────────────────────────────────────────────────────────
+-- v524 — A REPLY IS NOT A FRIEND REQUEST
+--
+-- The member: *"also one small dm change that if someone dms a user like admin
+-- they can easily reply to them without needing to add as in friends"*.
+--
+-- Until now `dm_insert_friends` allowed an insert only for an accepted
+-- friendship (or the seeded owner), so a member who received a message from the
+-- owner could READ it and could not ANSWER it without first making a friendship
+-- — an answer to a stranger was gated behind adding them, which is backwards:
+-- the person who wrote to you has already opened the door.
+--
+-- The exception is exactly that and no wider: you may write to someone **who has
+-- already written to you**. It is not "you may DM anyone" (that stays friends +
+-- owner only), it does not depend on the other person's privacy settings, and a
+-- block still ends the conversation in both directions before this is reached.
+--
+-- `security definer` is not decoration: reading `dm_messages` inside a policy ON
+-- `dm_messages` would re-enter that table's own RLS and recurse. The function runs
+-- as its owner (the SQL editor's role, which bypasses RLS), exactly like
+-- `curio_are_friends` above, so the check is one cheap EXISTS with no cycle.
+-- ───────────────────────────────────────────────────────────────────────────
+create or replace function public.curio_wrote_to_me(p_other uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+    select exists (
+        select 1 from public.dm_messages m
+        where m.sender = p_other
+          and m.recipient = auth.uid()
+    );
+$$;
+
+revoke all on function public.curio_wrote_to_me(uuid) from public;
+grant execute on function public.curio_wrote_to_me(uuid) to authenticated;
+
+drop policy if exists dm_insert_friends on public.dm_messages;
+create policy dm_insert_friends on public.dm_messages
+    for insert to authenticated
+    with check (
+        sender = auth.uid()
+        and not public.curio_is_blocked(auth.uid(), recipient)
+        and exists (
+            select 1 from public.profiles me
+            where me.id = auth.uid() and me.online_mode_enabled
+        )
+        and exists (
+            select 1 from public.profiles them
+            where them.id = dm_messages.recipient and them.online_mode_enabled
+        )
+        and (
+            public.curio_are_friends(auth.uid(), dm_messages.recipient)
+            or public.curio_is_owner()
+            -- v524 — they spoke first: an answer is always allowed.
+            or public.curio_wrote_to_me(dm_messages.recipient)
+        )
+    );

@@ -61,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -171,6 +172,8 @@ import com.curio.app.ui.components.FloatingNavCollapseHoldMillis
 import com.curio.app.ui.components.curioFloatingNavContainer
 import com.curio.app.ui.components.curioGlassCaptureDraw
 import com.curio.app.ui.components.CurioNavigationRail
+import com.curio.app.ui.components.CurioNavScroll
+import com.curio.app.ui.components.CurioNavScrollConnection
 import com.curio.app.ui.components.isLiquidGlassPillsActive
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -721,6 +724,15 @@ fun CurioNavHost(
             .then(PetPointer.trackerModifier())
             .trackRevealTaps()
     ) {
+        // v524 — a page at rest grows the nav bar back. Every scroll movement
+        // bumps [CurioNavScroll.tick], which restarts this clock; half a second
+        // of stillness settles the bar to full size (a tap settles it at once).
+        LaunchedEffect(CurioNavScroll.tick) {
+            if (CurioNavScroll.tick > 0) {
+                delay(500)
+                CurioNavScroll.settle()
+            }
+        }
         Row(modifier = Modifier.fillMaxSize()) {
             if (wide && showBottomBar) {
                 // Wide windows: replaced side rail with bottom disappearing
@@ -742,6 +754,9 @@ fun CurioNavHost(
                     // overlays are SIBLINGS of this Box, so they never
                     // record themselves into their own blurred backdrop.
                     .then(if (isLiquidGlassPillsActive()) Modifier.layerBackdrop(navGlassBackdrop) else Modifier)
+                    // v524 — the nav bar's scroll ear: any movement in the page
+                    // content eases the bar a size down (see [CurioNavScroll]).
+                    .nestedScroll(CurioNavScrollConnection)
                     .then(
                         if ((showBottomBar && !wide) ||
                             routePrefix in fullBleedBottomRoutePrefixes ||

@@ -1,12 +1,16 @@
 package com.curio.app.features.community
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -83,6 +87,8 @@ import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
 import com.curio.app.ui.theme.isCurioDarkTheme
 import com.curio.app.ui.components.curioDarkGlow
 import com.curio.app.ui.components.curioPressClickable
+import com.curio.app.ui.components.isLiquidGlassPillsActive
+import com.curio.app.ui.components.liquidGlassCapsule
 import com.curio.app.navigation.CurioRoutes
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
@@ -451,14 +457,11 @@ fun CommunityScreen(navController: NavController) {
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                // v386 — the hero now carries the doors row (see [SocialDoorsRow]),
-                // so the wall starts below the EXTENDED banner.
-                // v522 — the Social tear is shorter, without touching the
-                // Chats / Friends / You row that rides inside it.
-                top = if (wide) 0.dp else settingsHeroTotalHeight(
-                    SocialDoorRowHeight,
-                    compact = true
-                ),
+                // v524 — THE HERO IS THE WALL'S FIRST ITEM NOW, on every
+                // window: the member asked for the header to be compact and
+                // NON-STICKY, scrolling away with the page (the Home formula)
+                // instead of pinning over the top of it. Nothing is reserved.
+                top = 0.dp,
                 // As a tab root the last card has to clear the floating pill
                 // bar (the NavHost drops the system nav inset on tab routes
                 // because the bar carries it) — same 84dp the Cabinet uses.
@@ -470,17 +473,15 @@ fun CommunityScreen(navController: NavController) {
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
-                    SettingsHeroHeader(
-                        title = "Social",
-                        subtitle = "",
-                        onBack = if (asTab) null else ({ navController.popBackStack() }),
-                        footer = doorsFooter,
-                        footerHeight = SocialDoorRowHeight,
-                        compact = true
-                    )
-                }
+            item(key = "hero", contentType = "hero") {
+                SettingsHeroHeader(
+                    title = "Social",
+                    subtitle = "",
+                    onBack = if (asTab) null else ({ navController.popBackStack() }),
+                    footer = doorsFooter,
+                    footerHeight = SocialDoorRowHeight,
+                    compact = true
+                )
             }
             if (isCommunityAdmin) {
                 item { SettingsSectionHeading("Moderation") }
@@ -795,17 +796,8 @@ fun CommunityScreen(navController: NavController) {
             }
         }
 
-        if (!wide) {
-            SettingsHeroHeader(
-                title = "Social",
-                subtitle = "",
-                onBack = if (asTab) null else ({ navController.popBackStack() }),
-                footer = doorsFooter,
-                footerHeight = SocialDoorRowHeight,
-                compact = true,
-                glassBackdrop = glassBackdrop
-            )
-        }
+        // v524 — NO PINNED HERO: it is the list's first item now (see the
+        // contentPadding note above).
     }
 
     if (composing && token != null) {
@@ -1289,17 +1281,19 @@ private fun SocialDoorsRow(
     /** v523 — the bell: likes, replies and friend requests in one list. */
     onActivity: () -> Unit
 ) {
+    // v524 — the four doors spread EVENLY across the banner instead of being
+    // stretched into equal-width slabs: a circle keeps its size, so the row's
+    // balance comes from the space between them.
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         modifier = Modifier.fillMaxWidth()
     ) {
         CommunityDoorTile(
             icon = CurioIcons.Chats,
             label = "Chats",
             ink = ink,
-            onClick = onChats,
-            modifier = Modifier.weight(1f)
+            onClick = onChats
         )
         CommunityDoorTile(
             // Groups: two people side by side — the mark a friends list
@@ -1308,15 +1302,13 @@ private fun SocialDoorsRow(
             icon = CurioIcons.Friends,
             label = "Friends",
             ink = ink,
-            onClick = onFriends,
-            modifier = Modifier.weight(1f)
+            onClick = onFriends
         )
         CommunityDoorTile(
             icon = CurioIcons.Person,
             label = "You",
             ink = ink,
-            onClick = onYou,
-            modifier = Modifier.weight(1f)
+            onClick = onYou
         )
         CommunityDoorTile(
             // The hub, on the header rather than in the bar: it is news about
@@ -1324,8 +1316,7 @@ private fun SocialDoorsRow(
             icon = CurioIcons.Notifications,
             label = "Activity",
             ink = ink,
-            onClick = onActivity,
-            modifier = Modifier.weight(1f)
+            onClick = onActivity
         )
     }
 }
@@ -1345,52 +1336,63 @@ internal fun CommunityDoorTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // ── v524 — A CIRCLE, NOT A PILL ───────────────────────────────────────
+    //
+    // The member: *"instead of 3 pills in social page, it becomes circular icons.
+    // icons with same smooth animation as in home page with color fade and also
+    // liquid glass effect"*. The old tile was a wide rounded slab with an icon
+    // well beside a word; four of them across the banner read as a settings row.
+    // Now each door is a ROUND GLASS button: icon only, the word kept as its
+    // description, and the fill eases toward the hero ink while the finger is on
+    // it — the same colour-fade press the Home quick actions wear, at the same
+    // calm spring, instead of a hard ripple.
+    val glassOn = isLiquidGlassPillsActive()
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val baseFill = settingsHeroPillFill()
+    val circleFill by animateColorAsState(
+        targetValue = if (pressed) androidx.compose.ui.graphics.lerp(baseFill, ink, 0.18f) else baseFill,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 300f),
+        label = "communityDoorFill"
+    )
     Surface(
-        shape = RoundedCornerShape(18.dp),
-        // v27n — OPAQUE hero glass: a translucent fill lets the elevation
-        // shadow bleed through the tile as a blurry smudge.
-        color = settingsHeroPillFill(),
-        shadowElevation = 3.dp,
+        shape = RoundedCornerShape(50),
+        // The glass paints its own body, so the Surface is clear underneath it —
+        // otherwise the opaque fill sits over the refraction and the circle reads
+        // as a flat disc. Without a device that can refract, the solid fill IS
+        // the button (no simulated coat).
+        color = if (glassOn) Color.Transparent else circleFill,
+        contentColor = ink,
+        shadowElevation = if (glassOn) 0.dp else 3.dp,
         modifier = modifier
-            .curioDarkGlow(3.dp, RoundedCornerShape(18.dp))
-            .curioPressClickable(
-                pressedScale = 0.96f,
-                hapticOnPress = false,
+            .size(46.dp)
+            .then(
+                if (glassOn) {
+                    Modifier.liquidGlassCapsule(circleFill, useGlobalCapture = true)
+                } else {
+                    Modifier
+                        .curioDarkGlow(3.dp, RoundedCornerShape(50))
+                        .background(circleFill, RoundedCornerShape(50))
+                }
+            )
+            .clip(RoundedCornerShape(50))
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
                 onClickLabel = label,
                 onClick = onClick
-            )
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 7.dp, vertical = 7.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = ink.copy(alpha = 0.14f)
-            ) {
+            ),
+        content = {
+            Box(contentAlignment = Alignment.Center) {
                 CurioIcon(
                     name = icon,
-                    contentDescription = null,
+                    contentDescription = label,
                     tint = ink,
-                    size = 17.dp,
-                    modifier = Modifier.padding(7.dp)
+                    size = 20.dp
                 )
             }
-            Text(
-                text = label,
-                // labelMedium: three tiles share one phone's width and
-                // “Friends” must not ellipsize on a 320dp screen — labelLarge
-                // was already tight before the row moved onto the banner.
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                color = ink
-            )
         }
-    }
+    )
 }
 
 internal fun parseAccent(hex: String): Color =

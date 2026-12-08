@@ -1,5 +1,53 @@
 # Prompt.md — the running log of the current request
 
+## §126 — THE ROUND BAR, SCROLLING HEADS, AND A REPLY WITHOUT AN ADD (v524 / `1.5.9` / `20260978`)
+
+> "now the nav bar design fix, it looks too big, and also the active tab that is too big with the text, i wanna chnage it
+> redesign it, along with the actie blob redesign too, and smooth size small like when iscroll the size slowly eases
+> in like a little smaller, and when i tap it enlarges to the original size with smooth motion, and turn on liquid
+> glass witout the frosted glass toggle or clear glass. then we will work on the header making it more compact usig
+> same formula as home page with non stikcy header and it scrolls with the page. and instead of 3 pills in social
+> page, it becomes circular icons. icons with same smooth animation as in home page with color fade and also liquid
+> glass effect. and similair compact design of tear in settings and its sub pages too. cabinet too. also one small dm
+> change that if someone dms a user like admin they can easily reply to them without needing to add as in friends."
+
+**ASKED FIRST.** Glass: always on, **no force switch, no simulated fallback** ("just the liqudid glass … instead of
+he stimulated for fallback just use the default one"). Active tab: **icon-only circle blob**. DM: **allow replies to
+a first contact** (the member accepts the one-time SQL paste). Bar shrink: **while scrolling, tap restores**.
+
+**BAR (`CurioBottomNav`).** 46dp circles (40dp short window), no expanded width, **no label anywhere** — the old
+64→136dp pill with a 15sp Changa label is gone. Active tab = a round blob behind the icon on the pill spring.
+
+**SHRINK (`CurioNavScroll`, `CurioNavScrollConnection`).** One `nestedScroll` connection in `CurioNavHost` that
+only observes (returns `Offset.Zero`), a tick per movement, scale 0.88 on the calm spring, 500ms idle release,
+and any tab tap settles it. Per-page plumbing: none.
+
+**GLASS.** `isLiquidGlassRequested() = !liteMode`; force-glass bypass removed from `isLiquidGlassPillsActive()`;
+faux sheen removed from the bar; the Liquid / Frosted / Force / Clear switches deleted from both experiment
+screens (Tune glass kept). A device that cannot refract gets the default solid surface.
+
+**HEADERS.** `CommunityScreen`, `SettingsHubScreen`, `SettingsSectionScreen`: `SettingsHeroHeader(compact = true)`
+as the first list/grid item, `top = 0.dp`, pinned overlays and the wide-only branch deleted. **Cabinet is still
+pinned** — its hero carries the filter chip bar and category panel in the reserved space, so it needs its own
+pass; not attempted rather than half-done.
+
+**SOCIAL DOORS.** `CommunityDoorTile` is a 46dp circle, icon-only, `SpaceEvenly`, colour-fades toward the hero ink
+on press, `liquidGlassCapsule` on the global capture when glass is active.
+
+**DM (`curio_wrote_to_me`).** `dm_insert_friends` also allows an insert to someone who has already written to
+you; `security definer` so the policy can read `dm_messages` without recursing. `SocialProfileScreen` reads the
+inbox so the Message pill shows when a thread exists. **The appended `schema.sql` section must be pasted into
+Supabase** — the pill can appear before the policy exists.
+
+**VERIFIED:** balance 0 on all ten touched files, no leftover references to the removed sizes/vars
+(`pillLabelSize`, `*PillExpandedWidth`, `glassWanted`), imports added where needed (graphicsLayer,
+animateFloatAsState, nestedScroll, collectIsPressedAsState, MutableInteractionSource, animateColorAsState, spring,
+liquidGlassCapsule, isLiquidGlassPillsActive), changelog dash typo repaired in `20260977` as well. **NOT
+COMPILED** (no Android SDK) and **NOT SEEN**: the bar's feel, the blob, the shrink and the round doors are exactly
+what to check on device. State `1.5.8 → 1.5.9`, code `20260977 → 20260978`.
+
+---
+
 ## §125 — THE HELD DOOR, A SHARPER PIXEL, AND A HUB OF YOUR OWN NEWS (v523 / `1.5.8` / `20260977`)
 
 > "the pixelated quality in curio upload, i like the style but its a little bad, like can we keep the style but

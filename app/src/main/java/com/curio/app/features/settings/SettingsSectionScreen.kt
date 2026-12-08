@@ -229,17 +229,23 @@ val glassBackdrop = rememberLayerBackdrop()
             modifier = Modifier.layerBackdrop(glassBackdrop).fillMaxSize(),
             // v255 — SCROLLING HERO (the Home/Profile construction): the
             // banner lives INSIDE the list and scrolls away with the page.
-            contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = if (wide) 0.dp else SettingsHeroTotalHeight, bottom = 24.dp),
+            // v524 — ON EVERY WINDOW NOW. The member: *"similar compact design
+            // of tear in settings and its sub pages too"*, and non-sticky: the
+            // banner leads the list and leaves with it, instead of pinning over
+            // the rows and pinching the page into a postage stamp. The reserve
+            // that used to hold its place is gone with the overlay.
+            contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = 0.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
-                    SettingsHeroHeader(
-                        title = page.title,
-                        subtitle = page.subtitle,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
+            item(key = "hero", contentType = "hero") {
+                SettingsHeroHeader(
+                    title = page.title,
+                    subtitle = page.subtitle,
+                    onBack = { navController.popBackStack() },
+                    // v524 — the shortened banner, the same formula every
+                    // compact hero uses.
+                    compact = true
+                )
             }
             // v3xx — the shared settings nav rail: switch sections without
             // going back to the hub (the open page sits in the 2nd slot).
@@ -271,14 +277,9 @@ val glassBackdrop = rememberLayerBackdrop()
                 .fillMaxHeight()
                 .padding(top = 8.dp, bottom = 16.dp)
         )
-                // RESTORED (user request) — STICKY HERO drawn on TOP of the scroll
-        // content: rows slide under the ragged tear as they scroll up, and
-        // the back pill refracts them through REAL liquid glass.
-        // v-tablet — pinned overlay is phone-only; wide windows scroll the
-        // hero as the list's first item instead.
-        if (!wide) {
-            SettingsHeroHeader(title = page.title, subtitle = page.subtitle, onBack = { navController.popBackStack() }, glassBackdrop = glassBackdrop)
-        }
+        // v524 — NO PINNED HERO: it is the list's first item now (see the
+        // contentPadding note above), so there is nothing to draw on top of the
+        // rows and the page reads as one continuous sheet.
 
     }
 }
