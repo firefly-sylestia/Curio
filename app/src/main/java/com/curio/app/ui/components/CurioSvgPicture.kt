@@ -244,7 +244,16 @@ fun CurioPictureDoor(
     onStyle: (CurioPictureStyle) -> Unit = {},
     /** v523 — how fine the pixel look is, when the pixel look is the one chosen. */
     quality: CurioPixelQuality = CurioPixelQuality.REFINED,
-    onQuality: (CurioPixelQuality) -> Unit = {}
+    onQuality: (CurioPixelQuality) -> Unit = {},
+    /**
+     * v525 — THE FULL-QUALITY SIZE DIAL, in px on the picture's longest edge.
+     * The member asked for "customise and quality change pills": the pixel look
+     * has its fineness, and a photograph now has a size — Small (1080) keeps a
+     * post light, Sharp (1440) is the default, Max (1920) is what shipped before
+     * and is the sharpest a phone screen can show.
+     */
+    photoEdge: Int = 1440,
+    onPhotoEdge: (Int) -> Unit = {}
 ) {
     val attached = SvgPicture.isPicture(svg)
     Surface(
@@ -318,6 +327,22 @@ fun CurioPictureDoor(
             // the same sixteen colours finer, a richer palette, and an even finer
             // grid. So the row appears only while the pixel look is the one
             // chosen — a photograph has nothing to pick here.
+            // v525 — and a photograph has a SIZE instead.
+            if (attached && style == CurioPictureStyle.PHOTO) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Size",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.72f)
+                    )
+                    PhotoSizePill(label = "Small", edge = 1080, selected = photoEdge, onClick = onPhotoEdge)
+                    PhotoSizePill(label = "Sharp", edge = 1440, selected = photoEdge, onClick = onPhotoEdge)
+                    PhotoSizePill(label = "Max", edge = 1920, selected = photoEdge, onClick = onPhotoEdge)
+                }
+            }
             if (attached && style == CurioPictureStyle.PIXEL) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -337,6 +362,17 @@ fun CurioPictureDoor(
             }
         }
     }
+}
+
+/** One size pill — selected when the door's current edge is its own. */
+@Composable
+private fun PhotoSizePill(
+    label: String,
+    edge: Int,
+    selected: Int,
+    onClick: (Int) -> Unit
+) {
+    PictureStylePill(label = label, selected = edge == selected, onClick = { onClick(edge) })
 }
 
 /** The two looks, as a matched pair of quiet pills. */

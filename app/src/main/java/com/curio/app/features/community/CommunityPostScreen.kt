@@ -249,15 +249,18 @@ internal fun CommunityPostScreen(
     // It is part of the same choice as the style, so switching either re-encodes
     // the picture that is already picked rather than asking for it again.
     var pictureQuality by remember { mutableStateOf(CurioPixelQuality.REFINED) }
+    // v525 — and how LARGE a full-quality photo is kept (the door's Size dial).
+    var pictureEdge by remember { mutableStateOf(1440) }
 
     fun encodePicture(
         uri: android.net.Uri,
         style: CurioPictureStyle,
-        quality: CurioPixelQuality
+        quality: CurioPixelQuality,
+        edge: Int
     ) {
         scope.launch {
             picture = withContext(Dispatchers.IO) {
-                SvgPicture.fromUri(context, uri, style, quality).orEmpty()
+                SvgPicture.fromUri(context, uri, style, quality, edge).orEmpty()
             }
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         }
@@ -268,7 +271,7 @@ internal fun CommunityPostScreen(
     ) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         pictureUri = uri
-        encodePicture(uri, pictureStyle, pictureQuality)
+        encodePicture(uri, pictureStyle, pictureQuality, pictureEdge)
     }
 
     // ── THE COMPOSER'S OWN MEMORY ──────────────────────────────────────────
@@ -551,12 +554,17 @@ internal fun CommunityPostScreen(
                             style = pictureStyle,
                             onStyle = { chosen ->
                                 pictureStyle = chosen
-                                pictureUri?.let { encodePicture(it, chosen, pictureQuality) }
+                                pictureUri?.let { encodePicture(it, chosen, pictureQuality, pictureEdge) }
                             },
                             quality = pictureQuality,
                             onQuality = { chosen ->
                                 pictureQuality = chosen
-                                pictureUri?.let { encodePicture(it, pictureStyle, chosen) }
+                                pictureUri?.let { encodePicture(it, pictureStyle, chosen, pictureEdge) }
+                            },
+                            photoEdge = pictureEdge,
+                            onPhotoEdge = { chosen ->
+                                pictureEdge = chosen
+                                pictureUri?.let { encodePicture(it, pictureStyle, pictureQuality, chosen) }
                             },
                             onPick = { picturePicker.launch("image/*") },
                             onClear = {

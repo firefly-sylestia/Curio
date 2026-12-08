@@ -155,7 +155,13 @@ object SvgPicture {
         uri: Uri,
         style: CurioPictureStyle = CurioPictureStyle.PHOTO,
         /** How fine a PIXEL trace is — see [CurioPixelQuality]. */
-        quality: CurioPixelQuality = CurioPixelQuality.REFINED
+        quality: CurioPixelQuality = CurioPixelQuality.REFINED,
+        /**
+         * v525 — HOW LARGE a full-quality picture is kept, in px on its longest
+         * edge (the composer's Size dial: 1080 / 1440 / 1920). Only the PHOTO
+         * path reads it; a pixel trace has its own grid and palette.
+         */
+        photoEdge: Int = PHOTO_EDGE
     ): String? = runCatching {
         val bounds = boundsOf(context, uri) ?: return null
         when (style) {
@@ -166,7 +172,7 @@ object SvgPicture {
                 if (traced.length in 1..MAX_CHARS) traced else pixelFallback(context, uri, bounds)
             }
             CurioPictureStyle.PHOTO -> {
-                val source = decodeAt(context, uri, bounds, PHOTO_EDGE) ?: return null
+                val source = decodeAt(context, uri, bounds, photoEdge.coerceIn(720, PHOTO_EDGE)) ?: return null
                 val document = embedded(source)
                 source.recycle()
                 document
