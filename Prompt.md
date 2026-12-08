@@ -39,6 +39,11 @@ scaling, which is the refraction fix: the old scale squashed glass that had alre
 indicator and the ink overlay. `CurioNavScroll` / `CurioNavScrollConnection` and the NavHost's `nestedScroll` +
 idle clock are deleted with it.
 
+**CI FIX (20260986).** The v527 run failed on `CurioScrollingHero.kt`: `findRootCoordinates` / `positionInRoot`
+were used without their `androidx.compose.ui.layout` imports, and the GRID `heroFloatProgress` subtracted
+`first.offset` from an Int — a grid item's offset is an `IntOffset`, so it is `first.offset.y`. Both fixed;
+state `1.5.16 → 1.5.17`, code `20260985 → 20260986`, `changelogs/20260986.txt` carried forward.
+
 **VERIFIED:** string/comment-aware brace, paren and bracket balance 0 and no duplicate imports on all 11 changed
 Kotlin files; annotation-displacement scan clean; `git diff --check` clean. **NOT COMPILED** (no Android SDK —
 CI is the compile) and **NOT SEEN ON A DEVICE**: the hold on the wall, the nav bar's two sizes (and its glass at

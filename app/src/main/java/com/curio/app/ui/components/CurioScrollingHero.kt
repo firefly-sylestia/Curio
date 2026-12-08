@@ -29,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -136,7 +138,9 @@ fun heroFloatProgress(
     val info = state.layoutInfo
     val first = info.visibleItemsInfo.firstOrNull() ?: return 0f
     if (first.index > 0) return 1f
-    val travel = (info.viewportStartOffset - first.offset).toFloat()
+    // v527 fix — a GRID item's offset is an IntOffset (x, y), not an Int like a
+    // list item's: the handoff only ever depends on the vertical travel.
+    val travel = (info.viewportStartOffset - first.offset.y).toFloat()
     val donePx = (first.size.height - barClearancePx).coerceAtLeast(1f)
     val startPx = (donePx - revealPx).coerceAtLeast(0f)
     return ((travel - startPx) / (donePx - startPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
