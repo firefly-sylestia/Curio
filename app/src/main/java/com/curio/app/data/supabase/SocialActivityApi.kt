@@ -188,8 +188,15 @@ internal object SocialActivityApi {
         }.getOrDefault(emptyList())
     }
 
-    /** Incoming friend requests, already resolved by the social API. */
-    private fun requests(accessToken: String, myUserId: String): List<SocialActivity> =
+    /**
+     * Incoming friend requests, already resolved by the social API.
+     *
+     * `suspend` because [SocialApi.requests] is: it is the one call in this file
+     * that goes through the shared social client instead of a raw PostgREST read,
+     * so it has to be awaited like any other suspend call. It is only reached from
+     * [feed], which already runs on [Dispatchers.IO].
+     */
+    private suspend fun requests(accessToken: String, myUserId: String): List<SocialActivity> =
         SocialApi.requests(accessToken, myUserId)
             .getOrDefault(emptyList())
             .filter { it.incoming }

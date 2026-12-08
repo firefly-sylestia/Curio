@@ -365,18 +365,10 @@ private fun SocialActivityKind.glyph(): String = when (this) {
     SocialActivityKind.FRIEND_REQUEST -> CurioIcons.Friends
 }
 
-/** "3h ago", from the row's own stamp — the same reading the rest of app uses. */
-internal fun agoLabel(atMillis: Long): String {
-    if (atMillis <= 0L) return ""
-    val minutes = (System.currentTimeMillis() - atMillis) / 60_000L
-    return when {
-        minutes < 1 -> "now"
-        minutes < 60 -> "${minutes}m ago"
-        minutes < 60 * 24 -> "${minutes / 60}h ago"
-        minutes < 60 * 24 * 7 -> "${minutes / (60 * 24)}d ago"
-        else -> "${minutes / (60 * 24 * 7)}w ago"
-    }
-}
+// v524 — the hub's own "3h ago" helper was DELETED: `agoLabel` already exists
+// in this package (CommunityCommentsSheet) with the same reading, and two
+// top-level functions of the same name in one package are a CONFLICTING
+// OVERLOADS error — it took the CI build down. The call site uses that one.
 
 /** How often an open Activity screen re-reads while the member is looking at it. */
 private const val ACTIVITY_TICK_MS = 30_000L
