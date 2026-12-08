@@ -109,6 +109,9 @@ import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioLanguagePickerDialog
 import com.curio.app.ui.components.CurioTranslationDownloadDialog
 import com.curio.app.ui.components.CurioWatermarkBackdrop
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.CurioMotion
@@ -762,7 +765,10 @@ onSuccess = {
         messages + (sentShadow + pending).sortedBy { it.createdAtMillis }
     }        // The rows that sit ABOVE the messages in the same LazyColumn. Scrolling
     // needs the message's real index, not its index within the conversation.
-    val headerRows = (if (wide) 1 else 0) +
+    // v527 — the hero is ALWAYS the thread's first row now (it used to be one
+    // only on wide windows, with a pinned overlay on phones), so the count no
+    // longer depends on the window.
+    val headerRows = 1 +
         1 + // the peer card
         (if (error != null) 1 else 0) +
         (if (thread.isEmpty() && !loading && loadedOnce) 1 else 0)
@@ -880,18 +886,19 @@ onSuccess = {
                     contentPadding = PaddingValues(
                         start = wideContentEdgePadding(),
                         end = wideContentEdgePadding(),
-                        top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                        top = 0.dp,
                         bottom = 12.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    if (wide) {
-                        item(key = "hero", contentType = "hero") {
+                    item(key = "hero", contentType = "hero") {
+                        FullBleedHeroItem {
                             SettingsHeroHeader(
                                 title = title,
                                 subtitle = if (peerTyping) "Typing…" else person?.handleLabel.orEmpty(),
                                 onBack = { navController.popBackStack() },
-                                trailing = { ink -> PeerMutePill(userId = otherUserId, ink = ink) }
+                                trailing = { ink -> PeerMutePill(userId = otherUserId, ink = ink) },
+                                compact = true
                             )
                         }
                     }
@@ -999,21 +1006,23 @@ onSuccess = {
                 )
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = wideContentEdgePadding(),
                         end = wideContentEdgePadding(),
-                        top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                        top = 0.dp,
                         bottom = 24.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (wide) {
-                        item(key = "hero", contentType = "hero") {
+                    item(key = "hero", contentType = "hero") {
+                        FullBleedHeroItem {
                             SettingsHeroHeader(
                                 title = fallback,
                                 subtitle = "Private messages",
-                                onBack = { navController.popBackStack() }
+                                onBack = { navController.popBackStack() },
+                                compact = true
                             )
                         }
                     }
@@ -1059,44 +1068,16 @@ onSuccess = {
             }
         }
 
-        if (!wide) {
-            // The conversation's hero IS the peer: their portrait rides in the
-            // title slot and the @username (or a live Typing… line) rides as
-            // the subtitle, so the person you are writing to is named at the
-            // top — not stated as a standing label with the person listed
-            // below the fold.
-            SettingsHeroHeader(
-                title = person?.label ?: fallback,
-                subtitle = if (peerTyping) "Typing…" else person?.handleLabel.orEmpty(),
-                onBack = { navController.popBackStack() },
-                glassBackdrop = glassBackdrop,
-                // The conversation's own bell: the SAME device-side mute the
-                // shade's Mute action writes, so the two can never disagree.
-                titleTrailing = { ink -> PeerMutePill(userId = otherUserId, ink = ink) },
-                // The person LEADS the header — avatar first, then the name,
-                // exactly like a messenger. The old titleTrailing slot put
-                // them on the right edge, past the (empty) title.
-                titleLeading = { ink ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable {
-                                navController.navigate(CurioRoutes.socialProfile(otherUserId)) {
-                                    launchSingleTop = true
-                                }
-                            }
-                            .padding(end = 2.dp)
-                    ) {
-                        SocialAvatar(
-                            seed = blobatarSeed(person?.userId, person?.username),
-                            avatarSize = 38.dp,
-                            online = person?.isActiveNow == true
-                        )
-                    }
-                }
-            )
-        }
+        // v527 — the peer's hero scrolls away with the thread; the name and the
+        // mute pill keep floating as real glass.
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = person?.label ?: fallback,
+            onBack = { navController.popBackStack() },
+            trailing = { ink -> PeerMutePill(userId = otherUserId, ink = ink) },
+            glassBackdrop = glassBackdrop
+        )
     }
 }
 

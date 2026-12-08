@@ -109,6 +109,9 @@ import com.curio.app.ui.components.CurioVerticalScrollIndicator
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.curioGlassEdge
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.pet.CurioPetHeroCard
 import com.curio.app.ui.pet.CurioPetSprite
 import com.curio.app.ui.pet.PetLandmark
@@ -237,15 +240,16 @@ val glassBackdrop = rememberLayerBackdrop()
             LazyColumn(
                 state = listState,
                 modifier = Modifier.layerBackdrop(glassBackdrop).fillMaxSize(),
-                contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = if (wide) 0.dp else SettingsHeroTotalHeight, bottom = 20.dp),
+                contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = 0.dp, bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                if (wide) {
-                    item(key = "hero", contentType = "hero") {
+                item(key = "hero", contentType = "hero") {
+                    FullBleedHeroItem {
                         SettingsHeroHeader(
                             title = "Quests & levels",
                             subtitle = "Grow your curiosity, one chain at a time",
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            compact = true
                         )
                     }
                 }
@@ -397,9 +401,13 @@ val glassBackdrop = rememberLayerBackdrop()
         // the back pill refracts them through REAL liquid glass.
         // v-tablet — pinned glass overlay is phone-only; wide windows scroll
         // the hero as the list's first item instead.
-        if (!wide) {
-            SettingsHeroHeader(title = "Quests & levels", subtitle = "Grow your curiosity, one chain at a time", onBack = { navController.popBackStack() }, glassBackdrop = glassBackdrop)
-        }
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = "Quests & levels",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
 
         // v8.6 — non-blocking level-up celebration (spec §9.1): tap to
         // dismiss; also auto-dismisses after ~2.5s. The pet hops with the

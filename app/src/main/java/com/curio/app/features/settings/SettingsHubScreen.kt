@@ -102,7 +102,10 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioBackButton
+import com.curio.app.ui.components.CurioFloatingHeader
 import com.curio.app.ui.components.CurioGlassToolbar
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.components.CurioPillHeader
 import com.curio.app.ui.components.CurioSearchField
 import com.curio.app.ui.components.curioSearchFill
@@ -622,46 +625,6 @@ fun SettingsHeroHeader(
     }
 }
 
-/**
- * v257 — full-bleed wrapper for the settings-family heroes that now live
- * INSIDE their scrolling lists: the list's edge padding would inset the
- * banner from both sides ("cut from the sides"). This measures the padded
- * width, offsets left by the edge padding and forces the viewport width —
- * the tear reaches both screen edges again (the Pet Designer v179 trick,
- * now shared).
- */
-@Composable
-internal fun FullBleedHeroItem(edgePad: Dp, hero: @Composable () -> Unit) {
-    // v261 — MEASURED full bleed: instead of guessing the inset arithmetic
-    // (offset -edgePad + requiredWidth(maxWidth + 2·edgePad)), read the
-    // slot's REAL distance from the window's left edge and the window's
-    // real width, then shift/resize by exactly those values. Pixel-perfect
-    // under any nesting (list content padding, wide-window centering,
-    // future outer paddings) — fixes the tear sitting left-shifted with a
-    // gap on the right.
-    var shiftLeftPx by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    var viewportWidthDp by remember { androidx.compose.runtime.mutableStateOf(Dp.Unspecified) }
-    val density = LocalDensity.current
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { coords ->
-                val root = coords.findRootCoordinates()
-                val leftInset = coords.positionInRoot().x - root.positionInRoot().x
-                shiftLeftPx = leftInset
-                viewportWidthDp = with(density) { root.size.width.toFloat().toDp() }
-            }
-    ) {
-        if (viewportWidthDp != Dp.Unspecified) {
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(-shiftLeftPx.roundToInt(), 0) }
-                    .requiredWidth(viewportWidthDp)
-            ) { hero() }
-        }
-    }
-}
-
 
 /** One ink-glass action pill on the hero — the banner's readable ink at a
  *  soft alpha (the Cabinet hero pill language), so hero action pills like
@@ -1152,12 +1115,14 @@ fun SettingsHubScreen(navController: NavController) {
                 // away with it (the Home construction): pinned, it covered the
                 // first card forever and shrank the settings list to a slot.
                 item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
-                    SettingsHeroHeader(
-                        title = "Settings",
-                        subtitle = "Tune Curio your way",
-                        onBack = { navController.popBackStack() },
-                        compact = true
-                    )
+                    FullBleedHeroItem {
+                        SettingsHeroHeader(
+                            title = "Settings",
+                            subtitle = "Tune Curio your way",
+                            onBack = { navController.popBackStack() },
+                            compact = true
+                        )
+                    }
                 }
                 // ── Search — filters every section below as you type ──
                 item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
@@ -1278,7 +1243,15 @@ fun SettingsHubScreen(navController: NavController) {
                 .fillMaxHeight()
                 .padding(top = 10.dp, bottom = 16.dp)
         )
-        // v524 — NO PINNED HERO: it is the grid's first item now.
+        // v527 — THE PILLS STAY: the hero scrolls away, its back pill and title
+        // keep floating over the page as real glass (the Home handoff).
+        CurioFloatingHeader(
+            progress = heroFloatProgress(gridState),
+            restingFill = settingsRoseAccent(),
+            title = "Settings",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
         } else {
             SettingsTwoPaneHub(
                 query = query,

@@ -108,7 +108,10 @@ import com.curio.app.ui.theme.CurioColors
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
+import com.curio.app.ui.components.CurioFloatingHeader
 import com.curio.app.ui.components.CurioVerticalScrollIndicator
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.components.curioPressClickable
 import com.curio.app.ui.components.CurioSettingsCard
 import com.curio.app.ui.components.CurioWatermarkBackdrop
@@ -238,14 +241,16 @@ val glassBackdrop = rememberLayerBackdrop()
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item(key = "hero", contentType = "hero") {
-                SettingsHeroHeader(
-                    title = page.title,
-                    subtitle = page.subtitle,
-                    onBack = { navController.popBackStack() },
-                    // v524 — the shortened banner, the same formula every
-                    // compact hero uses.
-                    compact = true
-                )
+                FullBleedHeroItem {
+                    SettingsHeroHeader(
+                        title = page.title,
+                        subtitle = page.subtitle,
+                        onBack = { navController.popBackStack() },
+                        // v524 — the shortened banner, the same formula every
+                        // compact hero uses.
+                        compact = true
+                    )
+                }
             }
             // v3xx — the shared settings nav rail: switch sections without
             // going back to the hub (the open page sits in the 2nd slot).
@@ -277,10 +282,15 @@ val glassBackdrop = rememberLayerBackdrop()
                 .fillMaxHeight()
                 .padding(top = 8.dp, bottom = 16.dp)
         )
-        // v524 — NO PINNED HERO: it is the list's first item now (see the
-        // contentPadding note above), so there is nothing to draw on top of the
-        // rows and the page reads as one continuous sheet.
-
+        // v527 — the banner leaves with the page; its back pill and title keep
+        // floating as real glass over the rows (the Home handoff).
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = page.title,
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
     }
 }
 

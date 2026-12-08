@@ -59,6 +59,9 @@ import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.isLiquidGlassPillsActive
 import com.curio.app.ui.components.liquidGlassCapsule
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.isCurioDarkTheme
@@ -150,13 +153,13 @@ fun BookBrowserScreen(navController: NavController) {
                     contentPadding = PaddingValues(
                         start = wideContentEdgePadding(),
                         end = wideContentEdgePadding(),
-                        top = if (wide) 0.dp else SettingsHeroTotalHeight + (if (searchActive) 56.dp else 0.dp),
+                        top = 0.dp,
                         bottom = 24.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (wide) {
-                        item(key = "hero", contentType = "hero") {
+                    item(key = "hero", contentType = "hero") {
+                        FullBleedHeroItem {
                             SettingsHeroHeader(
                                 title = "Book browser",
                                 subtitle = "Every book, line by line · covers, ratings and years",
@@ -223,20 +226,12 @@ fun BookBrowserScreen(navController: NavController) {
             )
         }
 
-        // STICKY HERO — phone only; wide scrolls the hero as the list's
-        // first item instead.
-        if (!wide && books.isNotEmpty()) {
-            SettingsHeroHeader(
+        if (books.isNotEmpty()) {
+            CurioFloatingHeader(
+                progress = heroFloatProgress(listState),
+                restingFill = settingsRoseAccent(),
                 title = "Book browser",
-                subtitle = "Every book, line by line · covers, ratings and years",
                 onBack = { navController.popBackStack() },
-                trailing = { ink -> BookBrowserHeroPills(ink = ink, glassBackdrop = glassBackdrop, onSearch = { searchActive = true }) },
-                searchActive = searchActive,
-                searchQuery = searchQuery,
-                onSearchQueryChange = { searchQuery = it },
-                onCloseSearch = { searchActive = false; searchQuery = "" },
-                searchFocus = searchFocus,
-                searchPlaceholder = "Search books…",
                 glassBackdrop = glassBackdrop
             )
         }

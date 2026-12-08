@@ -52,6 +52,9 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioDialogShape
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionButtonColors
@@ -563,11 +566,11 @@ val glassBackdrop = rememberLayerBackdrop()
         LazyColumn(
             state = listState,
             modifier = Modifier.layerBackdrop(glassBackdrop).fillMaxSize(),
-            contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = if (wide) 0.dp else SettingsHeroTotalHeight, bottom = 24.dp),
+            contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = 0.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
+            item(key = "hero", contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = "Backup & restore",
                         subtitle = "Keep your captures safe",
@@ -962,9 +965,13 @@ val glassBackdrop = rememberLayerBackdrop()
         // the back pill refracts them through REAL liquid glass.
         // v-tablet — pinned overlay is phone-only; wide windows scroll the
         // hero as the list's first item instead.
-        if (!wide) {
-            SettingsHeroHeader(title = "Backup & restore", subtitle = "Keep your captures safe", onBack = { navController.popBackStack() }, glassBackdrop = glassBackdrop)
-        }
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = "Backup & restore",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
 
     }
 }

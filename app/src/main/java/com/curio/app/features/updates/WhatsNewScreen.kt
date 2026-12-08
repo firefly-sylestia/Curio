@@ -55,6 +55,9 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioRoseInk
@@ -185,17 +188,18 @@ fun WhatsNewScreen(navController: NavController) {
                 contentPadding = PaddingValues(
                     start = wideContentEdgePadding(),
                     end = wideContentEdgePadding(),
-                    top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                    top = 0.dp,
                     bottom = 24.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (wide) {
-                    item(key = "hero", contentType = "hero") {
+                item(key = "hero", contentType = "hero") {
+                    FullBleedHeroItem {
                         SettingsHeroHeader(
                             title = "What's New",
                             subtitle = "The highlights of this version",
-                            onBack = { navController.popBackStack() }
+                            onBack = { navController.popBackStack() },
+                            compact = true
                         )
                     }
                 }
@@ -306,14 +310,13 @@ fun WhatsNewScreen(navController: NavController) {
             }
 
             // Pinned hero overlay: phone-only, like every settings page.
-            if (!wide) {
-                SettingsHeroHeader(
-                    title = "What's New",
-                    subtitle = "The highlights of this version",
-                    onBack = { navController.popBackStack() },
-                    glassBackdrop = glassBackdrop
-                )
-            }
+            CurioFloatingHeader(
+                progress = heroFloatProgress(listState),
+                restingFill = settingsRoseAccent(),
+                title = "What's New",
+                onBack = { navController.popBackStack() },
+                glassBackdrop = glassBackdrop
+            )
         }
     }
 }

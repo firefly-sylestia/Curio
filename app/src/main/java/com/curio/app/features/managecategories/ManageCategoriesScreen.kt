@@ -82,6 +82,9 @@ import com.curio.app.ui.components.CurioVerticalScrollIndicator
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.rememberCurioControlTick
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.categoryInk
@@ -252,17 +255,18 @@ val glassBackdrop = rememberLayerBackdrop()
                     end = wideContentEdgePadding(),
                     // v255 — SCROLLING HERO: the banner is the list's first
                     // item and scrolls away with the page.
-                    top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                    top = 0.dp,
                     bottom = 32.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
+            item(key = "hero", contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = "Manage categories",
                         subtitle = "Hide or reorder lanes",
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        compact = true
                     )
                 }
             }
@@ -498,9 +502,13 @@ val glassBackdrop = rememberLayerBackdrop()
         // the back pill refracts them through REAL liquid glass.
         // v-tablet — pinned overlay is phone-only; wide windows scroll the
         // hero as the list's first item instead.
-        if (!wide) {
-            SettingsHeroHeader(title = "Manage categories", subtitle = "Hide or reorder lanes", onBack = { navController.popBackStack() }, glassBackdrop = glassBackdrop)
-        }
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = "Manage categories",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
 
     }
 }

@@ -1,3 +1,47 @@
+## §129 — ONE HERO, FULL-BLEED, AND PILLS THAT STAY (v527 / `1.5.15` / `20260984`)
+
+> "the new non sticky pages, which scolls away, they all are bad, they are cut from sides, compare it
+> with home screen see whats different use home screen formula and make it shared with different
+> heights, the post button isnt liquid frosted the chat profile pills etc isnetad floating when
+> scrolled away. fix all"
+
+**ASKED FIRST.** Scope: **every page with a pinned hero**. Pills: **stay floating after the header
+scrolls away, in liquid glass, resting as the background colour and fading to glass like Home's hero**.
+
+**WHY THEY WERE CUT.** The v524 conversion put `SettingsHeroHeader` INSIDE the lists but left the
+lists' `wideContentEdgePadding()` content padding on, so every banner was inset 16dp from both side
+edges — exactly the "cut from sides" the v257 pass had already solved once with `FullBleedHeroItem`.
+That wrapper still existed and had zero call sites.
+
+**BUILT.** `ui/components/CurioScrollingHero.kt` is the shared recipe: `FullBleedHeroItem` (the
+measured full-bleed wrapper, moved out of SettingsHubScreen and shared) plus `heroFloatProgress`
+(list and grid variants) and `CurioFloatingHeader` — a sibling overlay that draws nothing at rest,
+fades in over the last ~128dp of the hero, wears the page's hero colour first and crossfades into
+real liquid glass on the screen's own backdrop. **26 screens** now put the hero in the list at
+`top = 0.dp`, wrapped in `FullBleedHeroItem`, with the pinned phone overlays deleted and the floating
+bar added: Social, Settings hub + section, Privacy, Online mode, Experiments, Experiments (user),
+Backup & restore, Share hub, Book browser, Book cover hub, Cabinet, Activity, Explore, Chats,
+Friends, Card, Profile, Direct message, Quests, Passport, Support, Recents, Updates, What's New,
+Manage categories, Pet designer, Recycle bin. The Social wall's floating bar carries its four doors
+through the `row` slot. DM's `headerRows` no longer depends on the window (the hero is always row 0).
+
+**POST DISC.** `liquidGlassCapsule(postFill)` had no backdrop, so it silently fell to the simulated
+coat. The disc is a sibling of the wall's capture, so it now passes `backdrop = glassBackdrop` — real
+frost, no `useGlobalCapture`, no self-sample.
+
+**VERIFIED:** string/comment-aware brace, paren and bracket balance 0 on all 29 changed Kotlin files,
+no duplicate imports, no `SettingsHeroHeader` left inside an `if (!wide)` overlay, every
+`CurioFloatingHeader` backdrop name exists in its file. **NOT COMPILED** (no Android SDK here — CI is
+the compile) and **NOT SEEN ON A DEVICE**: the handoff timing, the full-bleed seam on wide windows and
+the glass are exactly what to check. State `1.5.14 → 1.5.15`, code `20260983 → 20260984`,
+`changelogs/20260984.txt` carried forward.
+
+**LEFT ALONE ON PURPOSE.** Home, Profile and Spin keep their own pinned chrome (they carry controls
+that are not a title + back), and Topic Database keeps its pinned category-filter panel, which is
+positioned off `DatabaseHeroTotalHeight` and needs its own pass.
+
+---
+
 ## §128 — WHAT REMAINS, AND THE ANSWERS (v526 / `1.5.12` / `20260981`)
 
 **AUDIT — nothing from v523/v524 was left dangling.** No TODO/FIXME markers in any new file; the failed v523

@@ -54,6 +54,10 @@ import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
 import com.curio.app.ui.components.rememberCurioControlTick
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import androidx.compose.ui.draw.alpha
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -125,21 +129,23 @@ fun BookCoverHubScreen(navController: NavController) {
             )
         }
         val wide = windowWidthSizeClass().isWide
+        val listState = rememberLazyListState()
         val glassBackdrop = rememberLayerBackdrop()
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .layerBackdrop(glassBackdrop)
                 .fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                top = 0.dp,
                 bottom = 28.dp
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
+            item(key = "hero", contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = BookCoverFetch.TITLE,
                         subtitle = "Choose a source · retry failures · fetch ratings",
@@ -494,14 +500,13 @@ fun BookCoverHubScreen(navController: NavController) {
         }
         // Sticky hero — phone-only: wide windows scroll the hero as the
         // list's first item instead (v-tablet).
-        if (!wide) {
-            SettingsHeroHeader(
-                title = BookCoverFetch.TITLE,
-                subtitle = "Choose a source · retry failures · fetch ratings",
-                onBack = { navController.popBackStack() },
-                glassBackdrop = glassBackdrop
-            )
-        }
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = BookCoverFetch.TITLE,
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
     }
 }
 

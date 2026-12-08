@@ -44,6 +44,12 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.curio.app.ui.theme.CurioIcons
 import kotlinx.coroutines.launch
 
@@ -142,19 +148,22 @@ fun SocialExploreScreen(navController: NavController) {
             )
         }
 
+        val listState = rememberLazyListState()
+        val glassBackdrop = rememberLayerBackdrop()
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            modifier = Modifier.layerBackdrop(glassBackdrop).fillMaxSize(),
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                top = 0.dp,
                 bottom = 24.dp +
                     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
+            item(key = "hero", contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = "Explore",
                         subtitle = "Find new people",
@@ -252,12 +261,12 @@ fun SocialExploreScreen(navController: NavController) {
             }
         }
 
-        if (!wide) {
-            SettingsHeroHeader(
-                title = "Explore",
-                subtitle = "Find new people",
-                onBack = { navController.popBackStack() }
-            )
-        }
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = "Explore",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
     }
 }

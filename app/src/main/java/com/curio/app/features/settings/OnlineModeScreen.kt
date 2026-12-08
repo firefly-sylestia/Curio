@@ -35,6 +35,9 @@ import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.CurioChangePasswordDialog
 import com.curio.app.ui.components.CurioOwnerTwoStepCard
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcons
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -99,13 +102,13 @@ fun OnlineModeScreen(navController: NavController) {
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                top = 0.dp,
                 bottom = 24.dp
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
+            item(key = "hero", contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = "Online mode",
                         subtitle = "Account and sync",
@@ -238,16 +241,14 @@ fun OnlineModeScreen(navController: NavController) {
             }
         }
 
-        // The phone hero rides on TOP of the scroll content (rows slide under
-        // the tear); wide windows scroll it as the list's first item instead.
-        if (!wide) {
-            SettingsHeroHeader(
-                title = "Online mode",
-                subtitle = "Account and sync",
-                onBack = { navController.popBackStack() },
-                glassBackdrop = glassBackdrop
-            )
-        }
+        // v527 — the hero scrolls away; its pills keep floating as real glass.
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = "Online mode",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
     }
 
     if (confirmingSignOut) {

@@ -77,6 +77,9 @@ import com.curio.app.ui.components.ShareCardStyle
 import com.curio.app.ui.components.TopicShareCard
 import com.curio.app.ui.components.curioPressClickable
 import com.curio.app.ui.components.shareComposableCard
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionButtonColors
@@ -211,17 +214,18 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                top = 0.dp,
                 bottom = 28.dp
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
+            item(key = "hero", contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = "Card",
                         subtitle = "Posted",
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        compact = true
                     )
                 }
             }
@@ -442,14 +446,13 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
             }
         }
 
-        if (!wide) {
-            SettingsHeroHeader(
-                title = "Card",
-                subtitle = "Posted",
-                onBack = { navController.popBackStack() },
-                glassBackdrop = glassBackdrop
-            )
-        }
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            title = "Card",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
     }
 
     if (takingDown) {

@@ -94,7 +94,10 @@ import com.curio.app.navigation.CurioRoutes
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
+import com.curio.app.ui.components.CurioFloatingHeader
 import com.curio.app.ui.components.CurioNavTint
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ShareCardAspect
 import com.curio.app.ui.components.ShareCardStyle
@@ -481,14 +484,16 @@ fun CommunityScreen(navController: NavController) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "hero", contentType = "hero") {
-                SettingsHeroHeader(
-                    title = "Social",
-                    subtitle = "",
-                    onBack = if (asTab) null else ({ navController.popBackStack() }),
-                    footer = doorsFooter,
-                    footerHeight = SocialDoorRowHeight,
-                    compact = true
-                )
+                FullBleedHeroItem {
+                    SettingsHeroHeader(
+                        title = "Social",
+                        subtitle = "",
+                        onBack = if (asTab) null else ({ navController.popBackStack() }),
+                        footer = doorsFooter,
+                        footerHeight = SocialDoorRowHeight,
+                        compact = true
+                    )
+                }
             }
             if (isCommunityAdmin) {
                 item { SettingsSectionHeading("Moderation") }
@@ -761,6 +766,17 @@ fun CommunityScreen(navController: NavController) {
         }
     }
 
+        // v527 — THE DOORS STAY. The hero scrolls away with the wall now, so the
+        // few controls that belong to the page itself keep floating: the four
+        // doors, on real glass, rising out of the banner's own colour.
+        CurioFloatingHeader(
+            progress = heroFloatProgress(listState),
+            restingFill = settingsRoseAccent(),
+            onBack = if (asTab) null else ({ navController.popBackStack() }),
+            row = { ink -> doorsFooter(ink) },
+            glassBackdrop = glassBackdrop
+        )
+
         // The one way to post: a floating pill above the wall, labelled with
         // what it actually does (sharing a TOPIC as a card). It clears the
         // floating nav bar when this page is a tab root, and it leaves while
@@ -795,10 +811,12 @@ fun CommunityScreen(navController: NavController) {
                     .size(58.dp)
                     .then(
                         if (postGlassOn) {
-                            // Same rule as the doors above: this disc lives INSIDE
-                            // the NavHost's captured page, so it must not sample
-                            // that capture (cyclic render node → native crash).
-                            Modifier.liquidGlassCapsule(postFill)
+                            // v527 — the disc is a SIBLING of the wall's capture
+                            // (the list records into `glassBackdrop`; this disc is
+                            // drawn after it), so it can sample that layer and get
+                            // the real frost instead of the simulated coat it was
+                            // falling back to. Never `useGlobalCapture` here.
+                            Modifier.liquidGlassCapsule(postFill, backdrop = glassBackdrop)
                         } else {
                             Modifier.curioDarkGlow(6.dp, postShape)
                         }

@@ -78,6 +78,10 @@ import com.curio.app.ui.components.CurioDropdownItem
 import com.curio.app.ui.components.CurioDropdownMenu
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.curioPressClickable
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionButtonColors
@@ -316,7 +320,9 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
             )
         }
 
+        val gridState = rememberLazyGridState()
         LazyVerticalGrid(
+            state = gridState,
             // Two columns of small previews on a phone; a wide window fits a
             // third without the previews turning into full cards again.
             columns = if (wide) GridCells.Fixed(3) else GridCells.Fixed(2),
@@ -326,7 +332,7 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
                 // The identity block lives INSIDE the hero now, so the tear is
                 // extended by its height and the grid starts below it — the
                 // same reservation the Social wall does for its doors row.
-                top = if (wide) 0.dp else settingsHeroTotalHeight(profileTearHeight(hasBio)),
+                top = 0.dp,
                 bottom = 28.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -335,8 +341,8 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
                 .layerBackdrop(glassBackdrop)
                 .fillMaxSize()
         ) {
-            if (wide) {
-                item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
+            item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = person?.label ?: "Profile",
                         subtitle = person?.handleLabel.orEmpty(),
@@ -427,16 +433,13 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
             }
         }
 
-        if (!wide) {
-            SettingsHeroHeader(
-                title = person?.label ?: "Profile",
-                subtitle = person?.handleLabel.orEmpty(),
-                onBack = { navController.popBackStack() },
-                footer = profileTear,
-                footerHeight = profileTearHeight(hasBio),
-                glassBackdrop = glassBackdrop
-            )
-        }
+        CurioFloatingHeader(
+            progress = heroFloatProgress(gridState),
+            restingFill = settingsRoseAccent(),
+            title = person?.label ?: "Profile",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
     }
 
     if (reporting) {

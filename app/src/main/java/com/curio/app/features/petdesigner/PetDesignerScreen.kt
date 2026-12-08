@@ -145,6 +145,9 @@ import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.curio.app.ui.components.curioFloatingNavContainer
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.pet.CurioPetSprite
 import com.curio.app.ui.pet.EYE_STYLE_PIXELS
 import com.curio.app.ui.theme.ChangaOneFontFamily
@@ -154,6 +157,7 @@ import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.isCurioDarkTheme
 import java.io.File
 import com.curio.app.features.settings.SettingsHeroTotalHeight
+import com.curio.app.features.settings.settingsRoseAccent
 
 /** One editable color in the palette — its grid key, name and hex. */
 private data class PaletteSlot(val key: Char, val name: String)
@@ -657,19 +661,20 @@ fun PetDesignerScreen(navController: NavController) {
                 // v-tablet — wide (landscape tablet): the torn hero leads the
                 // list as its first item and scrolls away (the toolbar stays
                 // pinned on top); phones keep the pinned overlay.
-                top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                top = 0.dp,
                 bottom = 16.dp
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // v-tablet — WIDE windows: the torn hero leads the list and
             // scrolls away with it (the pinned overlay is phone-only).
-            if (wide) {
-                item(key = "hero", contentType = "hero") {
+            item(key = "hero", contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = "Pet designer",
                         subtitle = "Draw your own Curie",
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        compact = true
                     )
                 }
             }
@@ -1215,15 +1220,9 @@ fun PetDesignerScreen(navController: NavController) {
         // the captured content.
         // v-tablet — the pinned overlay is phone-only; wide windows scroll
         // the hero as the list's first item instead.
-        if (!wide) {
-            SettingsHeroHeader(
-                title = "Pet designer",
-                subtitle = "Draw your own Curie",
-                onBack = { navController.popBackStack() },
-                compact = wide,
-                glassBackdrop = petGlassBackdrop
-            )
-        }
+        // v527 — the hero scrolls with the list, but there is NO floating pill
+        // bar here: [StudioFloatingToolbar] below is already pinned to the top
+        // (save / undo / redo / share), and a second bar would sit on top of it.
 
         // v156 — the floating action capsule pinned to the TOP of the
         // screen: save / undo / redo / reset / share / import. At rest it

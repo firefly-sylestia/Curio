@@ -146,9 +146,39 @@ app/src/main/java/com/curio/app/
 - **THE NAV BAR IS FOUR CIRCLES, AND THE ACTIVE ONE IS A BLOB.** The member: *"the nav bar design fix, it looks too big, and also the active tab that is too big with the text, i wanna chnage it redesign it, along with the actie blob redesign too"*. The old bar was 64dp icon pills springing to 136dp to slide a 15sp Changa label out. Now `FloatingPillSize` (46dp, 40dp in a short window) is the whole tab, there is no expanded width and **no label anywhere in the bar** (`CurioBottomDestination.label` stays as the icon's description), and the active tab paints a soft round blob behind its icon on the pill spring. The rail keeps its labels — a rail is a different surface.
 - **THE BAR EASES SMALL WHILE A PAGE SCROLLS (`CurioNavScroll`, `CurioNavScrollConnection`).** The member: *"smooth size small like when iscroll the size slowly eases in like a little smaller, and when i tap it enlarges to the original size with smooth motion"*. `CurioNavHost` wraps the page content in ONE `nestedScroll` connection that only OBSERVES (`Offset.Zero` back), and every movement bumps a tick. The bar scales to 0.88 on a critically damped spring; the NavHost re-arms a 500ms idle clock on each tick, and touching any tab settles it at once. **A new page gets this for free — do not add per-screen scroll plumbing.**
 - **GLASS IS ALWAYS ON, AND THERE IS NO SIMULATED FALLBACK.** `isLiquidGlassRequested()` is now `!liteMode`; the `forceGlassEnabled` bypass is gone from `isLiquidGlassPillsActive()`, the faux sheen is gone from the bar, and the four glass switches (Liquid / Frosted / Force / Clear) were removed from both experiment screens — only **Tune glass** is left, because it changes HOW the glass looks rather than whether it exists. **A device that cannot refract gets the default solid surface**, not a fake.
-- **HEADERS ARE COMPACT AND NON-STICKY, ON EVERY WINDOW, IN SOCIAL, SETTINGS AND ITS SUB-PAGES.** The member: *"we will work on the header making it more compact using same formula as home page with non stikcy header and it scrolls with the page"*, then *"similar compact design of tear in settings and its sub pages too"*. `CommunityScreen`, `SettingsHubScreen` and `SettingsSectionScreen` now put `SettingsHeroHeader(compact = true)` as the list/grid's FIRST ITEM with `top = 0.dp` and no pinned overlay — the wide-only branch and the phone overlay were both deleted, so the two windows cannot drift. **Cabinet is the one surface still pinned** (its hero carries the filter chip bar and the category panel in its reserved space; converting it needs its own pass).
+- **HEADERS ARE COMPACT AND NON-STICKY, ON EVERY WINDOW, IN SOCIAL, SETTINGS AND ITS SUB-PAGES.** The member: *"we will work on the header making it more compact using same formula as home page with non stikcy header and it scrolls with the page"*, then *"similar compact design of tear in settings and its sub pages too"*. `CommunityScreen`, `SettingsHubScreen` and `SettingsSectionScreen` put `SettingsHeroHeader(compact = true)` as the list/grid's FIRST ITEM with `top = 0.dp` and no pinned overlay — the wide-only branch and the phone overlay were both deleted, so the two windows cannot drift. **v527 completes the migration on every other pinned page and adds the floating pill bar — see "One scrolling hero, shared, and pills that stay" below.**
 - **THE SOCIAL DOORS ARE ROUND GLASS BUTTONS (`CommunityDoorTile`).** The member: *"instead of 3 pills in social page, it becomes circular icons … with the same smooth animation as in home page with color fade and also liquid glass effect"*. Each door is a 46dp circle, icon-only (the word stays as its description), spread with `SpaceEvenly`, filling toward the hero ink on press on a calm spring, and wearing `liquidGlassCapsule` on the global capture when glass is active.
 - **A REPLY IS NOT A FRIEND REQUEST (`curio_wrote_to_me`).** `dm_insert_friends` now also allows an insert to someone **who has already written to you**, so a member can answer the owner (or anyone) without adding them first. The exception is exactly that wide and no wider: DMing a stranger still needs the friendship, and a block still ends the conversation. `SocialProfileScreen` reads the inbox so the Message pill appears when a thread already exists. **The function is `security definer` on purpose — reading `dm_messages` inside a policy on `dm_messages` would recurse.** The policy change must be pasted into Supabase to take effect.
+
+### One scrolling hero, shared, and pills that stay (v527)
+
+- **THE HERO SCROLLS AWAY ON EVERY PAGE THAT HAS ONE, AND IT IS FULL-BLEED.**
+  The member: *"the new non sticky pages ... they are cut from sides ... use home
+  screen formula and make it shared with different heights"*. Every page that used to
+  pin a `SettingsHeroHeader` on a phone (Social, Settings hub + sections, Cabinet,
+  Chats, Friends, Explore, Activity, DM, Card, Profile, Quests, Passport, Support,
+  Recents, Updates, What's New, Manage categories, Pet Designer, Recycle bin, Book
+  browser, Book cover hub, Share hub, Backup, Privacy, Online mode, Experiments) now
+  puts the hero in its list as item 0, wrapped in `FullBleedHeroItem`
+  (`ui/components/CurioScrollingHero.kt`), and reserves no top padding. The wrapper is
+  the Home formula: it measures the slot's real distance from the window edge and
+  re-places the banner at the window's real width, so the tear reaches both edges
+  instead of being clipped by the list's 16dp gutter. **A new scrolling page must use
+  `FullBleedHeroItem`, not a bare hero item.**
+- **THE PILLS STAY, AND THE FILL CROSSFADES INTO GLASS.** `CurioFloatingHeader` is the
+  sibling overlay (`heroFloatProgress` drives it from the list/grid state); at rest it
+  draws nothing, and over the last ~128dp of the hero it fades in wearing the page's
+  own hero colour, then crossfades to the real liquid glass on the screen's own
+  backdrop. It carries the back disc + title + the page's trailing pills, or, on the
+  Social wall, the four doors through its `row` slot. **It must stay OUTSIDE the
+  list's `.layerBackdrop` capture** — a bar that samples a layer containing itself is
+  the v228/v260 cyclic render node.
+- **THE POST DISC IS REAL GLASS.** `CommunityScreen`'s disc is a sibling of the wall's
+  capture, so it passes `backdrop = glassBackdrop`; without a backdrop
+  `liquidGlassCapsule` falls back to the simulated coat, which is why it read flat.
+- **Still pinned on purpose:** Home, Profile and Spin keep their own pinned chrome
+  (menu/avatar/streak controls and the deck), and Topic Database keeps its pinned
+  filter panel, which is positioned off the hero's height and needs its own pass.
 
 ### The picture's fineness, the held door, one post, and the Activity hub (v523)
 

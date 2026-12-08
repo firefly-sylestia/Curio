@@ -60,6 +60,9 @@ import com.curio.app.ui.components.ShareCardAspect
 import com.curio.app.ui.components.ShareCardStyle
 import com.curio.app.ui.components.signatureClassicAvailable
 import com.curio.app.ui.components.TopicShareCard
+import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.FullBleedHeroItem
+import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.categoryInk
@@ -193,7 +196,7 @@ fun ShareHubScreen(navController: NavController) {
                 end = wideContentEdgePadding(),
                 // v-tablet — wide (landscape tablet): the torn hero scrolls
                 // as the grid's first row, so no fixed top reservation.
-                top = if (wide) 0.dp else SettingsHeroTotalHeight,
+                top = 0.dp,
                 bottom = 24.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -201,12 +204,13 @@ fun ShareHubScreen(navController: NavController) {
         ) {
             // v-tablet — wide windows: the torn hero leads the grid and
             // scrolls away with it (not pinned); phones keep the overlay.
-            if (wide) {
-                item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
+            item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
+                FullBleedHeroItem {
                     SettingsHeroHeader(
                         title = "Share hub",
                         subtitle = "Browse every design, pick a topic, share a card",
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        compact = true
                     )
                 }
             }
@@ -392,18 +396,13 @@ fun ShareHubScreen(navController: NavController) {
                 .fillMaxHeight()
                 .padding(top = 10.dp, bottom = 16.dp)
         )
-        // v-tablet — pinned overlay is phone-only (wide windows scroll the
-        // hero as the grid's first row instead). compact = wide resolves to
-        // false here, i.e. the phone-size banner on phones — unchanged.
-        if (!wide) {
-            SettingsHeroHeader(
-                title = "Share hub",
-                subtitle = "Browse every design, pick a topic, share a card",
-                onBack = { navController.popBackStack() },
-                compact = wide,
-                glassBackdrop = glassBackdrop
-            )
-        }
+        CurioFloatingHeader(
+            progress = heroFloatProgress(gridState),
+            restingFill = settingsRoseAccent(),
+            title = "Share hub",
+            onBack = { navController.popBackStack() },
+            glassBackdrop = glassBackdrop
+        )
 
         // v229d — FLOATING Share pill: the old full-width button sat at the
         // bottom of a long scroll ("all the way down in share hub"); the
