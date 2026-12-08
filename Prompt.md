@@ -1,3 +1,35 @@
+## §128 — WHAT REMAINS, AND THE ANSWERS (v526 / `1.5.12` / `20260981`)
+
+**AUDIT — nothing from v523/v524 was left dangling.** No TODO/FIXME markers in any new file; the failed v523
+build was fixed (suspend `requests`, duplicate `agoLabel`); the Social activity hub, Explore page, held doors,
+pixel looks, nav bar, glass, Social doors and Settings headers are all in. The only known-open items are the ones
+listed below.
+
+**ASKED AND ANSWERED (this pass).** Photo customise = **framing (crop/zoom/rotate) plus caption style (over the
+photo or under it)**. Quality pills = **Full quality ↔ Curio pixel, with a size dial for full quality**. Topic
+door = **search inside the sheet, then the topic-info share sheet with a Post action**. Cabinet = **scroll
+everything, hero and filter chips both**.
+
+**DONE THIS PASS.** The photo **Size dial**: `SvgPicture.fromUri(photoEdge)`, `CurioPictureDoor(photoEdge,
+onPhotoEdge)` with Small 1080 / Sharp 1440 / Max 1920 pills shown only while PHOTO is the look, and the composer
+re-encoding the already-picked file at the new edge.
+
+**REMAINING, in build order.**
+1. **Photo framing + caption style.** Needs a Matrix transform on the decoded bitmap before `SvgPicture` encodes
+   it (`fromUri` currently only SCALES, never crops), a crop/zoom/rotate sheet, and a `captionPlacement` on the
+   draft so the wall card draws the words over the picture or beneath it.
+2. **Topic door.** `PostStartSheet`'s Topic door → topic search → `TopicShareSheet` with a new `onPost` action.
+   That component is ~8k lines with ~40 params; add the Post pill beside its share actions and hand the sheet's
+   chosen style/aspect back to the composer, which is how one post keeps one shape.
+3. **Cabinet.** `contentTop` → 0 on phones, `cabinetHeroFor(null)` + `CabinetActiveFilterChips` /
+   `CabinetCategoryPanel` become the grid's leading items (the chips take `barTop = heroTotal` today, which only
+   works while they are pinned).
+
+**CI NOTE.** Several runs were superseded by the next push before finishing, so v525 and v526 are covered by the
+run for `59b133a0`; check that one before trusting either.
+
+---
+
 ## §127 — IDLE GLYPHS, AND A POST FLOW THAT ASKS FIRST (v525 / `1.5.11` / `20260980`)
 
 > "now lets animate the backgroud gylphs, yk little idle animation continuous, as experiment. make it good redesign
