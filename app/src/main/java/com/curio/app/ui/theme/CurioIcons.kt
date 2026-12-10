@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -302,18 +301,6 @@ val JournalMood.glyph: String
  * `format_strikethrough` are NOT. Anything absent must be drawn ([CurioIcon]'s
  * callers do this for B / I / U / S and the four alignments) or remapped here.
  */
-/**
- * v530 — THE FILLED FORM OF A GLYPH.
- *
- * `material_symbols_outlined.ttf` is a VARIABLE face, not a static subset: its
- * `fvar` table carries `FILL` 0 → 1 (plus `GRAD`, `opsz` and `wght`), so the
- * same ligature can be drawn hollow or solid. The nav bar uses that to mark the
- * selected tab with its FILLED icon — no rotation, no scale, no plate behind it.
- */
-private val NavIconFilledSettings = FontVariation.Settings(
-    FontVariation.Setting("FILL", 1f)
-)
-
 private fun safeGlyphName(name: String): String = when (name) {
     // These were introduced by the social layer after the last font subset.
     // Remap to glyphs known to exist in Curio's bundled font so social icons
@@ -361,17 +348,19 @@ fun CurioIcon(
     ) {
         Text(
             text = safeGlyphName(name),
-            fontFamily = MaterialSymbolsFontFamily,
+            // The FILL axis lives on the Font, never on the TextStyle — see
+            // [MaterialSymbolsFilledFontFamily].
+            fontFamily = if (filled) MaterialSymbolsFilledFontFamily else MaterialSymbolsFontFamily,
             fontWeight = weight,
             fontSize = iconSp,
             color = tint,
             textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false,
-            // v532 — `copy`, not the constructor: the primary `TextStyle(...)`
-            // overload the compiler picked does not carry `lineHeight` or
-            // `fontVariationSettings` (CI: "No value passed for parameter
-            // 'spanStyle'"). `copy` mirrors every field.
+            // v532 — a `copy` of the default style, with only the two fields
+            // this glyph needs. The FILL axis is NOT here: it lives on the Font
+            // (see [MaterialSymbolsFilledFontFamily]), because `TextStyle` has
+            // no `fontVariationSettings` field at all in Compose 1.11/1.13.
             //
             // NO FONT PADDING. Material Symbols carry extra leading above and
             // below the em box, so a glyph laid out at exactly the requested
@@ -381,8 +370,7 @@ fun CurioIcon(
             // caller gave it.
             style = TextStyle.Default.copy(
                 lineHeight = iconSp,
-                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                fontVariationSettings = if (filled) NavIconFilledSettings else null
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
             ),
             onTextLayout = { layout ->
                 val inkBounds = runCatching { layout.getBoundingBox(0) }.getOrNull()

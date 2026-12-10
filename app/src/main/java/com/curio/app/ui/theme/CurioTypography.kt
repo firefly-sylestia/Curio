@@ -4,6 +4,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.curio.app.R
@@ -34,6 +36,36 @@ val GeomFontFamily: FontFamily = FontFamily(
 val MaterialSymbolsFontFamily: FontFamily = FontFamily(
     Font(R.font.material_symbols_outlined, FontWeight.Normal),
     Font(R.font.material_symbols_outlined, FontWeight.Bold)
+)
+
+/**
+ * THE SAME GLYPHS, FILLED (v532).
+ *
+ * `material_symbols_outlined.ttf` is a VARIABLE face: its `fvar` table carries
+ * `FILL` 0 → 1 (plus `GRAD`, `opsz`, `wght`), so the solid form of a nav glyph is
+ * the same ligature with the axis pinned at 1. That axis lives on the **Font**, not
+ * on the text style — `TextStyle` has no `fontVariationSettings` in Compose 1.11 or
+ * 1.13 (CI said so twice: "No parameter with name 'fontVariationSettings' found"),
+ * which is why this is a second family over the same resource rather than a style
+ * flag. `CurioIcon(filled = true)` picks it.
+ *
+ * ⚠️ Keep the weights in step with [MaterialSymbolsFontFamily]: a request for a
+ * weight this family does not declare would be synthesised, and a synthesised
+ * variable glyph is exactly the smeared solid shape this is meant to avoid.
+ */
+val MaterialSymbolsFilledFontFamily: FontFamily = FontFamily(
+    Font(
+        R.font.material_symbols_outlined,
+        FontWeight.Normal,
+        FontStyle.Normal,
+        FontVariation.Settings(FontVariation.Setting("FILL", 1f))
+    ),
+    Font(
+        R.font.material_symbols_outlined,
+        FontWeight.Bold,
+        FontStyle.Normal,
+        FontVariation.Settings(FontVariation.Setting("FILL", 1f))
+    )
 )
 
 /**
