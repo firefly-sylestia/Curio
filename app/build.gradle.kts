@@ -188,6 +188,24 @@ android {
     // behaviour and the install floor are untouched.
     compileSdkMinor = 2
 
+    lint {
+        // ⚠️ A WORKAROUND FOR A LINT BUG, NOT FOR OUR CODE (v535).
+        //
+        // `lintAnalyze*` dies before analysing anything — "Unexpected failure
+        // during lint analysis (this is a bug in lint or one of the libraries it
+        // depends on): Can't initialize detector
+        // com.android.tools.lint.checks.InferredThreadDetector" — and it takes
+        // the whole task down, so the build is red with zero findings to read.
+        // It began the moment the project started compiling against API 37.2
+        // (Compose 1.13.1 requires it) and is identical on AGP 9.3.1 and 9.5.3,
+        // so it is the detector's own initialisation against the minor SDK, not
+        // a finding. These are the two issues that detector owns; disabling them
+        // keeps lint from constructing it while every other check still runs.
+        // REMOVE THIS the moment AGP's lint initialises the detector again
+        // (Google's 9.6 notes include a ThreadConstraint fix).
+        disable += setOf("WrongThread", "WrongThreadInterprocedural")
+    }
+
     defaultConfig {
         applicationId = "com.curio.app"
         minSdk = 26
@@ -247,7 +265,7 @@ android {
         // split-flap turns slowly enough to read with a tick as it lands.
         // v529 — the shared header is rebuilt: the pinned bar becomes a torn slip
         // that morphs out of the page's own tear and carries its icons on it.
-        versionCode = 20260997
+        versionCode = 20260998
         // v406 — the local/PR default matches the version now being tagged, so
         // a build from main reports the release it belongs to (a v* tag still
         // overrides it through RELEASE_VERSION).
@@ -264,7 +282,7 @@ android {
         // v498 — the passport has a page of its own (agenda §5.4),
         // and the grid of stamps it used to be inside a Quests card moved
         // there whole, with the press and every lane's spin on it.
-        versionName = envReleaseVersion ?: "1.5.28"
+        versionName = envReleaseVersion ?: "1.5.29"
 
         // v354 — optional Google Books API key baked into BuildConfig so the
         // keyless fetchers can upgrade to keyed (higher-quota) calls when the
