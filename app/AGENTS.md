@@ -11726,32 +11726,24 @@ accumulated travel to `onStep` in one call, so a fast flick stepped the month up
 - **Every notch ticks** (`TextHandleMove`) at the row, beside the `FlipCard` landing clack. A step the flip
   animation absorbs still has to be felt; that was the "no haptics" complaint.
 
-- **THE COMPOSER IS A PAGE, NOT A FORM (v531, `CommunityPostScreen.kt`).** The v385–v528 composer
-  stacked nine blocks inside one long list — kind rail, topic picker card, PREVIEW panel, picture
-  door, labelled writing box, credit box, caption box, card-style card, size row — so the same post
-  was drawn twice (once in the field, once in the preview) and the writer met a settings page before
-  their own sentence. It is now ONE page plus one dock:
-  - **`PostPageSurface`** holds the words at the size they will be read at (`PostWriteField`, backed
-    by the page's own `accent`), the picture when there is one (`CurioPictureDoor`, unchanged), the
-    subject line, and the caption as a hairline-underlined line. There is no separate preview for a
-    note or a quote: the writing IS the post.
-  - **A topic card is drawn live** with `CommunityCardCanvas(draftPreviewCard(draft))` — the SAME
-    `CommunityCard` the wall builds — above the writing, so typing changes the card. Never add a
-    "Preview" toggle back: the point of the page is that there is nothing to toggle.
-  - **`PostDock`** is the only chrome below the page: Subject (topic posts), Picture, Look (topic
-    posts), and a character count that appears only within 80 of the limit. It is
-    `.curioDarkGlow(12.dp, CircleShape)` + an opaque `surfaceContainerHigh` fill — the house
-    shadow-before-fill order — and deliberately **not** `drawBackdrop`: a full-screen `Dialog` sits
-    outside the NavHost capture, and sampling it from there is the v228/v260 cyclic render node.
-  - **`SubjectSheet`** owns the catalogue search (`searchTopicIndex`, shared ranking) and
-    **`LookSheet`** owns presentation (card/note), paper, shape, type size and the door into
-    `TopicShareSheet`. Both are `ModalBottomSheet`s opened at the Dialog root, never from inside the
-    scrolling column (a sheet opened from a scrolling item is dismissed when the item leaves view).
-  - **The kind switch is two words** (`PostKindSwitch`, Note │ Quote) with an accent underline, shown
-    only when `kindLocked` is false. Accessibility guidance is explicit that two similar actions
-    whose outcomes differ must be labelled, not implied — a quote carries an author, a note does not.
-  - **The keyboard opens with the page** for Note/Quote (`FocusRequester` + a 180 ms delay so the
-    node exists) and does not for a topic post, whose first decision is the subject.
-  - **Unchanged contract:** `onPost(draft, repostOf, draftKey)`, `SocialPostGuard.claim`,
-    `SocialPostArchive` draft/deleted memory, `buildTopicNoteBody`, and the `draftKey` rule (the kind
-    the COMPOSER was writing as, not `draft.kind`). Retiring any of those breaks the caller.
+- **THE COMPOSER HAS NO MODE, AND ONE ADD (v533).** `CommunityPostScreen.kt`. Three rules hold it together:
+  - **The kind is DERIVED, never chosen.** `val kind = when { wantsTopic || topic != null -> KIND_CARD;
+    sourceAdded || credit.isNotBlank() -> KIND_QUOTE; else -> KIND_NOTE }`. There is no Note/Quote switch:
+    a quote IS a note that gained a source, and adding one is a single Add → Source. **Never reintroduce a
+    kind rail** — it asked a question the content already answers.
+  - **A link is not a format, it is a URL in the words.** `linkUrl` is the first `https?://\S+` in the
+    text; the chip shows only the host and its × removes it from the text. Nothing is fetched — no
+    metadata request, no favicon, so adding a link cannot stall the composer or leak the paste source.
+    There is no `linkUrl` field in `CommunityCardDraft`, so the URL lives in `factText` (that is the
+    post body the wall stores).
+  - **ONE action, not a dock.** `PostAddBar` is a single `Add` pill; open, it reveals Photo · Link ·
+    Subject · Source, and `Look` only once there is a topic card to look at. The character count rides
+    beside it and appears only within the last 80 characters.
+  The page itself is unchanged in kind: the words at reading size in `PostPageSurface`, the real
+  `CommunityCardCanvas(draftPreviewCard(draft))` for a topic card, the caption under a hairline, and
+  `SubjectSheet` / `LookSheet` / `LinkPrompt` at the Dialog root (never inside the scrolling column).
+  `PostAddBar` is `.curioDarkGlow(12.dp, CircleShape)` + an opaque fill, deliberately NOT `drawBackdrop`
+  (a Dialog sits outside the NavHost capture — the v228/v260 cyclic render node).
+  **Drafts are one key now:** saved and cleared under `KIND_NOTE`, because there is one composer; the
+  POST's own kind still comes from the derivation above. `onPost(draft, repostOf, draftKey)` is unchanged.
+  Always-on, by the member's choice — no experiment toggle.

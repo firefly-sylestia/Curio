@@ -1,3 +1,30 @@
+## §137 — THE POST FLOW, RESEARCHED AND REBUILT WITHOUT MODES (v533, COMMITTED, NOT PUSHED)
+
+> answers given: scope = "interaction, visual and totally new look and flow to posting"; formats = Note,
+> Quote, Photo, Topic card, Link; Note/Quote = "Fold quote into note"; shipping = "Always on".
+> then "also previous build failed fix it and push and continue working and dont push this oje"
+
+**The build failure first (pushed as 1.5.24 / 20260993).** `checkFullReleaseAarMetadata` refused the build:
+Compose 1.13.1 and backdrop 2.0.2 are compiled against API **37.2** and the app declared `compileSdk = 37`.
+Fixed with `compileSdkMinor = 2` (AGP 9.3.1 exposes it — confirmed in `gradle-api`), leaving `targetSdk` at
+37 so runtime behaviour and the install floor do not move.
+
+**The flow, rebuilt around the answers:**
+- **No mode.** A quote is a note with a source; a topic post is a note with a subject. `kind` is derived from
+  what the sheet holds (`wantsTopic || topic -> CARD`, `sourceAdded || credit -> QUOTE`, else `NOTE`), so the
+  old Note | Quote rail is gone and cannot disagree with the content.
+- **Link is a paste, not a format.** The first `https?://\S+` in the words becomes a chip naming the host;
+  its × strips it. Nothing is fetched (no metadata, no favicon), so the composer never waits on the network.
+- **One Add.** The permanent three-button dock became a single `Add` that opens Photo · Link · Subject ·
+  Source, with Look only once a card exists.
+- **Always on**, as chosen: no experiment toggle.
+
+**VERIFIED:** balance 0/0/0 on the composer; no references to the deleted `PostKindSwitch` / `PostKindWord` /
+`PostDock` / `PostDockButton`; only the two `getValue`/`setValue` delegation imports are invisible to the
+scanner. **NOT COMPILED, NOT SEEN**; not pushed, on the member's word.
+
+---
+
 ## §136 — THE FILLED GLYPH, DONE THE WAY COMPOSE ACTUALLY ALLOWS (v532, PUSHED)
 
 > "also wheres the post redesign questions and research plan. and also fix the previous build failure and push it

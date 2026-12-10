@@ -192,7 +192,18 @@ internal fun CommunityPostScreen(
     val context = LocalContext.current
     val writeFocus = remember { FocusRequester() }
 
-    var kind by remember { mutableStateOf(initialKind) }
+    // v533 — THERE IS NO KIND MODE ANY MORE.
+    //
+    // A quote is a note with a SOURCE, a topic post is a note with a SUBJECT, a
+    // photo or a link is a note carrying one. The old composer asked "note or
+    // quote?" as a rail before anything was written; now the kind is DERIVED from
+    // what the sheet actually holds, which is one decision fewer and one mode that
+    // can never disagree with the content.
+    var wantsTopic by remember { mutableStateOf(initialKind == KIND_CARD) }
+    var sourceAdded by remember { mutableStateOf(false) }
+    var addOpen by remember { mutableStateOf(false) }
+    var linkOpen by remember { mutableStateOf(false) }
+    var linkDraft by remember { mutableStateOf("") }
     var text by remember { mutableStateOf("") }
     /**
      * THE QUICK FACT THAT WAS PUT IN THE FIELD.
@@ -240,6 +251,15 @@ internal fun CommunityPostScreen(
     var pictureQuality by remember { mutableStateOf(CurioPixelQuality.DEFAULT) }
     var pictureEdge by remember { mutableStateOf(1440) }
 
+    /** The post's kind, read off the sheet: subject → card, source → quote, else note. */
+    val kind = when {
+        wantsTopic || topic != null -> KIND_CARD
+        sourceAdded || credit.isNotBlank() -> KIND_QUOTE
+        else -> KIND_NOTE
+    }
+    /** The first URL in the words, if any — a link needs no mode, it needs a paste. */
+    val linkUrl = remember(text) { Regex("https?://\\S+").find(text)?.value }
+
     fun encodePicture(
         uri: android.net.Uri,
         style: CurioPictureStyle,
@@ -273,9 +293,8 @@ internal fun CommunityPostScreen(
     // Set while a kept post is going back up, so the caller can clear it from
     // the archive once the server has taken it.
     var repostOf by remember { mutableStateOf<String?>(null) }
-    // Kinds whose draft has already been offered once, so switching kinds never
-    // overwrites what has been typed since.
-    var draftOffered by remember { mutableStateOf(emptySet<String>()) }
+    // The draft is offered once per open (there is one key now — see `kind`).
+    var draftOffered by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         if (index.isEmpty()) index = TopicJsonLoader.loadIndex() ?: emptyList()
@@ -287,7 +306,7 @@ internal fun CommunityPostScreen(
     // — its first decision is what it is about, so the sheet is one tap away and
     // the keyboard does not cover the card.
     LaunchedEffect(Unit) {
-        if (kind == KIND_NOTE || kind == KIND_QUOTE) {
+        if (kind != KIND_CARD) {
             delay(180)
             runCatching { writeFocus.requestFocus() }
         }
@@ -296,9 +315,9 @@ internal fun CommunityPostScreen(
     // The draft for the kind being written is offered ONCE, the moment that kind
     // is opened: a note you left half-written comes back when you return to a
     // note, and never on top of words you have typed since.
-    LaunchedEffect(kind) {
-        if (kind in draftOffered) return@LaunchedEffect
-        val saved = withContext(Dispatchers.IO) { SocialPostArchive.draft(context, kind) }
+    LaunchedEffect(Unit) {
+        if (draftOffered) return@LaunchedEffect
+        val saved = withContext(Dispatchers.IO) { SocialPostArchive.draft(context, KIND_NOTE) }
         if (saved != null && text.isBlank() && caption.isBlank()) {
             text = saved.text
             caption = saved.caption
@@ -309,7 +328,7 @@ internal fun CommunityPostScreen(
                 topic = TopicJsonLoader.topicById(saved.topicId)
             }
         }
-        draftOffered = draftOffered + kind
+        draftOffered = true
     }
 
     // Kept as you type — 800ms after the last keystroke, never per character.
@@ -319,7 +338,7 @@ internal fun CommunityPostScreen(
     LaunchedEffect(kind, text, caption, credit, topic, posting) {
         if (posting) return@LaunchedEffect
         val pending = SocialPostArchive.Draft(
-            kind = kind,
+            kind = KIND_NOTE,
             text = text,
             caption = caption,
             credit = credit,
@@ -392,13 +411,6 @@ internal fun CommunityPostScreen(
     }
     val remaining = limit - text.length
 
-    fun chooseKind(selected: String) {
-        kind = selected
-        if (selected != KIND_CARD) topicPresentation = TopicPresentation.CARD
-        if (selected != KIND_QUOTE) credit = ""
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-    }
-
     fun publish() {
         if (!canPost || posting) return
         // The button already refuses a second TAP while the first is in flight;
@@ -420,7 +432,7 @@ internal fun CommunityPostScreen(
         focusManager.clearFocus(force = true)
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         scope.launch {
-            onPost(draft, repostOf, kind)
+            onPost(draft, repostOf, KIND_NOTE)
             posting = false
         }
     }
@@ -458,15 +470,14 @@ internal fun CommunityPostScreen(
                             .padding(bottom = 108.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        if (!kindLocked) {
-                            PostKindSwitch(
-                                kind = kind,
-                                accent = accent,
-                                onSelect = { chooseKind(it) }
-                            )
-                        }
-
                         PostPageSurface {
+                            linkUrl?.let { url ->
+                                PostLinkChip(
+                                    url = url,
+                                    accent = accent,
+                                    onRemove = { text = text.replace(url, "").trim() }
+                                )
+                            }
                             if (picture.isNotBlank()) {
                                 CurioPictureDoor(
                                     svg = picture,
@@ -602,20 +613,27 @@ internal fun CommunityPostScreen(
                     }
                 }
 
-                PostDock(
+                PostAddBar(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(horizontal = 24.dp)
                         .padding(bottom = 18.dp),
                     accent = accent,
-                    showSubject = kind == KIND_CARD,
-                    subjectSet = topic != null,
-                    pictureSet = picture.isNotBlank(),
-                    showLook = kind == KIND_CARD,
+                    open = addOpen,
                     remaining = remaining,
-                    onSubject = { subjectOpen = true },
-                    onPicture = { picturePicker.launch("image/*") },
-                    onLook = { lookOpen = true }
+                    hasTopic = topic != null,
+                    hasPicture = picture.isNotBlank(),
+                    hasLink = linkUrl != null,
+                    hasSource = sourceAdded || credit.isNotBlank(),
+                    onToggle = { addOpen = !addOpen },
+                    onPhoto = { addOpen = false; picturePicker.launch("image/*") },
+                    onLink = { addOpen = false; linkDraft = ""; linkOpen = true },
+                    onTopic = { addOpen = false; subjectOpen = true },
+                    onSource = {
+                        addOpen = false
+                        if (sourceAdded || credit.isNotBlank()) { sourceAdded = false; credit = "" } else sourceAdded = true
+                    },
+                    onLook = { addOpen = false; lookOpen = true }
                 )
             }
 
@@ -668,6 +686,26 @@ internal fun CommunityPostScreen(
                         shareSheetOpen = true
                     },
                     onDismiss = { lookOpen = false }
+                )
+            }
+
+            if (linkOpen) {
+                LinkPrompt(
+                    value = linkDraft,
+                    onValueChange = { linkDraft = it.take(400) },
+                    onAdd = {
+                        val typed = linkDraft.trim()
+                        if (typed.isNotBlank()) {
+                            val url = if (typed.startsWith("http://") || typed.startsWith("https://")) {
+                                typed
+                            } else {
+                                "https://$typed"
+                            }
+                            text = if (text.isBlank()) url else text.trimEnd() + "\n\n" + url
+                        }
+                        linkOpen = false
+                    },
+                    onDismiss = { linkOpen = false }
                 )
             }
 
@@ -732,117 +770,6 @@ internal fun CommunityPostScreen(
     }
 }
 
-/**
- * THE TOP BAR — a close disc, and the one action that matters.
- *
- * No title, no subtitle, no kind name repeated: the page below already says what
- * this is, and the composer research is unambiguous that the Post action must be
- * on screen at all times (the old one scrolled with the form). It is drawn
- * against the page rather than in an app bar, so the page is the tallest thing
- * the writer sees.
- */
-@Composable
-private fun PostTopBar(
-    posting: Boolean,
-    canPost: Boolean,
-    accent: Color,
-    accentInk: Color,
-    onDismiss: () -> Unit,
-    onPost: () -> Unit
-) {
-    val ready = canPost && !posting
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(CircleShape)
-                .clickable(onClickLabel = "Close", onClick = onDismiss),
-            contentAlignment = Alignment.Center
-        ) {
-            CurioIcon(
-                name = CurioIcons.Close,
-                contentDescription = "Close",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                size = 21.dp
-            )
-        }
-        Spacer(Modifier.weight(1f))
-        Surface(
-            onClick = onPost,
-            enabled = ready,
-            shape = CircleShape,
-            color = if (ready) accent else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (ready) accentInk else MaterialTheme.colorScheme.onSurfaceVariant
-        ) {
-            Text(
-                text = if (posting) "Posting…" else "Post",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(horizontal = 22.dp, vertical = 11.dp)
-            )
-        }
-    }
-}
-
-/**
- * NOTE │ QUOTE — two words with an accent underline, not a rail of pills.
- *
- * The distinction is named out loud because the two outcomes are genuinely
- * different (a quote carries an author; a note does not), which is exactly the
- * case accessibility guidance asks a flow to label rather than imply. It only
- * appears when the member's door left the choice open.
- */
-@Composable
-private fun PostKindSwitch(
-    kind: String,
-    accent: Color,
-    onSelect: (String) -> Unit
-) {
-    Row(
-        modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        PostKindWord("Note", kind == KIND_NOTE, accent) { onSelect(KIND_NOTE) }
-        PostKindWord("Quote", kind == KIND_QUOTE, accent) { onSelect(KIND_QUOTE) }
-    }
-}
-
-@Composable
-private fun PostKindWord(
-    label: String,
-    selected: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClickLabel = label, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 6.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-            ),
-            color = if (selected) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(4.dp))
-        Box(
-            modifier = Modifier
-                .height(2.dp)
-                .width(if (selected) 18.dp else 0.dp)
-                .background(accent, CircleShape)
-        )
-    }
-}
 
 /** The page: one surface, generous type, nothing inside it that is a setting. */
 @Composable
@@ -1007,144 +934,243 @@ private fun PostCreditLine(
     }
 }
 
-/** The caption: a line under the page, under a hairline, always optional. */
-@Composable
-private fun PostCaptionLine(
-    value: String,
-    onValueChange: (String) -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-        )
-        Spacer(Modifier.height(10.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
-            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurfaceVariant),
-            keyboardOptions = KeyboardOptions(
-                capitalization = KeyboardCapitalization.Sentences,
-                imeAction = ImeAction.Default
-            ),
-            decorationBox = { inner ->
-                Box {
-                    if (value.isBlank()) {
-                        Text(
-                            text = "Add a caption",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
-                    }
-                    inner()
-                }
-            }
-        )
-    }
-}
+
 
 /**
- * THE DOCK — the composer's only chrome, floating over the page.
+ * THE ADD BAR — one action that opens the rest (v533).
  *
- * Three things a post can gain, and nothing else: what it is about, a picture,
- * and how a topic card looks. It stays put while the page scrolls and rides
- * above the keyboard, so an optional thing is never more than one tap from the
- * sentence being written — progressive disclosure with the door in reach.
+ * The v531 composer kept three glyph buttons in a permanent dock, which meant
+ * three controls were always on screen for things most posts never use. Now there
+ * is a single `Add`: tapped, it opens the four things a post can gain — a photo, a
+ * link, a subject, a source — and the topic card's Look door appears only once
+ * there is a card to look at. Closed, the bar is one pill again.
  *
- * The character count appears only when the limit is genuinely close (research:
- * a count that is always visible is noise; a count that arrives late is a
- * warning). The glass is the app's own simulated coat rather than a refracting
- * `drawBackdrop`: a full-screen Dialog sits outside the NavHost's capture, and
- * sampling it from here is the cyclic render node that crashed the Social page.
+ * The count rides beside it and only inside the last 80 characters (research: a
+ * permanent count is noise, a late one is a warning).
  */
 @Composable
-private fun PostDock(
+private fun PostAddBar(
     modifier: Modifier = Modifier,
     accent: Color,
-    showSubject: Boolean,
-    subjectSet: Boolean,
-    pictureSet: Boolean,
-    showLook: Boolean,
+    open: Boolean,
     remaining: Int,
-    onSubject: () -> Unit,
-    onPicture: () -> Unit,
+    hasTopic: Boolean,
+    hasPicture: Boolean,
+    hasLink: Boolean,
+    hasSource: Boolean,
+    onToggle: () -> Unit,
+    onPhoto: () -> Unit,
+    onLink: () -> Unit,
+    onTopic: () -> Unit,
+    onSource: () -> Unit,
     onLook: () -> Unit
 ) {
-    Row(
-        modifier = modifier
-            .curioDarkGlow(12.dp, CircleShape)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 8.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (showSubject) {
-            PostDockButton(
-                icon = CurioIcons.AutoAwesome,
-                label = "Subject",
-                accent = accent,
-                filled = subjectSet,
-                onClick = onSubject
-            )
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (open) {
+            Row(
+                modifier = Modifier
+                    .curioDarkGlow(10.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PostAddAction("photo_library", "Photo", accent, hasPicture, onPhoto)
+                PostAddAction("link", "Link", accent, hasLink, onLink)
+                PostAddAction("auto_awesome", "Subject", accent, hasTopic, onTopic)
+                PostAddAction("format_quote", "Source", accent, hasSource, onSource)
+                if (hasTopic) PostAddAction("palette", "Look", accent, false, onLook)
+            }
+            Spacer(Modifier.height(10.dp))
         }
-        PostDockButton(
-            icon = CurioIcons.PhotoLibrary,
-            label = "Picture",
-            accent = accent,
-            filled = pictureSet,
-            onClick = onPicture
-        )
-        if (showLook) {
-            PostDockButton(
-                icon = CurioIcons.Palette,
-                label = "Look",
-                accent = accent,
-                filled = false,
-                onClick = onLook
-            )
-        }
-        if (remaining in 1..80) {
-            Text(
-                text = "$remaining",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = if (remaining <= 20) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp, end = 8.dp)
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (remaining in 1..80) {
+                Text(
+                    text = "$remaining",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (remaining <= 20) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Surface(
+                onClick = onToggle,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 11.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CurioIcon(
+                        name = if (open) CurioIcons.Close else CurioIcons.Add,
+                        contentDescription = if (open) "Close the add menu" else "Add to the post",
+                        tint = accent,
+                        size = 19.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = if (open) "Done" else "Add",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun PostDockButton(
+private fun PostAddAction(
     icon: String,
     label: String,
     accent: Color,
-    filled: Boolean,
+    on: Boolean,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(46.dp)
             .clip(CircleShape)
-            .background(if (filled) accent.copy(alpha = 0.16f) else Color.Transparent)
+            .background(if (on) accent.copy(alpha = 0.16f) else Color.Transparent)
             .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         CurioIcon(
             name = icon,
             contentDescription = label,
-            tint = if (filled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (on) accent else MaterialTheme.colorScheme.onSurfaceVariant,
             size = 21.dp
         )
     }
+}
+
+/**
+ * THE LINK, AS A CHIP (v533).
+ *
+ * A link is not a post type — it is a URL in the words. The chip appears the moment
+ * one is typed or added, names only the host, and its × removes it from the text.
+ * Nothing is fetched: the sheet never asks the network what a URL is, so adding a
+ * link cannot stall the composer or leak where the writer is pasting from.
+ */
+@Composable
+private fun PostLinkChip(
+    url: String,
+    accent: Color,
+    onRemove: () -> Unit
+) {
+    val host = remember(url) {
+        runCatching { android.net.Uri.parse(url).host }.getOrNull()
+            .orEmpty()
+            .removePrefix("www.")
+            .ifBlank { url }
+    }
+    Surface(
+        shape = CircleShape,
+        color = accent.copy(alpha = 0.12f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CurioIcon(
+                name = "link",
+                contentDescription = null,
+                tint = accent,
+                size = 16.dp
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = host,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = "Remove the link", onClick = onRemove),
+                contentAlignment = Alignment.Center
+            ) {
+                CurioIcon(
+                    name = CurioIcons.Close,
+                    contentDescription = "Remove the link",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    size = 15.dp
+                )
+            }
+        }
+    }
+}
+
+/** Paste a link. It is added to the words, which is where a link lives. */
+@Composable
+private fun LinkPrompt(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = curioDialogContainerColor(),
+        shape = CurioDialogShape,
+        title = {
+            Text(
+                text = "Add a link",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        },
+        text = {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                decorationBox = { inner ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                            if (value.isBlank()) {
+                                Text(
+                                    text = "Paste a link",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            inner()
+                        }
+                    }
+                }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onAdd, colors = curioDialogActionButtonColors()) {
+                Text("Add", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, colors = curioDialogActionButtonColors()) {
+                Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    )
 }
 
 /**
