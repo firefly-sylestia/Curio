@@ -56,9 +56,8 @@ import com.curio.app.navigation.CurioRoutes
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcons
 import kotlinx.coroutines.delay
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -428,8 +427,8 @@ fun SupportScreen(navController: NavController) {
             // the back pill refracts them through REAL liquid glass.
             // v-tablet — pinned overlay is phone-only; wide windows scroll
             // the hero as the list's first item instead.
-            CurioFloatingHeader(
-                progress = heroFloatProgress(listState),
+            CurioTearHeader(
+                state = listState,
                 restingFill = settingsRoseAccent(),
                 title = "Support & diagnostics",
                 onBack = { navController.popBackStack() },

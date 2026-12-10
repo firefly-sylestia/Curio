@@ -70,9 +70,8 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionColor
@@ -401,8 +400,8 @@ fun ChatsScreen(navController: NavController) {
             }
         }
 
-        CurioFloatingHeader(
-            progress = heroFloatProgress(listState),
+        CurioTearHeader(
+            state = listState,
             restingFill = settingsRoseAccent(),
             title = "Chats",
             onBack = { navController.popBackStack() },

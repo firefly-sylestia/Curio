@@ -102,10 +102,9 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioBackButton
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.CurioGlassToolbar
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.components.CurioPillHeader
 import com.curio.app.ui.components.CurioSearchField
 import com.curio.app.ui.components.curioSearchFill
@@ -1245,8 +1244,8 @@ fun SettingsHubScreen(navController: NavController) {
         )
         // v527 — THE PILLS STAY: the hero scrolls away, its back pill and title
         // keep floating over the page as real glass (the Home handoff).
-        CurioFloatingHeader(
-            progress = heroFloatProgress(gridState),
+        CurioTearHeader(
+            state = gridState,
             restingFill = settingsRoseAccent(),
             title = "Settings",
             onBack = { navController.popBackStack() },

@@ -69,9 +69,8 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioColors
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -569,8 +568,8 @@ fun UpdatesScreen(navController: NavController) {
             // the back pill refracts them through REAL liquid glass.
             // v-tablet — pinned overlay is phone-only; wide windows scroll
             // the hero as the list's first item instead.
-            CurioFloatingHeader(
-                progress = heroFloatProgress(listState),
+            CurioTearHeader(
+                state = listState,
                 restingFill = settingsRoseAccent(),
                 title = "Updates",
                 onBack = { navController.popBackStack() },

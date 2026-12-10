@@ -50,11 +50,12 @@ import kotlin.math.roundToInt
  * and make sure its liquid glass and when they are resting they are the background
  * color and smoothly fades to liquid glass like home page hero"*.
  *
- * So there is ONE recipe for every hero that scrolls away, and it has two halves:
- * [FullBleedHeroItem] draws the hero the way Home draws its banner (edge to edge, never
- * inside the list's 16dp gutter), and [CurioFloatingHeader] keeps the page's own pills
- * floating once the hero has gone — solid page fill at rest, real liquid glass as the
- * page scrolls, the same handoff Home's hero pills make.
+ * So there is ONE recipe for every hero that scrolls away: [FullBleedHeroItem]
+ * draws the hero the way Home draws its banner (edge to edge, never inside the
+ * list's 16dp gutter), and [heroFloatProgress] is the handoff that the pinned
+ * header ([CurioTearHeader], its own file) reads to know when the hero has gone.
+ * v529 — the floating bar this file used to hold is deleted: the pinned header is
+ * the torn slip in `CurioTearHeader.kt`, which carries the same program.
  */
 
 /**
@@ -144,141 +145,4 @@ fun heroFloatProgress(
     val donePx = (first.size.height - barClearancePx).coerceAtLeast(1f)
     val startPx = (donePx - revealPx).coerceAtLeast(0f)
     return ((travel - startPx) / (donePx - startPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
-}
-
-/**
- * The page's pills, still floating after the hero has scrolled away.
- *
- * Pass it as a SIBLING of the list (never inside the captured subtree) so its glass can
- * sample what the page has behind it. At `progress == 0` it draws nothing. As the hero
- * leaves it fades in wearing the page's OWN fill ([restingFill]) and then crossfades
- * into the app's liquid glass — the same resting-solid → glass handoff Home's hero
- * pills make, instead of a translucent slab appearing out of nowhere.
- *
- * [row] is for a page whose hero's important controls are a ROW rather than a title
- * (the Social wall's Chats / Friends / You / Activity doors); it replaces the
- * title + trailing content inside the bar.
- */
-@Composable
-fun CurioFloatingHeader(
-    progress: Float,
-    restingFill: Color,
-    title: String? = null,
-    onBack: (() -> Unit)? = null,
-    trailing: (@Composable (ink: Color) -> Unit)? = null,
-    row: (@Composable (ink: Color) -> Unit)? = null,
-    glassBackdrop: LayerBackdrop? = null,
-    modifier: Modifier = Modifier
-) {
-    if (progress <= 0.001f) return
-    // The bar's own arrival is the progress; the glazing comes on over its second
-    // half, which is what makes the resting state read as the page and the scrolled
-    // state read as glass.
-    val fade = progress
-    val glassAlpha = ((progress - 0.35f) / 0.65f).coerceIn(0f, 1f)
-    val shape = RoundedCornerShape(18.dp)
-    val ink = MaterialTheme.colorScheme.onSurface
-    val barHeight = if (row != null) 58.dp else 52.dp
-    val glassMod = if (isLiquidGlassPillsActive() && glassBackdrop != null) {
-        Modifier.liquidGlassCapsule(
-            container = restingFill.copy(alpha = 0.92f),
-            washAlpha = 0.60f,
-            backdrop = glassBackdrop,
-            shape = shape,
-            blurMultiplier = 1.6f
-        )
-    } else if (isLiquidGlassRequested()) {
-        Modifier
-            .clip(shape)
-            .fauxGlassCapsule(restingFill, corner = 18.dp)
-    } else {
-        Modifier
-            .clip(shape)
-            .background(restingFill)
-    }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .graphicsLayer { alpha = fade }
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (onBack != null) {
-                CurioBackButton(
-                    onClick = onBack,
-                    containerColor = restingFill,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    shadowElevation = 6.dp,
-                    disableRipple = true
-                )
-                Spacer(Modifier.width(8.dp))
-            }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(barHeight)
-            ) {
-                // Resting layer — the page's own colour, so the bar is an extension of
-                // the page until the glazing takes over.
-                if (glassAlpha < 1f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = 1f - glassAlpha }
-                            .clip(shape)
-                            .background(restingFill)
-                    )
-                }
-                if (glassAlpha > 0f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = glassAlpha }
-                            .then(glassMod)
-                    )
-                }
-                if (row != null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) { row(ink) }
-                } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(start = 16.dp, end = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (title != null) {
-                            Text(
-                                title,
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                        } else {
-                            Spacer(Modifier.weight(1f))
-                        }
-                        if (trailing != null) {
-                            Spacer(Modifier.width(8.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) { trailing(ink) }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }

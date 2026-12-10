@@ -45,9 +45,8 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.curio.app.ui.theme.CurioIcons
@@ -261,8 +260,8 @@ fun SocialExploreScreen(navController: NavController) {
             }
         }
 
-        CurioFloatingHeader(
-            progress = heroFloatProgress(listState),
+        CurioTearHeader(
+            state = listState,
             restingFill = settingsRoseAccent(),
             title = "Explore",
             onBack = { navController.popBackStack() },

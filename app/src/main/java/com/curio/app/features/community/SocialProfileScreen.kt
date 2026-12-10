@@ -79,9 +79,8 @@ import com.curio.app.ui.components.CurioDropdownMenu
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.curioPressClickable
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionButtonColors
@@ -433,8 +432,8 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
             }
         }
 
-        CurioFloatingHeader(
-            progress = heroFloatProgress(gridState),
+        CurioTearHeader(
+            state = gridState,
             restingFill = settingsRoseAccent(),
             title = person?.label ?: "Profile",
             onBack = { navController.popBackStack() },

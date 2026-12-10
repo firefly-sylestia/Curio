@@ -94,10 +94,9 @@ import com.curio.app.navigation.CurioRoutes
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.CurioNavTint
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ShareCardAspect
 import com.curio.app.ui.components.ShareCardStyle
@@ -769,8 +768,8 @@ fun CommunityScreen(navController: NavController) {
         // v527 — THE DOORS STAY. The hero scrolls away with the wall now, so the
         // few controls that belong to the page itself keep floating: the four
         // doors, on real glass, rising out of the banner's own colour.
-        CurioFloatingHeader(
-            progress = heroFloatProgress(listState),
+        CurioTearHeader(
+            state = listState,
             restingFill = settingsRoseAccent(),
             onBack = if (asTab) null else ({ navController.popBackStack() }),
             row = { ink -> doorsFooter(ink) },

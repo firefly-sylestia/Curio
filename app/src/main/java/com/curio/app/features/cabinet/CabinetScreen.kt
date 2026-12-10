@@ -108,10 +108,9 @@ import com.curio.app.ui.components.CurioNavTint
 import com.curio.app.ui.components.CurioSearchField
 import com.curio.app.ui.components.curioSearchFill
 import com.curio.app.ui.components.CurioTwoStepDeleteDialog
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.CurioVerticalScrollIndicator
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.glyphWatermarkDepthScale
 import com.curio.app.ui.components.isLiquidGlassPillsActive
@@ -857,8 +856,8 @@ fun CabinetScreen(navController: NavController) {
 
         // v527 — the hero leaves with the grid; its back pill and title keep
         // floating as real glass over the cards (the Home handoff).
-        CurioFloatingHeader(
-            progress = heroFloatProgress(gridState),
+        CurioTearHeader(
+            state = gridState,
             restingFill = heroPageBackground(),
             title = cabinetTitle,
             onBack = { navController.popBackStack() },

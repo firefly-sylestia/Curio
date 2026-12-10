@@ -109,9 +109,8 @@ import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioLanguagePickerDialog
 import com.curio.app.ui.components.CurioTranslationDownloadDialog
 import com.curio.app.ui.components.CurioWatermarkBackdrop
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.CurioMotion
@@ -1070,8 +1069,8 @@ onSuccess = {
 
         // v527 — the peer's hero scrolls away with the thread; the name and the
         // mute pill keep floating as real glass.
-        CurioFloatingHeader(
-            progress = heroFloatProgress(listState),
+        CurioTearHeader(
+            state = listState,
             restingFill = settingsRoseAccent(),
             title = person?.label ?: fallback,
             onBack = { navController.popBackStack() },

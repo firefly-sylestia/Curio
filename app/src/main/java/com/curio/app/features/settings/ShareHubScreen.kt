@@ -60,9 +60,8 @@ import com.curio.app.ui.components.ShareCardAspect
 import com.curio.app.ui.components.ShareCardStyle
 import com.curio.app.ui.components.signatureClassicAvailable
 import com.curio.app.ui.components.TopicShareCard
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.categoryInk
@@ -396,8 +395,8 @@ fun ShareHubScreen(navController: NavController) {
                 .fillMaxHeight()
                 .padding(top = 10.dp, bottom = 16.dp)
         )
-        CurioFloatingHeader(
-            progress = heroFloatProgress(gridState),
+        CurioTearHeader(
+            state = gridState,
             restingFill = settingsRoseAccent(),
             title = "Share hub",
             onBack = { navController.popBackStack() },

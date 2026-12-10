@@ -1,3 +1,55 @@
+## §131 — ONE TEAR, TWO SIZES: THE SHARED HEADER REBUILT (v529 / `1.5.18` / `20260987`)
+
+> "okay we are gonna work on the app header, this time a totally new and shared with much better look and
+> better design. you have to imagine a new one. but with same tear design. but dynamic collapsing into small
+> tear morphing and beautiful, icons staying on the tear and slowly popping up while i scroll and staying
+> pinned and good position. start the work its universal shared header with dynamic and better tablet and
+> phone support. sooo it should be faster and also better compatiblity matching with the ui and pages."
+> then, mid-work: "remeber dont get included by old headers"
+
+**A NEW HEADER, NOT A REWORK.** `CurioTearHeader` (`ui/components/CurioTearHeader.kt`) is written from
+scratch and the old bar is DELETED — `CurioScrollingHero.kt` now holds only `FullBleedHeroItem` and
+`heroFloatProgress`, and the 27 pages that pinned the bar all pass their list/grid state to the new one
+(the old call shape was uniform, so the swap was mechanical: `progress = heroFloatProgress(state)` became
+`state = state`).
+
+**WHAT IT IS.** A TORN SLIP hanging from the window's top edge. The page's tear banner still scrolls away
+as item 0; the slip is what stays, and it is drawn in the same paper language so the handoff reads as one
+tear tightening rather than two surfaces swapping:
+
+- **The tear MORPHS.** The bottom edge is a continuous seeded three-octave wave field (never a random
+  polyline, so it never re-rolls): it arrives DEEP (14dp of teeth, the banner's own depth) and settles
+  SHALLOW (7dp). A paper lip sits under the seam when `heroTearSheetState` is on, and a black hairline rim
+  keeps the slip sitting ON the page.
+- **The icons live ON the tear.** The back chevron, the title and the page's action pills are inside the
+  slip (the old bar kept the back disc outside it), and they POP IN one after another — each group has its
+  own window of progress, so scrolling raises them in order instead of fading one slab.
+- **It runs behind the status bar**, exactly as the heroes do, so it is a sheet torn off the page's top
+  edge rather than a bar floating under the status bar. Its fill is the page's hero colour first and the
+  app's liquid glass second; the ink is resolved from the fill's luminance and crossfades with the glass.
+- **Tablet and phone.** The tear spans the window; the CONTENT is capped at 820dp and centred. A compact
+  window gets a 46dp slip and a 9dp tear instead of 52/14.
+
+**FASTER, BY CONSTRUCTION.** The slip's box is a FIXED footprint at every progress — the morph is two
+paths plus `graphicsLayer` alphas, so scrolling never re-measures the header; the path is built from the
+`Canvas`'s own size (never a composition-time width), so a resize costs one more draw; the shape caches its
+outline per size for the shadow and the glass coat.
+
+**DELIBERATELY NOT TOUCHED.** The expanded banner (`SettingsHeroHeader`) keeps its design — this pass is the
+header that STAYS, and re-drawing the banner is a separate, larger change (28 screens' hero content slots
+ride that one function). Say the word and it is the next pass.
+
+**VERIFIED:** a string/comment-aware brace, paren and bracket scan over all 334 Kotlin files is clean for
+every file this change touches (the four unbalanced hits it reports are pre-existing files not touched here:
+`BookReaderScreen`, `ReaderOfflineDictionary`, `ReaderDictionary`, `CurioConfetti`, whose char/template
+literals the scanner mis-reads); no `CurioFloatingHeader` reference is left anywhere; no `progress =` call
+site is left; `heroFloatProgress` is now used only by the new header. State `1.5.17 → 1.5.18`, code
+`20260986 → 20260987`, `changelogs/20260987.txt` carried forward (the previous file untouched).
+**NOT COMPILED** (no Android SDK here — CI is the compile) and **NOT SEEN ON A DEVICE**: the tear morph, the
+staggered pops and the seam at the status bar are exactly what to look at.
+
+---
+
 ## §130 — RICH PIXELS, ONE SOCIAL ENTRY, A POST'S AGE, AND A NAV BAR THAT RESTS SMALL (v528 / `1.5.16` / `20260985`)
 
 > "make the curio pixel rich and ultra the default remove the pixel 16. and fix the notification and add post

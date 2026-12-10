@@ -77,9 +77,8 @@ import com.curio.app.ui.components.ShareCardStyle
 import com.curio.app.ui.components.TopicShareCard
 import com.curio.app.ui.components.curioPressClickable
 import com.curio.app.ui.components.shareComposableCard
-import com.curio.app.ui.components.CurioFloatingHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
-import com.curio.app.ui.components.heroFloatProgress
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionButtonColors
@@ -448,8 +447,8 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
             }
         }
 
-        CurioFloatingHeader(
-            progress = heroFloatProgress(listState),
+        CurioTearHeader(
+            state = listState,
             restingFill = settingsRoseAccent(),
             title = "Card",
             onBack = { navController.popBackStack() },
