@@ -58,13 +58,21 @@ val MaterialSymbolsFilledFontFamily: FontFamily = FontFamily(
         R.font.material_symbols_outlined,
         FontWeight.Normal,
         FontStyle.Normal,
-        FontVariation.Settings(FontVariation.Setting("FILL", 1f))
+        // CI v532: the resId overload is (resId, weight, style, loadingStrategy,
+        // variationSettings) — positional here landed the Settings in the
+        // loadingStrategy slot ("actual type is 'FontVariation.Settings', but
+        // 'FontLoadingStrategy' was expected"). Name it.
+        variationSettings = FontVariation.Settings(FontVariation.Setting("FILL", 1f))
     ),
     Font(
         R.font.material_symbols_outlined,
         FontWeight.Bold,
         FontStyle.Normal,
-        FontVariation.Settings(FontVariation.Setting("FILL", 1f))
+        // CI v532: the resId overload is (resId, weight, style, loadingStrategy,
+        // variationSettings) — positional here landed the Settings in the
+        // loadingStrategy slot ("actual type is 'FontVariation.Settings', but
+        // 'FontLoadingStrategy' was expected"). Name it.
+        variationSettings = FontVariation.Settings(FontVariation.Setting("FILL", 1f))
     )
 )
 
