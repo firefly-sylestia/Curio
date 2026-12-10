@@ -131,7 +131,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -517,7 +517,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       # THREE DELIBERATE DIFFERENCES FROM THE BUILD JOB'S SETUP, and each one is
       # the member's "faster with cache or something" answered honestly rather

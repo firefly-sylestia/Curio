@@ -15,6 +15,19 @@ Nothing was deleted: the glass/floating toolbars (`CurioGlassToolbar`, `CurioGla
 `CurioPillHeader`) are untouched too — the member's "dont remove it then" landed before any of that.
 **NOT COMPILED, NOT SEEN.**
 
+**The first compile said one thing, and it was arithmetic.** CI run `48501520745` died in
+`:app:compileCoreReleaseKotlin` on `CurioTearHeader.kt:184` — `Cannot infer type for type parameter 'R'`
+over `(1f - titleIn) * 10.dp`. `Dp.times(Float)` exists; `Float.times(Dp)` does not, so the receiver has to
+be the `Dp`: now `10.dp * (1f - titleIn)`. Nothing else failed — both variants reported the same single
+error, which also means the `heroFloatProgress(LazyGridState)` overload and every `CurioBackButton`
+argument the header passes resolved. `1.5.31` / `20261000`.
+
+**Lint is still its own story.** Every build in this stretch has had `lintCoreRelease` / `lintFullRelease`
+die before producing a finding: *Can't initialize detector com.android.tools.lint.checks.InferredThreadDetector*
+— the AGP 9 lint daemon fault on JDK 17 (Google issues 522845800 / 542665433). The `WrongThread` disable
+did not help (the detector cannot even be constructed), so this push moves the two CI jobs to **JDK 21** as
+the next test. `sourceCompatibility`/`jvmTarget` stay 17 — only the JVM running Gradle changes.
+
 ---
 
 ## §139 — UPGRADES, PREDICTIVE BACK, DIRECT COMPOSER, AND A SUBJECT YOU CAN UNSET (v535)

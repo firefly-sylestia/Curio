@@ -181,7 +181,7 @@ fun CurioTearHeader(
     val fillIn = (p / 0.18f).coerceIn(0f, 1f)
     val titleIn = ((p - 0.04f) / 0.30f).coerceIn(0f, 1f)
     val titleScale = 1.14f + (1f - 1.14f) * titleIn
-    val titleDropPx = with(density) { ((1f - titleIn) * 10.dp).toPx() }
+    val titleDropPx = with(density) { (10.dp * (1f - titleIn)).toPx() }
 
     // Ink follows the sheet: light type on a dark page colour, the app's own ink on
     // a light one — never a fixed white "and hope".
