@@ -475,6 +475,9 @@ private val FloatingPillCollapsedWidth = 42.dp
 // ~460ms to match (see CurioNavHost).
 private val PillWidthSpring = spring<Dp>(dampingRatio = 1f, stiffness = 120f)
 private val PillColorSpring = spring<Color>(dampingRatio = 1f, stiffness = 120f)
+// v530 — the mark fades on a FLOAT spring; passing the Color spec to
+// `animateFloatAsState` is a type error (CI caught it).
+private val PillMarkSpring = spring<Float>(dampingRatio = 1f, stiffness = 120f)
 private val PillExpandSpring = spring<IntSize>(dampingRatio = 1f, stiffness = 120f)
 
 // v208e — how long the collapsed pill bar stays composed after the route
@@ -548,7 +551,6 @@ fun CurioFloatingNavBar(
     // "is always resting" and should not be. So the resting state IS the full
     // size now, and the small state is the SCROLLING-DOWN state — touching it (or
     // scrolling back up) opens it again. See [CurioNavScroll].
-    val barExpanded = barPressed || !CurioNavScroll.minimised
     // ── v528 — AND THE SIZE IS A REAL LAYOUT, NOT A SCALE ────────────
     //
     // The member: *"the resting position of the nav bar should be minimise and
@@ -568,6 +570,11 @@ fun CurioFloatingNavBar(
     // size on release.
     val barInteraction = remember { MutableInteractionSource() }
     val barPressed by barInteraction.collectIsPressedAsState()
+    // v530 — the bar opens for as long as a finger is on it, and the small size
+    // belongs to the SCROLLING-DOWN state only (see `CurioNavScroll`). Declared
+    // here because it reads `barPressed`, which exists only once the bar's own
+    // interaction source does.
+    val barExpanded = barPressed || !CurioNavScroll.minimised
     val restPill = if (compactWindow) 42.dp else 46.dp
     val fullPill = if (compactWindow) CompactPillSize else FloatingPillSize
     val pillSize by animateDpAsState(
@@ -834,7 +841,7 @@ private fun FloatingNavPill(
     // tab that is no longer selected.
     val markOn by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = PillColorSpring,
+        animationSpec = PillMarkSpring,
         label = "floatingNavPillMark"
     )
     val iconTint by animateColorAsState(

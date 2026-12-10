@@ -368,14 +368,19 @@ fun CurioIcon(
             textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false,
-            style = TextStyle(
+            // v532 — `copy`, not the constructor: the primary `TextStyle(...)`
+            // overload the compiler picked does not carry `lineHeight` or
+            // `fontVariationSettings` (CI: "No value passed for parameter
+            // 'spanStyle'"). `copy` mirrors every field.
+            //
+            // NO FONT PADDING. Material Symbols carry extra leading above and
+            // below the em box, so a glyph laid out at exactly the requested
+            // size sits LOW inside it — inside a pill (whose shape clips) that
+            // shaved the bottom off the icon. With the padding gone the ink
+            // centring below is exact, so the ink never leaves the box the
+            // caller gave it.
+            style = TextStyle.Default.copy(
                 lineHeight = iconSp,
-                // NO FONT PADDING. Material Symbols carry extra leading above
-                // and below the em box, so a glyph laid out at exactly the
-                // requested size sits LOW inside it — inside a pill (whose
-                // shape clips) that shaved the bottom off the icon. With the
-                // padding gone the ink centring below is exact, so the ink
-                // never leaves the box the caller gave it.
                 platformStyle = PlatformTextStyle(includeFontPadding = false),
                 fontVariationSettings = if (filled) NavIconFilledSettings else null
             ),
