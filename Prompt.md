@@ -1,3 +1,21 @@
+## §138 — THE WALL READS LINKS AS LINKS (v534, COMMITTED, NOT PUSHED)
+
+A link post stores its URL in the words (`CommunityCardDraft` has no link field — see §137), which made
+every URL dead grey text on the wall. `linkifiedBody` in `CurioTranslatedText.kt` now builds the body as an
+`AnnotatedString` with a `LinkAnnotation.Url` per `https?://…`, styled from the surface's own ink with an
+underline so a link is a link without adding a second accent to a post. `Text` opens it via the platform
+handler. One renderer covers posts, captions, replies and messages, so this was a single change rather than
+a per-screen one.
+
+Deliberately no network: no metadata, favicon or title fetch. Trailing `.,;:!?)]}` are trimmed off the URL
+and kept in the sentence, so `see https://a.b.` links the host and keeps the full stop.
+
+**VERIFIED:** brace/paren/bracket scan clean (my first scan's −1 was a lexer false alarm over the char
+literals `')'`/`']'`/`'}'` in `trimEnd`); only `getValue`/`setValue` read as unused (the `by` delegation).
+**NOT COMPILED, NOT SEEN.**
+
+---
+
 ## §137 — THE POST FLOW, RESEARCHED AND REBUILT WITHOUT MODES (v533, COMMITTED, NOT PUSHED)
 
 > answers given: scope = "interaction, visual and totally new look and flow to posting"; formats = Note,

@@ -11747,3 +11747,9 @@ accumulated travel to `onStep` in one call, so a fast flick stepped the month up
   **Drafts are one key now:** saved and cleared under `KIND_NOTE`, because there is one composer; the
   POST's own kind still comes from the derivation above. `onPost(draft, repostOf, draftKey)` is unchanged.
   Always-on, by the member's choice — no experiment toggle.
+  **Links become links on the wall (v534).** `CurioTranslatedText.linkifiedBody` annotates every
+  `https?://…` as a `LinkAnnotation.Url` (opened by the platform handler, tinted with the surface's
+  own ink, underlined), so a link post reads as a link without a second accent. It is a STRING
+  operation — no metadata, favicon or title fetch — so a wall never waits on the network to draw.
+  Trailing sentence punctuation stays with the sentence. Fix link rendering HERE, not per screen:
+  every body, caption, reply and message already goes through this one renderer.

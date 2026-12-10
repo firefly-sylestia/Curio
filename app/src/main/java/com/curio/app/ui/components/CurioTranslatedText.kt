@@ -33,6 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,6 +107,43 @@ import kotlinx.coroutines.withTimeoutOrNull
  * @param onHold fired when the hold happens, so a surface can reveal its own
  *   silently-kept actions (the post page's Share) at the same moment.
  */
+/**
+ * THE BODY, WITH ITS LINKS LIVE (v534).
+ *
+ * A link post is a note whose words contain a URL — `CommunityCardDraft` has no
+ * link field, so the URL IS the content. This turns each one into a real
+ * `LinkAnnotation.Url`, which `Text` opens through the platform handler, and tints
+ * it with the surface's own ink colour so it reads as a link without becoming a
+ * second accent in a post.
+ *
+ * Deliberately NOT a network lookup: no metadata, no favicon, no title fetching.
+ * Linkifying is a string operation, so a wall of posts never waits on the network
+ * to draw, and nothing about where a member pasted from leaves the device.
+ *
+ * Trailing sentence punctuation is handed back to the sentence: `see https://a.b.`
+ * links `https://a.b` and keeps the full stop on the page where it belongs.
+ */
+private val BodyLinkRegex = Regex("""https?://[^\s]+""")
+
+internal fun linkifiedBody(text: String, linkColor: Color): AnnotatedString {
+    if (!text.contains("://")) return AnnotatedString(text)
+    val styles = TextLinkStyles(
+        style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
+    )
+    return buildAnnotatedString {
+        var cursor = 0
+        for (match in BodyLinkRegex.findAll(text)) {
+            val raw = match.value
+            val url = raw.trimEnd('.', ',', ';', ':', '!', '?', ')', ']', '}')
+            append(text.substring(cursor, match.range.first))
+            withLink(LinkAnnotation.Url(url = url, styles = styles)) { append(url) }
+            append(raw.substring(url.length))
+            cursor = match.range.last + 1
+        }
+        append(text.substring(cursor))
+    }
+}
+
 @Composable
 fun CurioTranslatedText(
     text: String,
@@ -174,8 +218,13 @@ fun CurioTranslatedText(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 4.dp)
     ) {
+        // v534 — THE BODY READS ITS LINKS. A link post stores its URL in the words
+        // (there is no link field in the card), so without this a URL is dead grey
+        // text on the wall. Every body this app draws goes through here — posts,
+        // captions, replies, messages — so one annotation makes them all live.
+        val shownText = translation?.takeUnless { showOriginal }?.text ?: text
         Text(
-            text = translation?.takeUnless { showOriginal }?.text ?: text,
+            text = remember(shownText, color) { linkifiedBody(shownText, color) },
             style = style,
             color = color,
             maxLines = maxLines,
