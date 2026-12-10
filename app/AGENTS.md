@@ -11766,3 +11766,17 @@ accumulated travel to `onStep` in one call, so a fast flick stepped the month up
   two animations fighting, which is the "broken and ugly" gesture. `AndroidManifest` also states
   `android:enableOnBackInvokedCallback="true"` explicitly. **Never add an activity-level back animation
   or `overridePendingTransition`**: it would fight the gesture preview again.
+- **THE PAGE TOP AREA IS A TORN SHEET (v536).** `CurioTearHeader` + `CurioTearSurface`,
+  used by all 28 pages. The bar is the page's own hero colour ending in a hand-torn
+  fibre foot (`CurioTearSurface`), pinned as a sibling of the scrolling list, and the
+  collapse is ONE [progress] morph: the strip's height (92→56dp, 74→48 compact), the
+  tear's depth (9dp rough → 0.7dp hairline) and the title (1.14×, 10dp low → 1.0 on
+  baseline). Back/trailing are laid out once in final position and only become
+  legible. The sheet runs BEHIND the status bar: the inset pads the CONTENT, never the
+  surface, so there is no colour gap above the header. `glassBackdrop` is accepted for
+  call-shape compatibility and unused — a refracting pass needs a shape, and the point
+  of this design is a torn edge, not a drawn one.
+  **The old `CurioPageHeader` (v532 scrim) is deliberately still in the tree** on the
+  member's word ("keep the old page header until you see the new one") — do NOT delete
+  it and do NOT route pages back to it; when the member settles the new one, the old
+  file and this note go together.

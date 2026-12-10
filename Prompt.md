@@ -1,3 +1,22 @@
+## §140 — THE TEAR HEADER (v536)
+
+Member: *"complete overhaul for the pages top area … a newly improved shared header with beautifuly
+smooth morphing collapse and all, better edge to edge and all … using the tear style like the buttom
+tear but not using the old design or getting influcenced by it at all"*, then — asked what to remove —
+**"keep the old page header until you see the new one"**.
+
+Built `CurioTearSurface` (the torn foot, shared) and `CurioTearHeader` (the bar): pinned sibling, one
+`progress` driving height, tear depth and title scale together (all `graphicsLayer` — no re-measure), edge
+to edge with the inset on the content, and the back/trailing controls laid out once and only fading in.
+57 call sites across 29 files now call `CurioTearHeader`; `CurioPageHeader` (the v532 scrim) is untouched,
+per the answer, so the two can be compared.
+
+Nothing was deleted: the glass/floating toolbars (`CurioGlassToolbar`, `CurioGlassToolbarMorph`,
+`CurioPillHeader`) are untouched too — the member's "dont remove it then" landed before any of that.
+**NOT COMPILED, NOT SEEN.**
+
+---
+
 ## §139 — UPGRADES, PREDICTIVE BACK, DIRECT COMPOSER, AND A SUBJECT YOU CAN UNSET (v535)
 
 **Toolchain (no downgrades).** AGP 9.3.1 → **9.5.3** (Google's table: API 37.2 needs AGP ≥ 9.4.0; AGP 9.5

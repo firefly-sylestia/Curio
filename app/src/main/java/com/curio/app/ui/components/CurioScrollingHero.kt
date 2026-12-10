@@ -53,9 +53,9 @@ import kotlin.math.roundToInt
  * So there is ONE recipe for every hero that scrolls away: [FullBleedHeroItem]
  * draws the hero the way Home draws its banner (edge to edge, never inside the
  * list's 16dp gutter), and [heroFloatProgress] is the handoff that the pinned
- * header ([CurioPageHeader], its own file) reads to know when the hero has gone.
+ * header ([CurioTearHeader], its own file) reads to know when the hero has gone.
  * v529 — the floating bar this file used to hold is deleted: the pinned header is
- * the torn slip in `CurioPageHeader.kt`, which carries the same program.
+ * the torn slip in `CurioTearHeader.kt`, which carries the same program.
  */
 
 /**

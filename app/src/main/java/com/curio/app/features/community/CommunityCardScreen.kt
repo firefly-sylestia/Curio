@@ -77,7 +77,7 @@ import com.curio.app.ui.components.ShareCardStyle
 import com.curio.app.ui.components.TopicShareCard
 import com.curio.app.ui.components.curioPressClickable
 import com.curio.app.ui.components.shareComposableCard
-import com.curio.app.ui.components.CurioPageHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -447,7 +447,7 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
             }
         }
 
-        CurioPageHeader(
+        CurioTearHeader(
             state = listState,
             restingFill = settingsRoseAccent(),
             title = "Card",

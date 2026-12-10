@@ -55,7 +55,7 @@ import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
 import com.curio.app.ui.components.rememberCurioControlTick
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.curio.app.ui.components.CurioPageHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import androidx.compose.ui.draw.alpha
 import com.curio.app.ui.theme.CurioIcon
@@ -499,7 +499,7 @@ fun BookCoverHubScreen(navController: NavController) {
         }
         // Sticky hero — phone-only: wide windows scroll the hero as the
         // list's first item instead (v-tablet).
-        CurioPageHeader(
+        CurioTearHeader(
             state = listState,
             restingFill = settingsRoseAccent(),
             title = BookCoverFetch.TITLE,

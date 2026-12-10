@@ -78,7 +78,7 @@ import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.isLiquidGlassPillsActive
 import com.curio.app.ui.components.liquidGlassCapsule
-import com.curio.app.ui.components.CurioPageHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioDialogShape
 import com.curio.app.ui.theme.CurioIcon
@@ -341,7 +341,7 @@ fun RecycleBinScreen(navController: NavController) {
         }
 
         if (trashed.isNotEmpty()) {
-            CurioPageHeader(
+            CurioTearHeader(
                 state = listState,
                 restingFill = settingsRoseAccent(),
                 title = "Recycle bin",

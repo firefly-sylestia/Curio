@@ -39,7 +39,7 @@ import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioSettingsDivider
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
-import com.curio.app.ui.components.CurioPageHeader
+import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcons
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -435,7 +435,7 @@ fun UserExperimentsScreen(navController: NavController) {
                 }
             }
         }
-        CurioPageHeader(
+        CurioTearHeader(
             state = listState,
             restingFill = settingsRoseAccent(),
             title = "Experiments",
