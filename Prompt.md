@@ -1,3 +1,25 @@
+## §136 — THE FILLED GLYPH, DONE THE WAY COMPOSE ACTUALLY ALLOWS (v532, PUSHED)
+
+> "also wheres the post redesign questions and research plan. and also fix the previous build failure and push it
+> then we will work on the post flow redesign and not pushing it"
+
+**CI failed twice on one line, and the second attempt proved the first diagnosis wrong.** `TextStyle` has no
+`fontVariationSettings` field in Compose **1.11.2 or 1.13.1** — checked in the published `ui-text` sources of
+both, not assumed. The `FILL` axis belongs to `Font`/`FontFamily` (`Font(resId, weight, style,
+variationSettings)`), so `MaterialSymbolsFilledFontFamily` is now a second family over the SAME
+`material_symbols_outlined.ttf` with `FILL` pinned at 1, and `CurioIcon(filled = true)` selects it. The dead
+`NavIconFilledSettings` and its import are gone; the comments now say why the style route does not exist.
+
+**This push also carries §135's toolchain upgrade** (Kotlin 2.4.21, KSP 2.3.15, AGP 9.3.1, Gradle 9.7.0,
+Compose BOM 2026.12.00 / ui 1.13.1, backdrop 2.0.2). That was unavoidable: the fix sits on top of that commit,
+so a red build from here can come from either — the first errors will say which.
+
+**VERIFIED:** balance 0/0/0 on `CurioIcons.kt` and `CurioTypography.kt`; no `fontVariationSettings` left in
+code; both weights mirrored from the outlined family so no synthesised variable glyph. **NOT COMPILED here**;
+CI is the compile. State `1.5.23` / `20260992`.
+
+---
+
 ## §135 — EVERYTHING UPGRADED TO ITS NEWEST COMPATIBLE RELEASE (v532, COMMITTED, NOT PUSHED)
 
 > "update all the dependies and all upgrading everything" then "dont push this yet"
