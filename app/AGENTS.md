@@ -8756,9 +8756,11 @@ app/src/main/java/com/curio/app/
     `CurioGlassPills.backdrop` (NavHost-published LayerBackdrop via SideEffect, the CurioNavTint handoff
     pattern) + `Modifier.liquidGlassCapsule(container)` (vibrancy + blur(8) + lens(24), Highlight.Default
     rim, Shadow.Default, 40%-alpha container wash). Gate: `isLiquidGlassPillsActive()` = pref ON && API ≥ 31.
-    Dependency: `io.github.kyant0:backdrop:2.0.0` (Apache-2.0; v531 — the Compose Multiplatform
-    rewrite, whose public API is unchanged for every call site here. 2.0.0 is the newest release built
-    for Kotlin 2.3.21; 2.0.1/2.0.2 require Kotlin 2.4 and cannot be read by this project's compiler.) NavHost marks ONLY the content-wrapper Box
+    Dependency: `io.github.kyant0:backdrop:2.0.2` (Apache-2.0; v532 — the Compose Multiplatform rewrite.
+    Its `drawBackdrop` and `lens` signatures are identical to 1.0.6 and 2.0.0 (diffed from the published
+    sources of all three), so no call site changes with a version bump; only internals moved to
+    `androidx.compose.ui.graphics`. 2.0.2 needs Kotlin 2.4.21 and Compose 1.13, which is exactly what
+    the v532 toolchain upgrade provides — that is why the library was held at 2.0.0 until then.) NavHost marks ONLY the content-wrapper Box
     with `.layerBackdrop(...)` so overlay pills never record themselves. Call sites: CurioFloatingNavBar,
     RevealCategoryFavoriteBar, PetDesigner studio bar — each swaps its Surface to Transparent + 0 elevation
     when active. Toggle: Settings → Experiments → "Liquid glass pills".

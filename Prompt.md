@@ -1,3 +1,39 @@
+## §135 — EVERYTHING UPGRADED TO ITS NEWEST COMPATIBLE RELEASE (v532, COMMITTED, NOT PUSHED)
+
+> "update all the dependies and all upgrading everything" then "dont push this yet"
+
+**The gate was not "newest", it was "newest that the toolchain can read".** Resolved from Maven Central and
+Google Maven rather than guessed:
+
+| | was | now |
+|---|---|---|
+| Kotlin / KSP | 2.3.21 / 2.3.6 | **2.4.21 / 2.3.15** |
+| AGP / Gradle | 9.2.1 / 9.4.1 | **9.3.1 / 9.7.0** (Kotlin 2.4.21's tested ceiling) |
+| Compose BOM | 2026.05.01 (ui 1.11.2) | **2026.12.00 (ui/foundation/animation 1.13.1, material3 1.5.0)** |
+| backdrop | 2.0.0 | **2.0.2** (needs Kotlin 2.4.21 + Compose 1.13 — now satisfied) |
+| core / lifecycle / navigation / room | 1.18.0 / 2.10.0 / 2.9.8 / 2.8.4 | 1.19.1 / 2.11.1 / 2.10.2 / 2.8.5 |
+| material3 | 1.5.0-alpha20 | 1.5.0 stable |
+| media3 / camera / glance / work | 1.10.1 / 1.4.2 / 1.1.1 / 2.11.2 | 1.11.1 / 1.7.0 / 1.2.0 / 2.12.0 |
+| okhttp / gson / serialization | 5.3.2 / 2.14.0 / 1.8.0 | 5.5.1 / 2.15.0 / 1.13.0 |
+| appcompat / fragment / mediarouter / savedstate | 1.7.1 / 1.8.9 / 1.8.1 / 1.3.3 | 1.8.0 / 1.9.1 / 1.9.0 / 1.5.0 |
+| vosk / osmdroid / graphics-shapes / sqlite-jdbc | 0.3.47 / 6.1.18 / 1.0.1 / 3.46 | 0.3.75 / 6.1.20 / 1.1.0 / 3.55 |
+| haze | 1.7.2 | 2.2.0 (unused in the app — no imports) |
+
+**Kotlin 2.5.0 was deliberately NOT taken.** It is the newest stable, but KSP 2.3.15's documented support is
+KGP 2.3.20–2.4.x and Kotlin 2.5's tested AGP/Gradle ceiling is above/below what this project runs; Room needs
+KSP, so 2.5.0 would mean a build nobody could verify here. 2.4.21 is the newest Kotlin that keeps KSP, AGP and
+Gradle inside their tested ranges — and it is exactly what backdrop 2.0.2 was compiled with.
+
+**Coil stays 2.7.0 on purpose:** 2.7.0 IS the newest of the `io.coil-kt` line; Coil 3 lives under a different
+coordinate (`io.coil-kt.coil3`) and moves every import in the 22 files that use it — a migration, not a bump.
+
+**VERIFIED:** every version above read from its own `maven-metadata.xml`; backdrop 2.0.2's `drawBackdrop` and
+`lens` signatures diffed against 2.0.0 and unchanged (as 2.0.0 was against 1.0.6); the wrapper checksum is the
+official `gradle-9.7.0-bin.zip.sha256`. **NOT COMPILED** — no Android SDK here, and this touches the whole
+build, so the first real answer is CI. **NOT PUSHED**, on the member's word.
+
+---
+
 ## §134 — THE LENS CRASH, AND A HEADER WITH NO SILHOUETTE (v532, PUSHED)
 
 > "also i didnt like the uncolapsed header design i asked you to rethink and recreate a new header design not use

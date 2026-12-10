@@ -23,7 +23,7 @@ pluginManagement {
             if (requested.id.id.startsWith("org.jetbrains.kotlin.")) {
                 // Keep in sync with the `kotlin` version in gradle/libs.versions.toml.
                 // (The catalog accessor isn't available inside pluginManagement.)
-                useVersion("2.3.21")
+                useVersion("2.4.21")
             }
         }
     }
