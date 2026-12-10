@@ -1,4 +1,4 @@
-## §131 — ONE TEAR, TWO SIZES: THE SHARED HEADER REBUILT (v529 / `1.5.18` / `20260987`)
+## §131 — ONE TEAR, TWO SIZES: THE SHARED HEADER REBUILT (v529 / `1.5.19` / `20260988`)
 
 > "okay we are gonna work on the app header, this time a totally new and shared with much better look and
 > better design. you have to imagine a new one. but with same tear design. but dynamic collapsing into small
@@ -24,6 +24,10 @@ tear tightening rather than two surfaces swapping:
 - **The icons live ON the tear.** The back chevron, the title and the page's action pills are inside the
   slip (the old bar kept the back disc outside it), and they POP IN one after another — each group has its
   own window of progress, so scrolling raises them in order instead of fading one slab.
+  **The back pill is the exception on purpose:** the slip's fill takes the top of the page
+  while the banner's own back pill is still under it, so the chevron arrives IMMEDIATELY
+  and in the banner's own 20dp inset — the same control at the same place while the paper
+  changes under it — and only the title and the actions then rise in their later windows.
 - **It runs behind the status bar**, exactly as the heroes do, so it is a sheet torn off the page's top
   edge rather than a bar floating under the status bar. Its fill is the page's hero colour first and the
   app's liquid glass second; the ink is resolved from the fill's luminance and crossfades with the glass.
@@ -43,8 +47,10 @@ ride that one function). Say the word and it is the next pass.
 every file this change touches (the four unbalanced hits it reports are pre-existing files not touched here:
 `BookReaderScreen`, `ReaderOfflineDictionary`, `ReaderDictionary`, `CurioConfetti`, whose char/template
 literals the scanner mis-reads); no `CurioFloatingHeader` reference is left anywhere; no `progress =` call
-site is left; `heroFloatProgress` is now used only by the new header. State `1.5.17 → 1.5.18`, code
-`20260986 → 20260987`, `changelogs/20260987.txt` carried forward (the previous file untouched).
+site is left; `heroFloatProgress` is now used only by the new header. State `1.5.17 → 1.5.19`, code
+`20260986 → 20260988`, `changelogs/20260988.txt` carried forward (the earlier files untouched; the first
+push of this work, `336d1259` on `20260987`, had the back pill waiting its turn and was superseded by the
+stagger fix that keeps it in place).
 **NOT COMPILED** (no Android SDK here — CI is the compile) and **NOT SEEN ON A DEVICE**: the tear morph, the
 staggered pops and the seam at the status bar are exactly what to look at.
 

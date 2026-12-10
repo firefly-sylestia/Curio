@@ -307,7 +307,10 @@ fun CurioTearHeader(
                         .widthIn(max = TearHeaderMaxWidth)
                         .fillMaxWidth()
                         .height(bodyHeight)
-                        .padding(start = 10.dp, end = 12.dp),
+                        // The hero's own 20dp inset, so the back pill lands where
+                        // the banner's pill already sits: the handoff is the same
+                        // control at the same place, not a second one nearby.
+                        .padding(start = 20.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (onBack != null) {
@@ -366,14 +369,26 @@ fun CurioTearHeader(
 /**
  * How far one control has arrived, 0 → 1, staggered by [index].
  *
- * Each window is ~a third of [progress], and progress itself is a span of page
- * scroll, so the controls genuinely rise in order as the member scrolls instead of
- * appearing together. A smoothstep keeps the arrival soft at both ends (a linear
- * ramp reads mechanical, and an animation spec here would restart every frame).
+ * **The back pill comes FIRST and at once, on purpose.** The slip's fill takes over
+ * the top of the page while the banner's own back pill is still under it, so a back
+ * pill that waited its turn would leave the page with no way back for the first
+ * stretch of the scroll. It arrives immediately (and in the banner's own 20dp
+ * inset), which reads as the same pill staying put while the paper changes under
+ * it; the TITLE and the ACTIONS then rise in their own later windows.
+ *
+ * Progress itself is a span of page scroll, so those two genuinely pop in one after
+ * another as the member scrolls instead of appearing together. A smoothstep keeps
+ * each arrival soft at both ends (a linear ramp reads mechanical, and an animation
+ * spec here would restart every frame).
  */
 private fun tearReveal(progress: Float, index: Int): Float {
-    val start = 0.16f + index * 0.17f
-    val t = ((progress - start) / 0.36f).coerceIn(0f, 1f)
+    val start = when (index) {
+        0 -> 0f
+        1 -> 0.20f
+        else -> 0.34f
+    }
+    val span = if (index == 0) 0.20f else 0.30f
+    val t = ((progress - start) / span).coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
 }
 
