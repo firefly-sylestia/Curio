@@ -2933,7 +2933,7 @@ object AppPreferences {
      */
     /** v3xx — the app-wide header style (torn banner default / glass toolbar). */
     fun getHeaderStyle(context: Context): HeaderStyle =
-        runCatching { HeaderStyle.valueOf(prefs(context).getString(KEY_HEADER_STYLE, null) ?: "TORN") }
+        runCatching { HeaderStyle.valueOf(prefs(context).getString(KEY_HEADER_STYLE, null) ?: "GLASS") }
             .getOrDefault(HeaderStyle.TORN)
 
     fun setHeaderStyle(context: Context, style: HeaderStyle) {

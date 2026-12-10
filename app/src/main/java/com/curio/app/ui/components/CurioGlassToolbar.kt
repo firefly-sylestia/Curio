@@ -401,9 +401,11 @@ fun CurioGlassToolbarMorph(
     //
     // `progress` is still taken (the screens still report their scroll through it,
     // and the torn-paper path still uses it for the floating pills' frost) but it
-    // drives no visual state here: ONE bar, one height, one look — and that look is
-    // the app's other glass headers'.
-    val eased = 0f
+    // The scroll position is the single source of truth for the morph. Keep
+    // this directly scrubbed by the finger (rather than launching a second
+    // animation clock) so the header never lags, snaps, or fights the scroll.
+    // FastOutSlowIn gives the collapse a gentle start and a decisive finish.
+    val eased = FastOutSlowInEasing.transform(progress.coerceIn(0f, 1f))
     val compactH = with(LocalDensity.current) { compactHeight.toPx() }
     // v3xx43 — the status-bar strip belongs to the BAR (it fills it), so the
     // collapsed height is the compact row PLUS that inset. Without this the
