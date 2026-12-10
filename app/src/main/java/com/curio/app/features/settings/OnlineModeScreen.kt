@@ -35,7 +35,7 @@ import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.CurioChangePasswordDialog
 import com.curio.app.ui.components.CurioOwnerTwoStepCard
-import com.curio.app.ui.components.CurioTearHeader
+import com.curio.app.ui.components.CurioPageHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcons
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -241,7 +241,7 @@ fun OnlineModeScreen(navController: NavController) {
         }
 
         // v527 — the hero scrolls away; its pills keep floating as real glass.
-        CurioTearHeader(
+        CurioPageHeader(
             state = listState,
             restingFill = settingsRoseAccent(),
             title = "Online mode",

@@ -63,7 +63,7 @@ import com.curio.app.ui.components.CurioVerticalScrollIndicator
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.curioPressClickable
-import com.curio.app.ui.components.CurioTearHeader
+import com.curio.app.ui.components.CurioPageHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -198,7 +198,7 @@ fun PassportScreen(navController: NavController) {
                 .fillMaxHeight()
                 .padding(top = 10.dp, bottom = 16.dp)
         )
-        CurioTearHeader(
+        CurioPageHeader(
             state = listState,
             restingFill = settingsRoseAccent(),
             title = "Passport",

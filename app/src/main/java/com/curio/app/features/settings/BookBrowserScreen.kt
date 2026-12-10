@@ -59,7 +59,7 @@ import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.isLiquidGlassPillsActive
 import com.curio.app.ui.components.liquidGlassCapsule
-import com.curio.app.ui.components.CurioTearHeader
+import com.curio.app.ui.components.CurioPageHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -226,7 +226,7 @@ fun BookBrowserScreen(navController: NavController) {
         }
 
         if (books.isNotEmpty()) {
-            CurioTearHeader(
+            CurioPageHeader(
                 state = listState,
                 restingFill = settingsRoseAccent(),
                 title = "Book browser",

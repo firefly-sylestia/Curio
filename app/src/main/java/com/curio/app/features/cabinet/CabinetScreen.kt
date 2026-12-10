@@ -108,7 +108,7 @@ import com.curio.app.ui.components.CurioNavTint
 import com.curio.app.ui.components.CurioSearchField
 import com.curio.app.ui.components.curioSearchFill
 import com.curio.app.ui.components.CurioTwoStepDeleteDialog
-import com.curio.app.ui.components.CurioTearHeader
+import com.curio.app.ui.components.CurioPageHeader
 import com.curio.app.ui.components.CurioVerticalScrollIndicator
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.components.CurioWatermarkBackdrop
@@ -856,7 +856,7 @@ fun CabinetScreen(navController: NavController) {
 
         // v527 — the hero leaves with the grid; its back pill and title keep
         // floating as real glass over the cards (the Home handoff).
-        CurioTearHeader(
+        CurioPageHeader(
             state = gridState,
             restingFill = heroPageBackground(),
             title = cabinetTitle,

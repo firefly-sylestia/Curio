@@ -271,6 +271,16 @@ internal fun BackdropEffectScope.curioLens(
     chromaticAberration: Boolean = false
 ) {
     val box = size
+    // v532 — CRASH FIX: the library THROWS for any shape it cannot bend.
+    //
+    // `lens()` accepts exactly two shape families — its own `RoundedRectangularShape` and
+    // Compose's `CornerBasedShape` — and throws `UnsupportedOperationException("Only
+    // RoundedRectangularShape or CornerBasedShape is supported in lens effects.")` for
+    // everything else. A `GenericShape` (the header's carved slip, any hand-built path)
+    // therefore crashed the app on API 33+ the moment its pill refracted (device report:
+    // SM-A356E, Android 17, build 20260988). A blur-only pane is a perfectly good pane, so
+    // a shape the shader cannot sample simply skips the LENS and keeps the frost.
+    if (shape !is CornerBasedShape) return
     val maxRadius = box.minDimension / 2f
     val cap = when (val s = shape) {
         // Every corner, taking the SMALLEST: the lens has to fit the tightest

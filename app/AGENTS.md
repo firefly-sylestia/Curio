@@ -165,25 +165,22 @@ app/src/main/java/com/curio/app/
   re-places the banner at the window's real width, so the tear reaches both edges
   instead of being clipped by the list's 16dp gutter. **A new scrolling page must use
   `FullBleedHeroItem`, not a bare hero item.**
-- **THE HEADER THAT TAKES OVER IS A TORN SLIP, NOT A BAR (v529).**
-  `CurioTearHeader` (`ui/components/CurioTearHeader.kt`) replaced the old floating bar
-  on all 27 pages; the bar is deleted, not deprecated. A screen passes its own
-  `state` (`LazyListState` or `LazyGridState` overload) and the slip derives the
-  handoff itself through `heroFloatProgress`, so no screen computes or plumbs a
-  progress float of its own. What it draws: a full-bleed torn slip hanging from the
-  window's top edge (it runs UP BEHIND THE STATUS BAR like the heroes do), its
-  bottom edge a seeded continuous tear that arrives deep and settles shallow as it
-  pins, its fill the page's hero colour crossfading into real liquid glass, and the
-  back pill + title + trailing pills (or the Social wall's doors through `row`)
-  riding ON the tear and popping in one after another (a stagger of `progress`, via
-  `graphicsLayer` only). **The slip's footprint is FIXED at every progress** (the
-  morph is two paths plus layer alphas), so scrolling never re-measures the header,
-  and its path is built from the canvas' own size (never a composition-time width),
-  so a resize costs one draw. Tablet/phone: the tear spans the window while its
-  CONTENT is capped at `TearHeaderMaxWidth` (820dp) and centred; a compact window
-  gets a shorter slip and a shallower tear. **It must stay OUTSIDE the list's
-  `.layerBackdrop` capture** — a header that samples a layer containing itself is the
-  v228/v260 cyclic render node.
+- **THE HEADER HAS NO SILHOUETTE (v532).** `CurioTearHeader` and its torn-slip shape are
+  DELETED; `CurioPageHeader` (`ui/components/CurioPageHeader.kt`) is what pins over all 29
+  pages, with the same three overloads and the same `restingFill/title/onBack/trailing/row/
+  glassBackdrop` parameters, so a page still hands over nothing but its `state`. What it
+  draws: a page-tone vertical GRADIENT that runs up behind the status bar and dissolves to
+  nothing along its bottom edge, plus a single hairline where the colour ends. **It has no
+  path, no corner radius, no teeth, no lip and no second surface** — the v529 slip was
+  rejected precisely because a drawn silhouette is the thing the eye judges. The title is
+  ONE centred label that condenses from 1.12× to 1.0 through a `graphicsLayer` scale; the
+  back door and trailing actions are laid out once in their final places and fade up with
+  it (back door first, so a page is never without a way back). Footprint is FIXED at every
+  progress, so scrolling never re-measures; content is capped at `PageHeaderMaxWidth`
+  (820dp) and centred on tablets. **`glassBackdrop` is accepted and deliberately unused as
+  a refraction pass** — a full-width bar would need a declared shape, which is the
+  silhouette this design exists to avoid. It must stay OUTSIDE the list's `.layerBackdrop`
+  capture (v228/v260 cyclic render node).
 - **THE POST DISC IS REAL GLASS.** `CommunityScreen`'s disc is a sibling of the wall's
   capture, so it passes `backdrop = glassBackdrop`; without a backdrop
   `liquidGlassCapsule` falls back to the simulated coat, which is why it read flat.

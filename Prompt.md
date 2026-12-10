@@ -1,3 +1,37 @@
+## §134 — THE LENS CRASH, AND A HEADER WITH NO SILHOUETTE (v532, PUSHED)
+
+> "also i didnt like the uncolapsed header design i asked you to rethink and recreate a new header design not use
+> the old one. the old one is ugly." + a crash report from the member's SM-A356E (Android 17, build 20260988)
+> then: "after this push everything"
+
+**The crash: `lens()` throws for a shape it cannot bend.** `UnsupportedOperationException("Only
+RoundedRectangularShape or CornerBasedShape is supported in lens effects.")`. Our `curioLens` had a `when`
+that fell back to `maxRadius` for a shape it did not recognise and then CALLED `lens()` anyway, so any pill
+wearing a `GenericShape` — the v529 header's carved slip is exactly that — crashed on API 33+ the moment it
+refracted. Fix in one place: `if (shape !is CornerBasedShape) return` before the clamp, so such a pane keeps
+its frost and simply skips the lens. Every CornerBasedShape site behaves exactly as before.
+
+**The header: rejected as a silhouette, replaced by one.** The v529 torn slip is DELETED (`CurioTearHeader.kt`
+gone, `CurioTearShape`/`tearReveal`/`tearPop` with it) and `CurioPageHeader` pins over all 29 pages with the
+same three overloads and the same parameters. It draws NO shape at all: a page-tone vertical gradient running
+up behind the status bar and dissolving to nothing at its bottom edge, one hairline where the colour ends, and
+ONE centred title that condenses 1.12× → 1.0 through a `graphicsLayer` scale. The back door and trailing
+actions are laid out once in their final positions and fade up with it (back first — a page must never be
+without a way back). Fixed footprint, so scrolling never re-measures; content capped at 820dp on tablets.
+`glassBackdrop` is kept for call-site compatibility and deliberately not used as a refraction pass: a
+full-width bar would have to declare a shape, which is the silhouette this design exists to avoid.
+
+**CI was red before this work and it was not the code.** The `full · lint` job on `e121bd0b` failed at
+Gradle plugin resolution — `org.gradle.toolchains.foojay-resolver-convention:1.0.0` could not be downloaded
+on that runner — 25 seconds in, before any source was touched. The compile job for the same commit passed.
+
+**VERIFIED:** balance 0/0/0 and no unused imports on the new header; `CurioPageHeader` resolves in 29 files
+and no reference to `CurioTearHeader`/`TearSlipShape` survives; `LiquidGlassPills` still balances after the
+guard. **NOT COMPILED, NOT SEEN** — CI is the compile, and the gradient, the condensing title and the
+hairline are what to look at.
+
+---
+
 ## §133 — A COMPOSER YOU WRITE ON, AND BACKDROP 2.0.0 (v531, PUSHED)
 
 > "now lets redesign the full posting flow, it still have old screen. so i want you to fully redesign it make it

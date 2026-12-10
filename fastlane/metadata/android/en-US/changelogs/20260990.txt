@@ -1,0 +1,67 @@
+ADD:
+- Header: a new page header — the page's own colour fading from the top edge, with one centred title that condenses as you scroll.
+- Post: a rebuilt composer — one page you write on, where the words already look like the post.
+- Post: a floating dock for subject, picture and card look, riding above the keyboard.
+- Post: the subject is a search sheet, and a topic card changes as you type.
+- Headers: a new shared header, a torn slip that hangs from the top of the page.
+- Posts: the wall and a post say when it was written — hours, then days, then the date.
+- Pictures: Pixel rich is the default look, with Pixel ultra beside it.
+- Post: a photo Size dial (Small, Sharp, Max) beside the look and pixel-finness pills.
+- Post: a New post sheet asks for Photo, Note or quote, or Topic card before the composer opens.
+- Appearance: an Idle glyphs experiment, the background drifting and breathing on its own.
+- Social: reply to someone who messaged you first, without adding them as a friend.
+- Nav: the bar eases a little smaller while you scroll, and grows back when you tap it.
+- Translate posts, replies, captions and messages on the phone, with a language picker.
+- Owner: message anyone, and one device at a time with a two-step code.
+- Pictures: high-quality photo mode, full screen viewing and a pixel studio.
+- Pictures: two pixel looks, Rich and Ultra, on a finer grid and a richer palette.
+- Social: an Activity hub behind the bell, with likes, replies and friend requests in one list.
+- Social: Explore people is its own page, split off the Friends tab.
+- Social: likes, replies and friend requests now arrive as notifications.
+- Backup: pick what follows your account: notes, captures, Cabinet, quests, progress, settings.
+- Backup: a daily copy to a Google Drive folder you pick.
+
+FIX:
+- Post: no more crash when a glass pane is a hand-drawn shape — the lens step is skipped and the frost stays.
+- Compose: the glass runs on backdrop 2.0.0, the newest build for this Kotlin.
+- Nav: the bar rests at full size, shrinks only while you scroll down, and opens again when you scroll up or touch it.
+- Nav: the selected tab is a filled icon with a small shadow-edged tinted mark, not a tilted one.
+- Nav: the icons stay visible while you hold the bar.
+- Nav: the glass mark takes the library's tinted-glass recipe, so its hue follows the page.
+- Social: a smaller Post disc that answers the finger in glass.
+- Glass: on the current backdrop library, so the frost and refraction match its latest build.
+- Headers: the banner's tear tightens into a small tear as you scroll, on every page.
+- Headers: the back button holds its place while the tear slips in, and the title and actions rise after it.
+- Headers: the slip spans the window on tablets, its controls centred.
+- Headers: the header glass no longer re-measures while you scroll.
+- Headers: the floating pills take over at the right moment on grid pages.
+- Nav: the bar rests smaller and opens while you touch it, and its glass bends correctly at both sizes.
+- Nav: the active tab is a filled accent circle instead of a soft blob.
+- Posts: holding a post's words reveals Translate again.
+- Notifications: one Social entry that updates, instead of a strip of duplicates, and the wall never re-announces old posts after a restart.
+- Headers: every scrolling page's banner is full-bleed again, no cut at the sides.
+- Headers: the page's pills keep floating as liquid glass after the banner scrolls away.
+- Social: the Post disc is real frosted glass now, not a flat tint.
+- Chats, Profile and the rest: their banners scroll away like the Social and Settings ones.
+- Cabinet: the header and the filter chips scroll with the page.
+- Social: the page no longer crashes on open (its glass doors were sampling the page they sit in).
+- Nav: roomier tabs, with the icons no longer crowded together.
+- Post: the Post button is a round glass disc.
+- Nav: smaller circular tabs, the active one marked by a soft round blob instead of a wide label.
+- Social: the header scrolls with the page, with round glass icon doors.
+- Settings: compact headers that scroll with the page, on every window.
+- Social: a shorter header tear, with the Chats, Friends and You row unchanged.
+- Posts: the Translate door and Share stay hidden until the post is held.
+- Posts: the same post cannot be posted twice by mistake.
+- Feedback: Not now hides the form for three days.
+- Restore: notes keep photo references, with a marker when a photo is missing.
+- Reading: the dictionary looks words up again, asking Wiktionary a second way when the first route fails.
+- Reading: the free dictionary falls back to a second keyless source.
+- Artwork: the Met's catalogue search works again after its old endpoint retired.
+- Books: classic covers and blurbs load again from Standard Ebooks.
+
+REMOVE:
+- Header: the torn-slip header.
+- Pictures: the Classic and Pixel 16 looks.
+- Forms: Never show is gone.
+- Settings: the liquid glass switches: glass is always on, and Tune glass stays.

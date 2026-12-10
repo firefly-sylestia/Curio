@@ -40,7 +40,7 @@ import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioSettingsDivider
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
-import com.curio.app.ui.components.CurioTearHeader
+import com.curio.app.ui.components.CurioPageHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioDialogShape
 import com.curio.app.ui.theme.CurioIcons
@@ -561,7 +561,7 @@ fun ExperimentsScreen(navController: NavController) {
         // Drawn on TOP of the scroll content — rows slide under the ragged
         // tear as they scroll up. Its back pill refracts the captured rows.
         // (Phone-only: wide windows scroll the hero as the first list item.)
-        CurioTearHeader(
+        CurioPageHeader(
             state = listState,
             restingFill = settingsRoseAccent(),
             title = "Dev page",

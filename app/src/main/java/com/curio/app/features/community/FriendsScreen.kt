@@ -64,7 +64,7 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
-import com.curio.app.ui.components.CurioTearHeader
+import com.curio.app.ui.components.CurioPageHeader
 import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -597,7 +597,7 @@ fun FriendsScreen(navController: NavController) {
             )
         }
 
-        CurioTearHeader(
+        CurioPageHeader(
             state = listState,
             restingFill = settingsRoseAccent(),
             title = "Friends",
