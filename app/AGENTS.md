@@ -8759,7 +8759,9 @@ app/src/main/java/com/curio/app/
     `CurioGlassPills.backdrop` (NavHost-published LayerBackdrop via SideEffect, the CurioNavTint handoff
     pattern) + `Modifier.liquidGlassCapsule(container)` (vibrancy + blur(8) + lens(24), Highlight.Default
     rim, Shadow.Default, 40%-alpha container wash). Gate: `isLiquidGlassPillsActive()` = pref ON && API ≥ 31.
-    Dependency: `io.github.kyant0:backdrop:1.0.6` (Apache-2.0). NavHost marks ONLY the content-wrapper Box
+    Dependency: `io.github.kyant0:backdrop:2.0.0` (Apache-2.0; v531 — the Compose Multiplatform
+    rewrite, whose public API is unchanged for every call site here. 2.0.0 is the newest release built
+    for Kotlin 2.3.21; 2.0.1/2.0.2 require Kotlin 2.4 and cannot be read by this project's compiler.) NavHost marks ONLY the content-wrapper Box
     with `.layerBackdrop(...)` so overlay pills never record themselves. Call sites: CurioFloatingNavBar,
     RevealCategoryFavoriteBar, PetDesigner studio bar — each swaps its Surface to Transparent + 0 elevation
     when active. Toggle: Settings → Experiments → "Liquid glass pills".
@@ -11724,3 +11726,33 @@ accumulated travel to `onStep` in one call, so a fast flick stepped the month up
   fling. Past it the remainder is discarded until the thumb lifts, so a violent swipe cannot throw the value.
 - **Every notch ticks** (`TextHandleMove`) at the row, beside the `FlipCard` landing clack. A step the flip
   animation absorbs still has to be felt; that was the "no haptics" complaint.
+
+- **THE COMPOSER IS A PAGE, NOT A FORM (v531, `CommunityPostScreen.kt`).** The v385–v528 composer
+  stacked nine blocks inside one long list — kind rail, topic picker card, PREVIEW panel, picture
+  door, labelled writing box, credit box, caption box, card-style card, size row — so the same post
+  was drawn twice (once in the field, once in the preview) and the writer met a settings page before
+  their own sentence. It is now ONE page plus one dock:
+  - **`PostPageSurface`** holds the words at the size they will be read at (`PostWriteField`, backed
+    by the page's own `accent`), the picture when there is one (`CurioPictureDoor`, unchanged), the
+    subject line, and the caption as a hairline-underlined line. There is no separate preview for a
+    note or a quote: the writing IS the post.
+  - **A topic card is drawn live** with `CommunityCardCanvas(draftPreviewCard(draft))` — the SAME
+    `CommunityCard` the wall builds — above the writing, so typing changes the card. Never add a
+    "Preview" toggle back: the point of the page is that there is nothing to toggle.
+  - **`PostDock`** is the only chrome below the page: Subject (topic posts), Picture, Look (topic
+    posts), and a character count that appears only within 80 of the limit. It is
+    `.curioDarkGlow(12.dp, CircleShape)` + an opaque `surfaceContainerHigh` fill — the house
+    shadow-before-fill order — and deliberately **not** `drawBackdrop`: a full-screen `Dialog` sits
+    outside the NavHost capture, and sampling it from there is the v228/v260 cyclic render node.
+  - **`SubjectSheet`** owns the catalogue search (`searchTopicIndex`, shared ranking) and
+    **`LookSheet`** owns presentation (card/note), paper, shape, type size and the door into
+    `TopicShareSheet`. Both are `ModalBottomSheet`s opened at the Dialog root, never from inside the
+    scrolling column (a sheet opened from a scrolling item is dismissed when the item leaves view).
+  - **The kind switch is two words** (`PostKindSwitch`, Note │ Quote) with an accent underline, shown
+    only when `kindLocked` is false. Accessibility guidance is explicit that two similar actions
+    whose outcomes differ must be labelled, not implied — a quote carries an author, a note does not.
+  - **The keyboard opens with the page** for Note/Quote (`FocusRequester` + a 180 ms delay so the
+    node exists) and does not for a topic post, whose first decision is the subject.
+  - **Unchanged contract:** `onPost(draft, repostOf, draftKey)`, `SocialPostGuard.claim`,
+    `SocialPostArchive` draft/deleted memory, `buildTopicNoteBody`, and the `draftKey` rule (the kind
+    the COMPOSER was writing as, not `draft.kind`). Retiring any of those breaks the caller.

@@ -1,3 +1,46 @@
+## §133 — A COMPOSER YOU WRITE ON, AND BACKDROP 2.0.0 (v531, PUSHED)
+
+> "now lets redesign the full posting flow, it still have old screen. so i want you to fully redesign it make it
+> bettter, again dont use the old style or any involvements"
+> then: "after finishing push everything and also give the redesign ideas properly researed"
+
+**The composer was a form and is now a page.** The old screen stacked nine blocks (kind rail, topic
+picker card, Preview panel, picture door, "Your note" box, Credit box, Caption box, Card look card,
+size row) so the post was drawn twice and a settings page came before the sentence. `PostPageSurface`
+now holds the words at reading size, the real `CommunityCardCanvas` for a topic card (typing changes
+the card), the subject line and the caption; `PostDock` carries Subject / Picture / Look plus a count
+that appears only near the limit; `SubjectSheet` and `LookSheet` hold the catalogue and the card
+settings; Note │ Quote is a two-word switch with an accent underline, only where the door left it open.
+
+**Researched, not invented.** NN/g progressive disclosure (few options up front, the rest on
+request); the full-screen "pull up paper" create-post pattern (focus, explicit dismissal); the composer
+checklist repeated across product write-ups (keyboard opens immediately, Post always on screen, extras
+quiet, count only as the limit nears, drafts auto-saved); and ACM's posting-flow guidance that two
+similar actions with different outcomes must be labelled — which is why Note and Quote are named on
+the page rather than implied by a rail.
+
+**Backdrop 2.x — the truth about the versions.** The library is now `2.0.0`, not 2.0.2. Maven's
+module metadata: 2.0.0 requires **kotlin-stdlib 2.3.21** and Compose 1.11.0 (this project: Kotlin
+2.3.21, BOM 2026.05.01 → ui/foundation 1.11.2). 2.0.1 wants Kotlin 2.4.10 and 2.0.2 wants 2.4.21 —
+a library compiled by a newer Kotlin cannot be read by this compiler, so those two would need a
+Kotlin/Compose/KSP platform upgrade, which is a separate, build-verified pass. The 2.0.0 source diff
+against the published 1.0.6 sources (both source jars, compared file by file) shows the public API we
+use is **identical**: `drawBackdrop(backdrop, shape = {...}, effects, highlight, shadow, innerShadow,
+layerBlock, exportedBackdrop, onDrawBehind, onDrawBackdrop, onDrawSurface, onDrawFront)`,
+`vibrancy()`, `blur()`, `lens()`, `Highlight`, `Shadow`, `InnerShadow`, `BackdropEffectScope`, and the
+`backdrops` package are unchanged; only internals moved from `android.graphics.*` to
+`androidx.compose.ui.graphics.*` (the Compose Multiplatform rewrite). So the migration is the version
+and nothing else, and `curioLens` needed no edit.
+
+**VERIFIED:** balance 0/0/0 and no missing/duplicate imports on the rewritten composer; no references
+to any deleted helper (`PostKindRail`, `LivePostPreview`, `ComposerTopBar`, `LabeledTextField`,
+`TopicPicker`, `CardStylePicker`, `PreviewToggle*`, `TopicNotePreview`, `ComposerTopBar`); shipped
+notes for 20260988 restored byte-for-byte from `e121bd0b` because that build was already pushed, and
+this push's notes live in `20260989.txt`. **NOT COMPILED** (no Android SDK here) and **NOT SEEN ON A
+DEVICE**: the page, the dock above the keyboard, the live card, and the two sheets are what to look at.
+
+---
+
 ## §132 — THE BAR THAT FOLLOWS THE SCROLL, A FILLED SELECTED ICON, AND A SMALLER POST DISC (v530, NOT PUSHED)
 
 > "the buttom nav, so its bad why its always resting and not smooth resting, when scrolling from top to buttom

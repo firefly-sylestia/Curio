@@ -1,24 +1,14 @@
 package com.curio.app.features.community
 
-import com.curio.app.features.settings.settingsAccentInk
-import com.curio.app.features.settings.settingsReadableInk
-import com.curio.app.features.settings.settingsRoseAccent
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,19 +20,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,39 +45,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
-import com.curio.app.data.CurioPixelQuality
-import com.curio.app.data.CurioPictureStyle
-import com.curio.app.data.SvgPicture
-import com.curio.app.ui.components.CurioPictureDoor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.curio.app.data.SocialPostArchive
-import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
-import com.curio.app.ui.theme.CurioDialogShape
-import com.curio.app.ui.theme.curioDialogActionButtonColors
-import com.curio.app.ui.theme.curioDialogContainerColor
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.curio.app.data.AppPreferences
+import com.curio.app.data.CategoryId
 import com.curio.app.data.CurioCategories
+import com.curio.app.data.CurioPixelQuality
+import com.curio.app.data.CurioPictureStyle
 import com.curio.app.data.CurioTopic
+import com.curio.app.data.SocialPostArchive
+import com.curio.app.data.SvgPicture
 import com.curio.app.data.TopicIndexEntry
 import com.curio.app.data.TopicJsonLoader
 import com.curio.app.data.searchTopicIndex
@@ -94,64 +81,84 @@ import com.curio.app.data.supabase.CommunityCardDraft
 import com.curio.app.data.supabase.KIND_CARD
 import com.curio.app.data.supabase.KIND_NOTE
 import com.curio.app.data.supabase.KIND_QUOTE
-import com.curio.app.data.CategoryId
+import com.curio.app.features.settings.settingsAccentInk
+import com.curio.app.features.settings.settingsRoseAccent
+import com.curio.app.ui.components.CurioPictureDoor
 import com.curio.app.ui.components.ShareCardAspect
 import com.curio.app.ui.components.ShareCardStyle
 import com.curio.app.ui.components.TopicShareSheet
-import com.curio.app.ui.theme.ChevronDown
-import com.curio.app.ui.theme.ChevronUp
+import com.curio.app.ui.components.curioDarkGlow
+import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
+import com.curio.app.ui.theme.CurioDialogShape
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
-import com.curio.app.ui.theme.curioDialogActionColor
+import com.curio.app.ui.theme.curioDialogActionButtonColors
+import com.curio.app.ui.theme.curioDialogContainerColor
+import com.curio.app.ui.theme.curioSheetContainerColor
+import com.curio.app.ui.theme.curioSheetMaxWidth
 import com.curio.app.ui.theme.themedAccent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
- * Full-screen social composer. It deliberately behaves like a creation
- * destination rather than a bottom sheet: topic, preview, writing and
- * publishing are one continuous flow.
+ * THE COMPOSER, REBUILT AS A PAGE YOU WRITE ON (v531).
  *
- * Shape of the flow (v385):
- *  - [PostKindRail] picks what is being made: a Note, a Topic or a Quote.
- *  - A TOPIC post puts the topic chooser at the TOP — what the post is about
- *    is the first decision, everything else follows it.
- *  - The preview is ALWAYS on (it is the point of this composer: a post is
- *    written against what it will look like). For a topic it carries the
- *    Card | Note toggle — the same topic can ship as the share card or as a
- *    plain text post.
- *  - The card LOOK controls (paper/vinyl/minimal, shape, text size) exist
- *    only while the topic is presented as a card: they are the card's
- *    settings, so they hide the moment the Note presentation is chosen.
- *  - A Quote keeps its credit field; a Note stays words-only. The caption is
- *    available to every kind — the wall prints it above the post body.
- *  - The topic chooser starts COLLAPSED (v385) and its search ranks what you
- *    typed instead of alphabetising the catalog at you.
+ * ## Why the old screen was replaced
+ *
+ * The v385–v528 flow was a FORM: a kind rail, then a topic picker card, then a
+ * PREVIEW panel, then a picture door, then a labelled writing box, then a
+ * caption box, then a style card, then a size row. Nine stacked blocks, most of
+ * them describing the post instead of being it. The writer met a scrolling
+ * settings page before they met their own sentence, and the same post
+ * information was drawn twice (once in the field, once in the preview).
+ *
+ * The composer research this rebuild is based on says the opposite:
+ *  - NN/g's progressive disclosure: show the few options people always need,
+ *    and hold the specialised ones until asked for.
+ *  - The full-screen "pull up a sheet of paper" create-post pattern: focused,
+ *    explicit dismissal, nothing competing with the words.
+ *  - The composer checklist that keeps showing up in product write-ups — the
+ *    keyboard opens straight away, the Post action is ALWAYS on screen, extras
+ *    are reachable but quiet, and the character count appears only as the
+ *    limit approaches.
+ *  - ACM's accessibility guidance for posting flows: avoid two similar
+ *    actions whose outcomes are not visibly distinct (that is Note vs Quote
+ *    here, so the two are always named, never implied).
+ *
+ * ## What it is now
+ *
+ * ONE page — `PostPage` — and everything else is folded away:
+ *  - The words are typed directly in the page, at the size they will be read
+ *    at. There is no separate preview for a note or a quote: the writing IS
+ *    the post.
+ *  - A topic post shows the REAL share card ([CommunityCardCanvas] on the same
+ *    `CommunityCard` the wall builds) with the writing directly beneath it, so
+ *    typing changes the card as it is typed — no preview toggle to find.
+ *  - The optional things live in a floating dock: **Subject** (a search sheet,
+ *    not an inline catalogue), **Picture**, and **Look** (presentation, card
+ *    style, shape, text size, and the way into the full card editor). The dock
+ *    sits above the keyboard and never scrolls away.
+ *  - Kind (Note / Quote) is a two-word switch with an accent underline, and it
+ *    only exists when the door the member chose leaves the choice open.
+ *
+ * ## What is deliberately unchanged
+ *
+ * The contract, not the look: the same [CommunityCardDraft] is published, the
+ * same [SocialPostGuard] refuses an instant duplicate, the same
+ * [SocialPostArchive] keeps an unfinished draft and the posts the member took
+ * down, and the same `onPost(draft, repostOf, draftKey)` tells the caller which
+ * local draft is finished with.
  */
 
 /** Results offered once a query is typed — enough to choose from, short
  *  enough that the writer is still on screen below. */
 private const val TOPIC_RESULT_COUNT = 8
 
-/** What the chooser offers with no query: a short invitation, not a catalog. */
+/** What the subject sheet offers with no query: a short invitation to type,
+ *  not the whole 16k-entry catalogue dumped at the writer. */
 private const val TOPIC_SUGGESTION_COUNT = 5
-
-/**
- * Search the topic index, best match first.
- *
- * v385 — this used to sort the WHOLE index (16k entries) with a comparator
- * that ran `contains` on every name BEFORE filtering anything, on every
- * keystroke, and then ranked by nothing but "name contains" + alphabetical
- * order. So a query that only a teaser or a tag answers returned a row of
- * alphabetically-first near-misses, a coincidental teaser hit could outrank a
- * name that starts with the query, and the whole scan was the slowest thing in
- * the composer. Now the candidates are filtered first (name, byline, subtype,
- * tags AND teaser), and only that handful is ranked: name prefix, then a word
- * of the name starting with it, then a name substring, then the other fields,
- * shortest name first inside each band.
- */
-// v389 — the ranking that used to live here as searchTopics/topicMatchRank is
-// `searchTopicIndex` / `topicMatchRank` in data/TopicSearch.kt now, shared with
-// the Share Hub's picker and the note-on-a-topic page.
 
 @Composable
 internal fun CommunityPostScreen(
@@ -161,95 +168,76 @@ internal fun CommunityPostScreen(
      * the writer is putting one back on the wall — the caller drops it from the
      * archive once the server has accepted it.
      *
-     * v389e — AND IT IS TOLD WHICH DRAFT THIS WAS. [draftKey] is the kind the
-     * COMPOSER was writing as, which is the key its unfinished words are kept
-     * under (see [SocialPostArchive]) — and the key the caller must forget once
-     * the post is on the wall. It is NOT `draft.kind`: a topic presented as a
-     * NOTE posts as a note while the composer is still a card, so the entry the
-     * writer's words actually live in was never the one being cleared, and the
-     * note and its topic came back the next time the composer opened (user
-     * report: "in the post topic section the your note stays and it keeps the
-     * previous topic even after posting it"). Empty for a re-post, which puts
-     * back a post the member deleted rather than the words they are writing —
-     * their own draft is not the thing that just went up, so it stays.
+     * [draftKey] is the kind the COMPOSER was writing as, which is the key its
+     * unfinished words are kept under (see [SocialPostArchive]) — and the key the
+     * caller must forget once the post is on the wall. It is NOT `draft.kind`: a
+     * topic presented as a NOTE posts as a note while the composer is still a
+     * card, so the entry the writer's words actually live in was never the one
+     * being cleared. Empty for a re-post, which puts back a post the member
+     * deleted rather than the words they are writing.
      */
     onPost: (CommunityCardDraft, repostOf: String?, draftKey: String) -> Unit,
-    /**
-     * v525 — THE KIND THE MEMBER ALREADY CHOSE in [PostStartSheet]. The composer
-     * opens on it instead of starting from a note, so the sheet's answer is never
-     * asked twice.
-     */
+    /** The kind the member already chose in [PostStartSheet]. */
     initialKind: String = KIND_NOTE,
     /**
-     * v525 — and whether that choice is FINAL for this open. True for the Photo and
-     * Topic doors (there is nothing else those could be); false for Note, which
-     * keeps its rail because a QUOTE is a note with an author and must stay
-     * reachable — hiding the rail there would quietly remove a shipped feature.
+     * Whether that choice is FINAL for this open. True for the Photo and Topic
+     * doors (there is nothing else those could be); false for Note, which keeps
+     * its switch because a QUOTE is a note with an author on it.
      */
     kindLocked: Boolean = false
 ) {
     val focusManager = LocalFocusManager.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
     val context = LocalContext.current
+    val writeFocus = remember { FocusRequester() }
 
     var kind by remember { mutableStateOf(initialKind) }
     var text by remember { mutableStateOf("") }
     /**
-     * v389e — THE QUICK FACT THAT WAS PUT IN THE FIELD.
+     * THE QUICK FACT THAT WAS PUT IN THE FIELD.
      *
      * Picking a topic offers its own line as the first words (a topic post is a
      * thought ABOUT something, and the topic's line is what it is about), but
      * only into an empty field — so a member who has written their own words
-     * never has them overwritten. The hole in that rule: once a topic HAD filled
-     * the field, the field was no longer empty, so choosing a different topic
-     * left the PREVIOUS topic's line sitting under the new topic's name — the
-     * post preview said one thing and the topic was another (user report:
-     * "changing topic doesnt changes the quick fact note"). This remembers what
-     * was offered, so a new pick replaces its own line and nothing else.
+     * never has them overwritten. Once a topic HAD filled the field, the field
+     * was no longer empty, so choosing a different topic left the PREVIOUS
+     * topic's line sitting under the new topic's name (user report: "changing
+     * topic doesnt changes the quick fact note"). This remembers what was
+     * offered, so a new pick replaces its own line and nothing else.
      */
     var offeredFact by remember { mutableStateOf("") }
     var caption by remember { mutableStateOf("") }
     var credit by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var topic by remember { mutableStateOf<CurioTopic?>(null) }
-    // v385 — seeded from the warm index: the app-start prewarm has usually
-    // built it already, so the search answers on the first keystroke instead
-    // of waiting behind a cold 16k-entry build.
+    // Seeded from the warm index: the app-start prewarm has usually built it
+    // already, so the subject sheet answers on the first keystroke instead of
+    // waiting behind a cold 16k-entry build.
     var index by remember { mutableStateOf(TopicJsonLoader.cachedIndex().orEmpty()) }
-    // COLLAPSED to start (v385). It used to unroll the moment Topic was
-    // selected, so the composer opened on a wall of 18 results and everything
-    // else (the preview, the writer) was pushed below the fold.
-    var topicPickerOpen by remember { mutableStateOf(false) }
     var topicPresentation by remember { mutableStateOf(TopicPresentation.CARD) }
     var style by remember { mutableStateOf(ShareCardStyle.PAPER) }
     var aspect by remember { mutableStateOf(ShareCardAspect.CLASSIC) }
     var bodyScale by remember { mutableStateOf(1f) }
     var posting by remember { mutableStateOf(false) }
-    // v523 — a duplicate is answered with a sentence, not a second post.
+    // A duplicate is answered with a sentence, not a second post.
     var duplicateNotice by remember { mutableStateOf<String?>(null) }
-    // v428 — THE CARD EDITOR, ON THE POST. The member: *"for the post share card
-    // show the topic reveal share card bottom sheet editor"* — so the post's card
-    // is edited by the SAME sheet the topic reveal opens, off a door on the
-    // preview itself, and the ratio it is edited at comes back here
-    // (`onAspectChanged`) so one post keeps one shape everywhere it is shown.
+    // The card editor, on the post: the post's card is edited by the SAME sheet
+    // the topic reveal opens (see `TopicShareSheet`), off the Look sheet.
     var shareSheetOpen by remember { mutableStateOf(false) }
-    // v513 — the picture that rides with the post, as SVG TEXT. It is encoded
-    // off the UI thread the moment a picture is picked, so the POST carries a
-    // finished string and the wall can store and re-show it without ever
-    // handling image bytes.
+    var subjectOpen by remember { mutableStateOf(false) }
+    var lookOpen by remember { mutableStateOf(false) }
+    // The picture that rides with the post, as SVG TEXT. It is encoded off the
+    // UI thread the moment a picture is picked, so the POST carries a finished
+    // string and the wall can store and re-show it without ever handling image
+    // bytes.
     var picture by remember { mutableStateOf("") }
-    // v521 — the picked file is remembered so switching between the clean photo
-    // and the Curio-pixel look can re-encode the SAME picture; the two looks are
-    // a choice, not two different uploads.
+    // The picked file is remembered so switching between the clean photo and the
+    // Curio-pixel look can re-encode the SAME picture; the two looks are a
+    // choice, not two different uploads.
     var pictureUri by remember { mutableStateOf<android.net.Uri?>(null) }
     var pictureStyle by remember { mutableStateOf(CurioPictureStyle.PHOTO) }
-    // v528 — and HOW FINE the pixel look is (Rich · Ultra, Rich by default).
-    // It is part of the same choice as the style, so switching either re-encodes
-    // the picture that is already picked rather than asking for it again.
     var pictureQuality by remember { mutableStateOf(CurioPixelQuality.DEFAULT) }
-    // v525 — and how LARGE a full-quality photo is kept (the door's Size dial).
     var pictureEdge by remember { mutableStateOf(1440) }
 
     fun encodePicture(
@@ -275,8 +263,8 @@ internal fun CommunityPostScreen(
     }
 
     // ── THE COMPOSER'S OWN MEMORY ──────────────────────────────────────────
-    // What you have typed but not posted, and what you deleted, both kept on
-    // the device (see [SocialPostArchive]). Writing on a phone happens in
+    // What you have typed but not posted, and what you deleted, both kept on the
+    // device (see [SocialPostArchive]). Writing on a phone happens in
     // interruptions: leaving the composer mid-sentence used to destroy the
     // sentence, and deleting a post used to be final the instant it left the
     // server. Neither is true now.
@@ -291,13 +279,23 @@ internal fun CommunityPostScreen(
 
     LaunchedEffect(Unit) {
         if (index.isEmpty()) index = TopicJsonLoader.loadIndex() ?: emptyList()
-        if (kind != KIND_CARD) focusManager.clearFocus(force = false)
         keptPosts = withContext(Dispatchers.IO) { SocialPostArchive.deleted(context) }
     }
 
-    // The draft for the kind being written is offered ONCE, the moment that
-    // kind is opened: a note you left half-written comes back when you return
-    // to a note, and never on top of words you have typed since.
+    // THE KEYBOARD OPENS WITH THE PAGE (research: the fastest path to a post is
+    // one where the writer can type immediately). A topic post is the exception
+    // — its first decision is what it is about, so the sheet is one tap away and
+    // the keyboard does not cover the card.
+    LaunchedEffect(Unit) {
+        if (kind == KIND_NOTE || kind == KIND_QUOTE) {
+            delay(180)
+            runCatching { writeFocus.requestFocus() }
+        }
+    }
+
+    // The draft for the kind being written is offered ONCE, the moment that kind
+    // is opened: a note you left half-written comes back when you return to a
+    // note, and never on top of words you have typed since.
     LaunchedEffect(kind) {
         if (kind in draftOffered) return@LaunchedEffect
         val saved = withContext(Dispatchers.IO) { SocialPostArchive.draft(context, kind) }
@@ -308,8 +306,6 @@ internal fun CommunityPostScreen(
             // The card's topic comes back too, when the index still knows it —
             // a draft that lost its topic would be a post that cannot be made.
             if (saved.topicId.isNotBlank() && topic == null) {
-                // v389 — the merged index knows the topic's IDENTITY, so the
-                // draft's topic comes back through the lane pool it lives in.
                 topic = TopicJsonLoader.topicById(saved.topicId)
             }
         }
@@ -317,10 +313,9 @@ internal fun CommunityPostScreen(
     }
 
     // Kept as you type — 800ms after the last keystroke, never per character.
-    //
-    // v389e — AND NEVER WHILE THE POST IS IN FLIGHT. The save is on a delay, and
-    // the post's own success clears the draft: a save that landed a moment late
-    // put the finished words back into the file the post had just emptied.
+    // And never while the post is in flight: the post's own success clears the
+    // draft, and a save that landed a moment late put the finished words back
+    // into the file the post had just emptied.
     LaunchedEffect(kind, text, caption, credit, topic, posting) {
         if (posting) return@LaunchedEffect
         val pending = SocialPostArchive.Draft(
@@ -341,9 +336,9 @@ internal fun CommunityPostScreen(
     val accentInk = settingsAccentInk()
 
     val topicResults = remember(index, query) {
-        // v389 — the ONE index search (data/TopicSearch.kt), shared with the
-        // Share Hub's picker and the note-on-a-topic page, so the same words
-        // rank the same everywhere.
+        // The ONE index search (data/TopicSearch.kt), shared with the Share
+        // Hub's picker and the note-on-a-topic page, so the same words rank the
+        // same everywhere.
         searchTopicIndex(
             index = index,
             query = query,
@@ -367,9 +362,9 @@ internal fun CommunityPostScreen(
         categoryGlyph = if (kind == KIND_CARD) category?.iconGlyph.orEmpty() else "",
         accentHex = if (kind == KIND_CARD) accentHex else "",
         factText = noteBody,
-        // The caption is offered to EVERY kind and the wall prints it above
-        // the post body — dropping it here would silently lose what the
-        // member typed on a note or a quote.
+        // The caption is offered to EVERY kind and the wall prints it above the
+        // post body — dropping it here would silently lose what the member typed
+        // on a note or a quote.
         caption = caption,
         kind = effectiveKind,
         style = style.name,
@@ -380,10 +375,54 @@ internal fun CommunityPostScreen(
     )
 
     val canPost = when {
-        kind == KIND_CARD && topicPresentation == TopicPresentation.CARD -> topic != null && (text.isNotBlank() || caption.isNotBlank())
-        kind == KIND_CARD && topicPresentation == TopicPresentation.NOTE -> topic != null && text.isNotBlank()
+        kind == KIND_CARD && topicPresentation == TopicPresentation.CARD ->
+            topic != null && (text.isNotBlank() || caption.isNotBlank())
+        kind == KIND_CARD && topicPresentation == TopicPresentation.NOTE ->
+            topic != null && text.isNotBlank()
         kind == KIND_QUOTE -> text.isNotBlank() && credit.isNotBlank()
         else -> text.isNotBlank()
+    }
+
+    /** Note's limit is generous; a topic card is a poster, so its words are
+     *  shorter; a quote stays short because it is someone else's sentence. */
+    val limit = when {
+        kind == KIND_CARD -> 700
+        kind == KIND_QUOTE -> 400
+        else -> 1200
+    }
+    val remaining = limit - text.length
+
+    fun chooseKind(selected: String) {
+        kind = selected
+        if (selected != KIND_CARD) topicPresentation = TopicPresentation.CARD
+        if (selected != KIND_QUOTE) credit = ""
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+    }
+
+    fun publish() {
+        if (!canPost || posting) return
+        // The button already refuses a second TAP while the first is in flight;
+        // this refuses the same CONTENT within a few minutes, which is how a
+        // duplicate actually happens (see [SocialPostGuard]).
+        if (!SocialPostGuard.claim(
+                kind = kind,
+                topic = topic?.name.orEmpty(),
+                text = text,
+                caption = caption,
+                svg = picture
+            )
+        ) {
+            duplicateNotice = "You just posted this. Give it a minute."
+            return
+        }
+        duplicateNotice = null
+        posting = true
+        focusManager.clearFocus(force = true)
+        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        scope.launch {
+            onPost(draft, repostOf, kind)
+            posting = false
+        }
     }
 
     Dialog(
@@ -394,267 +433,273 @@ internal fun CommunityPostScreen(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
-            Column(
-                modifier = Modifier.fillMaxSize().statusBarsPadding()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .imePadding()
             ) {
-                ComposerTopBar(
-                    kind = kind,
-                    posting = posting,
-                    canPost = canPost,
-                    accent = accent,
-                    accentInk = accentInk,
-                    onDismiss = onDismiss,
-                    onPost = {
-                        if (canPost && !posting) {
-                            // ── v523 — THE SAME POST IS NOT POSTED TWICE ───
-                            //
-                            // The button already refuses a second TAP while the
-                            // first is in flight; this refuses the same CONTENT
-                            // within a few minutes, which is how a duplicate
-                            // actually happens (see [SocialPostGuard]).
-                            if (!SocialPostGuard.claim(
-                                    kind = kind,
-                                    topic = topic?.name.orEmpty(),
-                                    text = text,
-                                    caption = caption,
-                                    svg = picture
-                                )
-                            ) {
-                                duplicateNotice = "You just posted this. Give it a minute."
-                                return@ComposerTopBar
-                            }
-                            duplicateNotice = null
-                            posting = true
-                            focusManager.clearFocus(force = true)
-                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                            scope.launch {
-                                onPost(draft, repostOf, kind)
-                                posting = false
-                            }
-                        }
-                    }
-                )
-
-                if (!kindLocked) PostKindRail(
-                    selected = kind,
-                    accent = accent,
-                    onSelect = { selected ->
-                        kind = selected
-                        // v385 — changing the kind COLLAPSES the chooser. It
-                        // used to spring open on entering Topic (the topic is
-                        // the first decision of a topic post), which meant the
-                        // writer met a long result list before they met the
-                        // writer. The picker row states what is missing and
-                        // one tap opens the search.
-                        topicPickerOpen = false
-                        if (selected != KIND_CARD) topicPresentation = TopicPresentation.CARD
-                        if (selected != KIND_QUOTE) credit = ""
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                )
-
-                // The card editor rides here rather than inside the list: a
-                // bottom sheet opened from a lazy ITEM is dismissed the moment
-                // that item scrolls out of view, which is a bug waiting for the
-                // first member who scrolls while the sheet is open.
-                val sheetTopic = topic
-                val sheetCat = category
-                if (shareSheetOpen && sheetTopic != null && sheetCat != null) {
-                    TopicShareSheet(
-                        topicName = sheetTopic.name,
-                        categoryName = sheetCat.displayName,
-                        categoryGlyph = sheetCat.iconGlyph,
-                        accent = sheetCat.themedAccent(),
-                        quickFact = if (sheetCat.id == CategoryId.QUOTES) sheetTopic.name
-                                    else sheetTopic.teaser,
-                        authority = "${context.packageName}.fileprovider",
-                        context = context,
-                        onDismiss = { shareSheetOpen = false },
-                        categoryFamily = sheetCat.family,
-                        topicByline = sheetTopic.byline,
-                        // The sheet's style index is per-FAMILY (see
-                        // [availableStylesForFamily]), not an index into the
-                        // style enum — mapping it any other way opens the sheet
-                        // on a different design than the post is wearing.
-                        initialStyle = com.curio.app.ui.components
-                            .availableStylesForFamily(sheetCat.family, sheetTopic.name)
-                            .indexOf(style)
-                            .coerceAtLeast(0),
-                        initialAspect = aspect,
-                        onAspectChanged = { aspect = it }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    PostTopBar(
+                        posting = posting,
+                        canPost = canPost,
+                        accent = accent,
+                        accentInk = accentInk,
+                        onDismiss = onDismiss,
+                        onPost = { publish() }
                     )
-                }
 
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().imePadding(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    // ── The topic chooser leads a topic post ────────────────
-                    if (kind == KIND_CARD) {
-                        item(key = "topic") {
-                            TopicPicker(
-                                selected = topic,
-                                expanded = topicPickerOpen,
-                                query = query,
-                                results = topicResults,
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp)
+                            .padding(bottom = 108.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        if (!kindLocked) {
+                            PostKindSwitch(
+                                kind = kind,
                                 accent = accent,
-                                onToggle = { topicPickerOpen = !topicPickerOpen },
-                                onQuery = { query = it },
-                                onPick = { picked ->
-                                    // v389 — the picker hands back an index entry
-                                    // (identity + display text), not the topic:
-                                    // the topic itself comes out of its own lane
-                                    // pool. A resident lane answers immediately;
-                                    // a cold one parses once, off the UI thread.
-                                    //
-                                    // v389e — the offered line FOLLOWS the topic:
-                                    // an empty field takes it, and so does a field
-                                    // still holding the line the LAST pick offered.
-                                    if (text.isBlank() || text == offeredFact) {
-                                        text = picked.teaser
-                                        offeredFact = picked.teaser
-                                    }
-                                    query = ""
-                                    topicPickerOpen = false
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    scope.launch {
-                                        TopicJsonLoader.topicForEntry(picked)?.let { chosen ->
-                                            topic = chosen
-                                        }
-                                    }
-                                }
+                                onSelect = { chooseKind(it) }
                             )
                         }
-                    }
 
-                    item(key = "preview") {
-                        LivePostPreview(
-                            kind = kind,
-                            topicPresentation = topicPresentation,
-                            topic = topic,
-                            draft = draft,
-                            accent = accent,
-                            aspect = aspect,
-                            onAspect = { aspect = it },
-                            onEditCard = { shareSheetOpen = true },
-                            onTopicNote = { topicPresentation = TopicPresentation.NOTE },
-                            onTopicCard = { topicPresentation = TopicPresentation.CARD }
-                        )
-                    }
-
-                    duplicateNotice?.let { message ->
-                        item(key = "duplicate") { SocialNote(message, false) }
-                    }
-
-                    item(key = "picture") {
-                        CurioPictureDoor(
-                            svg = picture,
-                            style = pictureStyle,
-                            onStyle = { chosen ->
-                                pictureStyle = chosen
-                                pictureUri?.let { encodePicture(it, chosen, pictureQuality, pictureEdge) }
-                            },
-                            quality = pictureQuality,
-                            onQuality = { chosen ->
-                                pictureQuality = chosen
-                                pictureUri?.let { encodePicture(it, pictureStyle, chosen, pictureEdge) }
-                            },
-                            photoEdge = pictureEdge,
-                            onPhotoEdge = { chosen ->
-                                pictureEdge = chosen
-                                pictureUri?.let { encodePicture(it, pictureStyle, pictureQuality, chosen) }
-                            },
-                            onPick = { picturePicker.launch("image/*") },
-                            onClear = {
-                                picture = ""
-                                pictureUri = null
+                        PostPageSurface {
+                            if (picture.isNotBlank()) {
+                                CurioPictureDoor(
+                                    svg = picture,
+                                    style = pictureStyle,
+                                    onStyle = { chosen ->
+                                        pictureStyle = chosen
+                                        pictureUri?.let { encodePicture(it, chosen, pictureQuality, pictureEdge) }
+                                    },
+                                    quality = pictureQuality,
+                                    onQuality = { chosen ->
+                                        pictureQuality = chosen
+                                        pictureUri?.let { encodePicture(it, pictureStyle, chosen, pictureEdge) }
+                                    },
+                                    photoEdge = pictureEdge,
+                                    onPhotoEdge = { chosen ->
+                                        pictureEdge = chosen
+                                        pictureUri?.let { encodePicture(it, pictureStyle, pictureQuality, chosen) }
+                                    },
+                                    onPick = { picturePicker.launch("image/*") },
+                                    onClear = {
+                                        picture = ""
+                                        pictureUri = null
+                                    }
+                                )
                             }
-                        )
-                    }
 
-                    item(key = "editor") {
-                        ComposerEditorField(
-                            kind = kind,
-                            value = text,
-                            onValueChange = { text = it.take(if (kind == KIND_CARD) 700 else 1200) }
-                        )
-                    }
-
-                    if (kind == KIND_QUOTE) {
-                        item(key = "credit") {
-                            LabeledTextField(
-                                label = "Credit",
-                                value = credit,
-                                placeholder = "Who said it?",
-                                singleLine = true,
-                                onValueChange = { credit = it.take(120) }
-                            )
-                        }
-                    }
-
-                    // The card's LOOK belongs to the card presentation only:
-                    // a topic shipped as text has no paper, shape or size.
-                    if (kind == KIND_CARD && topicPresentation == TopicPresentation.CARD) {
-                        item(key = "style") {
-                            CardStylePicker(
-                                style = style,
-                                aspect = aspect,
-                                bodyScale = bodyScale,
-                                accent = accent,
-                                onStyle = { style = it },
-                                onAspect = { aspect = it },
-                                onScale = { bodyScale = it }
-                            )
-                        }
-                    }
-
-                    item(key = "caption") {
-                        LabeledTextField(
-                            label = if (kind == KIND_CARD) "Caption" else "Add a caption",
-                            value = caption,
-                            placeholder = "Optional",
-                            singleLine = false,
-                            minHeightDp = 84,
-                            onValueChange = { caption = it.take(180) }
-                        )
-                    }
-
-                    // ── Kept on this device ─────────────────────────────────
-                    // The posts you took down, one tap from going back up. A
-                    // small door at the FOOT of the composer: it is a way out
-                    // of a mistake, not a feature begging for attention, and it
-                    // only exists once there is something behind it.
-                    if (keptPosts.isNotEmpty()) {
-                        item(key = "kept") {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                TextButton(
-                                    onClick = { keptOpen = true },
-                                    colors = curioDialogActionButtonColors()
-                                ) {
-                                    CurioIcon(
-                                        name = CurioIcons.Restore,
-                                        contentDescription = null,
-                                        tint = accent,
-                                        size = 16.dp
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        text = "Deleted posts · ${keptPosts.size}",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.SemiBold
+                            if (kind == KIND_CARD) {
+                                PostSubjectLine(
+                                    topic = topic,
+                                    category = category?.displayName.orEmpty(),
+                                    accent = accent,
+                                    onOpen = { subjectOpen = true }
+                                )
+                                if (topicPresentation == TopicPresentation.CARD) {
+                                    if (topic != null) {
+                                        CommunityCardCanvas(
+                                            card = draftPreviewCard(draft),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(20.dp)),
+                                            widthFraction = 1f
                                         )
+                                    }
+                                } else if (topic != null) {
+                                    // A topic shipped as words: its name is the
+                                    // heading, and the writing below is the post.
+                                    Text(
+                                        text = topic?.name.orEmpty(),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
+                            }
+
+                            PostWriteField(
+                                value = text,
+                                accent = accent,
+                                placeholder = when (kind) {
+                                    KIND_CARD -> if (topic == null) {
+                                        "Choose a subject, then say your piece."
+                                    } else {
+                                        "Your words, in your own way."
+                                    }
+                                    KIND_QUOTE -> "The line worth keeping."
+                                    else -> "What is on your mind?"
+                                },
+                                textStyle = when {
+                                    kind == KIND_CARD -> MaterialTheme.typography.bodyLarge.copy(
+                                        lineHeight = 26.sp
+                                    )
+                                    kind == KIND_QUOTE -> MaterialTheme.typography.titleLarge.copy(
+                                        lineHeight = 32.sp,
+                                        fontStyle = FontStyle.Italic,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    else -> MaterialTheme.typography.titleLarge.copy(
+                                        lineHeight = 32.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                },
+                                focusRequester = writeFocus,
+                                onValueChange = { text = it.take(limit) }
+                            )
+
+                            if (kind == KIND_QUOTE) {
+                                PostCreditLine(
+                                    value = credit,
+                                    accent = accent,
+                                    onValueChange = { credit = it.take(120) }
+                                )
+                            }
+
+                            // The caption is a line UNDER the page, not a second
+                            // box beside it: the wall prints it above the body,
+                            // and it is always optional.
+                            PostCaptionLine(
+                                value = caption,
+                                onValueChange = { caption = it.take(180) }
+                            )
+                        }
+
+                        duplicateNotice?.let { message ->
+                            SocialNote(message, false)
+                        }
+
+                        // ── Kept on this device ─────────────────────────────
+                        // The posts you took down, one tap from going back up. A
+                        // small door at the FOOT of the page: it is a way out of
+                        // a mistake, not a feature begging for attention, and it
+                        // only exists once there is something behind it.
+                        if (keptPosts.isNotEmpty()) {
+                            TextButton(
+                                onClick = { keptOpen = true },
+                                colors = curioDialogActionButtonColors()
+                            ) {
+                                CurioIcon(
+                                    name = CurioIcons.Restore,
+                                    contentDescription = null,
+                                    tint = accent,
+                                    size = 16.dp
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Deleted posts · ${keptPosts.size}",
+                                    style = MaterialTheme.typography.labelMedium.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                )
                             }
                         }
                     }
                 }
+
+                PostDock(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 24.dp)
+                        .padding(bottom = 18.dp),
+                    accent = accent,
+                    showSubject = kind == KIND_CARD,
+                    subjectSet = topic != null,
+                    pictureSet = picture.isNotBlank(),
+                    showLook = kind == KIND_CARD,
+                    remaining = remaining,
+                    onSubject = { subjectOpen = true },
+                    onPicture = { picturePicker.launch("image/*") },
+                    onLook = { lookOpen = true }
+                )
+            }
+
+            if (subjectOpen) {
+                SubjectSheet(
+                    query = query,
+                    results = topicResults,
+                    accent = accent,
+                    onQuery = { query = it },
+                    onPick = { picked ->
+                        // The picker hands back an index entry (identity + display
+                        // text), not the topic: the topic itself comes out of its
+                        // own lane pool. A resident lane answers immediately; a
+                        // cold one parses once, off the UI thread.
+                        //
+                        // The offered line FOLLOWS the topic: an empty field takes
+                        // it, and so does a field still holding the line the LAST
+                        // pick offered.
+                        if (text.isBlank() || text == offeredFact) {
+                            text = picked.teaser
+                            offeredFact = picked.teaser
+                        }
+                        query = ""
+                        subjectOpen = false
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        scope.launch {
+                            TopicJsonLoader.topicForEntry(picked)?.let { chosen ->
+                                topic = chosen
+                            }
+                        }
+                    },
+                    onDismiss = { subjectOpen = false }
+                )
+            }
+
+            if (lookOpen) {
+                LookSheet(
+                    presentation = topicPresentation,
+                    style = style,
+                    aspect = aspect,
+                    bodyScale = bodyScale,
+                    accent = accent,
+                    canEditCard = topic != null && category != null,
+                    onPresentation = { topicPresentation = it },
+                    onStyle = { style = it },
+                    onAspect = { aspect = it },
+                    onScale = { bodyScale = it },
+                    onEditCard = {
+                        lookOpen = false
+                        shareSheetOpen = true
+                    },
+                    onDismiss = { lookOpen = false }
+                )
+            }
+
+            // The card editor rides at the root rather than inside the scrolling
+            // column: a bottom sheet opened from a scrolling item is dismissed
+            // the moment that item leaves view.
+            val sheetTopic = topic
+            val sheetCat = category
+            if (shareSheetOpen && sheetTopic != null && sheetCat != null) {
+                TopicShareSheet(
+                    topicName = sheetTopic.name,
+                    categoryName = sheetCat.displayName,
+                    categoryGlyph = sheetCat.iconGlyph,
+                    accent = sheetCat.themedAccent(),
+                    quickFact = if (sheetCat.id == CategoryId.QUOTES) sheetTopic.name
+                                else sheetTopic.teaser,
+                    authority = "${context.packageName}.fileprovider",
+                    context = context,
+                    onDismiss = { shareSheetOpen = false },
+                    categoryFamily = sheetCat.family,
+                    topicByline = sheetTopic.byline,
+                    // The sheet's style index is per-FAMILY (see
+                    // [availableStylesForFamily]), not an index into the style
+                    // enum — mapping it any other way opens the sheet on a
+                    // different design than the post is wearing.
+                    initialStyle = com.curio.app.ui.components
+                        .availableStylesForFamily(sheetCat.family, sheetTopic.name)
+                        .indexOf(style)
+                        .coerceAtLeast(0),
+                    initialAspect = aspect,
+                    onAspectChanged = { aspect = it }
+                )
             }
         }
     }
@@ -683,6 +728,703 @@ internal fun CommunityPostScreen(
                     withContext(Dispatchers.IO) { SocialPostArchive.forgetDeleted(context, kept.id) }
                 }
             }
+        )
+    }
+}
+
+/**
+ * THE TOP BAR — a close disc, and the one action that matters.
+ *
+ * No title, no subtitle, no kind name repeated: the page below already says what
+ * this is, and the composer research is unambiguous that the Post action must be
+ * on screen at all times (the old one scrolled with the form). It is drawn
+ * against the page rather than in an app bar, so the page is the tallest thing
+ * the writer sees.
+ */
+@Composable
+private fun PostTopBar(
+    posting: Boolean,
+    canPost: Boolean,
+    accent: Color,
+    accentInk: Color,
+    onDismiss: () -> Unit,
+    onPost: () -> Unit
+) {
+    val ready = canPost && !posting
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .clickable(onClickLabel = "Close", onClick = onDismiss),
+            contentAlignment = Alignment.Center
+        ) {
+            CurioIcon(
+                name = CurioIcons.Close,
+                contentDescription = "Close",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                size = 21.dp
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Surface(
+            onClick = onPost,
+            enabled = ready,
+            shape = CircleShape,
+            color = if (ready) accent else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (ready) accentInk else MaterialTheme.colorScheme.onSurfaceVariant
+        ) {
+            Text(
+                text = if (posting) "Posting…" else "Post",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 11.dp)
+            )
+        }
+    }
+}
+
+/**
+ * NOTE │ QUOTE — two words with an accent underline, not a rail of pills.
+ *
+ * The distinction is named out loud because the two outcomes are genuinely
+ * different (a quote carries an author; a note does not), which is exactly the
+ * case accessibility guidance asks a flow to label rather than imply. It only
+ * appears when the member's door left the choice open.
+ */
+@Composable
+private fun PostKindSwitch(
+    kind: String,
+    accent: Color,
+    onSelect: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        PostKindWord("Note", kind == KIND_NOTE, accent) { onSelect(KIND_NOTE) }
+        PostKindWord("Quote", kind == KIND_QUOTE, accent) { onSelect(KIND_QUOTE) }
+    }
+}
+
+@Composable
+private fun PostKindWord(
+    label: String,
+    selected: Boolean,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            ),
+            color = if (selected) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .height(2.dp)
+                .width(if (selected) 18.dp else 0.dp)
+                .background(accent, CircleShape)
+        )
+    }
+}
+
+/** The page: one surface, generous type, nothing inside it that is a setting. */
+@Composable
+private fun PostPageSurface(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content
+        )
+    }
+}
+
+/**
+ * The subject of a topic post, as one line that opens the search sheet.
+ *
+ * It replaced an inline picker card that unrolled a catalogue inside the
+ * composer. What the writer needs here is one fact — what this post is about —
+ * and the whole of the catalogue belongs behind a sheet, not in the page.
+ */
+@Composable
+private fun PostSubjectLine(
+    topic: CurioTopic?,
+    category: String,
+    accent: Color,
+    onOpen: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClickLabel = "Choose a subject", onClick = onOpen)
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(34.dp)
+                .background(accent, CircleShape)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (category.isBlank()) "SUBJECT" else "SUBJECT · ${category.uppercase()}",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.1.sp
+                ),
+                color = accent.copy(alpha = 0.9f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = topic?.name ?: "Choose something curious",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = if (topic == null) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = if (topic == null) "Pick" else "Change",
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = accent
+        )
+    }
+}
+
+/**
+ * The writing itself. It is a TEXT FIELD, not a field-shaped box: no label, no
+ * border, no counter under it — the type size is the post's type size, so what
+ * the writer sees is what the wall prints.
+ */
+@Composable
+private fun PostWriteField(
+    value: String,
+    accent: Color,
+    placeholder: String,
+    textStyle: TextStyle,
+    focusRequester: FocusRequester,
+    onValueChange: (String) -> Unit
+) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 96.dp)
+            .focusRequester(focusRequester),
+        textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+        cursorBrush = SolidColor(accent),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Default
+        ),
+        decorationBox = { inner ->
+            Box {
+                if (value.isBlank()) {
+                    Text(
+                        text = placeholder,
+                        style = textStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                    )
+                }
+                inner()
+            }
+        }
+    )
+}
+
+/** “— who said it”, set as part of the quote rather than as a labelled field. */
+@Composable
+private fun PostCreditLine(
+    value: String,
+    accent: Color,
+    onValueChange: (String) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "—",
+            style = MaterialTheme.typography.titleMedium,
+            color = accent.copy(alpha = 0.8f)
+        )
+        Spacer(Modifier.width(10.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Medium
+            ),
+            cursorBrush = SolidColor(accent),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Done
+            ),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isBlank()) {
+                        Text(
+                            text = "Who said it?",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+                        )
+                    }
+                    inner()
+                }
+            }
+        )
+    }
+}
+
+/** The caption: a line under the page, under a hairline, always optional. */
+@Composable
+private fun PostCaptionLine(
+    value: String,
+    onValueChange: (String) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        )
+        Spacer(Modifier.height(10.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurfaceVariant),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Default
+            ),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isBlank()) {
+                        Text(
+                            text = "Add a caption",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
+                    inner()
+                }
+            }
+        )
+    }
+}
+
+/**
+ * THE DOCK — the composer's only chrome, floating over the page.
+ *
+ * Three things a post can gain, and nothing else: what it is about, a picture,
+ * and how a topic card looks. It stays put while the page scrolls and rides
+ * above the keyboard, so an optional thing is never more than one tap from the
+ * sentence being written — progressive disclosure with the door in reach.
+ *
+ * The character count appears only when the limit is genuinely close (research:
+ * a count that is always visible is noise; a count that arrives late is a
+ * warning). The glass is the app's own simulated coat rather than a refracting
+ * `drawBackdrop`: a full-screen Dialog sits outside the NavHost's capture, and
+ * sampling it from here is the cyclic render node that crashed the Social page.
+ */
+@Composable
+private fun PostDock(
+    modifier: Modifier = Modifier,
+    accent: Color,
+    showSubject: Boolean,
+    subjectSet: Boolean,
+    pictureSet: Boolean,
+    showLook: Boolean,
+    remaining: Int,
+    onSubject: () -> Unit,
+    onPicture: () -> Unit,
+    onLook: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .curioDarkGlow(12.dp, CircleShape)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = 8.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showSubject) {
+            PostDockButton(
+                icon = CurioIcons.AutoAwesome,
+                label = "Subject",
+                accent = accent,
+                filled = subjectSet,
+                onClick = onSubject
+            )
+        }
+        PostDockButton(
+            icon = CurioIcons.PhotoLibrary,
+            label = "Picture",
+            accent = accent,
+            filled = pictureSet,
+            onClick = onPicture
+        )
+        if (showLook) {
+            PostDockButton(
+                icon = CurioIcons.Palette,
+                label = "Look",
+                accent = accent,
+                filled = false,
+                onClick = onLook
+            )
+        }
+        if (remaining in 1..80) {
+            Text(
+                text = "$remaining",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = if (remaining <= 20) MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PostDockButton(
+    icon: String,
+    label: String,
+    accent: Color,
+    filled: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(if (filled) accent.copy(alpha = 0.16f) else Color.Transparent)
+            .clickable(onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        CurioIcon(
+            name = icon,
+            contentDescription = label,
+            tint = if (filled) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            size = 21.dp
+        )
+    }
+}
+
+/**
+ * SUBJECT — the catalogue, behind glass, one query away.
+ *
+ * It replaced an inline picker that unrolled the search field and eight results
+ * INSIDE the composer, pushing the writer's own words below the fold. Here the
+ * page keeps its height, the sheet is dismissed by the same gesture that opened
+ * it, and the pick lands straight back on the page.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SubjectSheet(
+    query: String,
+    results: List<TopicIndexEntry>,
+    accent: Color,
+    onQuery: (String) -> Unit,
+    onPick: (TopicIndexEntry) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        sheetMaxWidth = curioSheetMaxWidth(),
+        containerColor = curioSheetContainerColor(MaterialTheme.colorScheme.surface),
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        CurioGlassWindowBlur()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Text(
+                text = "What is it about?",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(12.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = onQuery,
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
+                cursorBrush = SolidColor(accent),
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Words,
+                    imeAction = ImeAction.Search
+                ),
+                decorationBox = { inner ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Box(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
+                            if (query.isBlank()) {
+                                Text(
+                                    text = "Search the catalogue",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            inner()
+                        }
+                    }
+                }
+            )
+            Spacer(Modifier.height(8.dp))
+            Column(
+                modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())
+            ) {
+                if (results.isEmpty() && query.isNotBlank()) {
+                    Text(
+                        text = "No topic matches \u201c" + query.trim() + "\u201d.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 10.dp)
+                    )
+                }
+                results.forEach { result ->
+                    // Tight rows: one line of name (with its lane, so two topics
+                    // with the same name are told apart at a glance) and one line
+                    // of teaser.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClickLabel = result.name) { onPick(result) }
+                            .padding(horizontal = 10.dp, vertical = 11.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = result.name,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = CurioCategories.byId(result.categoryId).displayName,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                        Text(
+                            text = result.teaser,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * LOOK — everything about a topic card that is not its words, in one place.
+ *
+ * Presentation (card or plain note), the paper, the shape, the type size, and
+ * the door into the full card editor. All of it used to be spread over three
+ * blocks inside the composer; none of it is needed to write a post, which is why
+ * it is here and not on the page.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LookSheet(
+    presentation: TopicPresentation,
+    style: ShareCardStyle,
+    aspect: ShareCardAspect,
+    bodyScale: Float,
+    accent: Color,
+    canEditCard: Boolean,
+    onPresentation: (TopicPresentation) -> Unit,
+    onStyle: (ShareCardStyle) -> Unit,
+    onAspect: (ShareCardAspect) -> Unit,
+    onScale: (Float) -> Unit,
+    onEditCard: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        sheetMaxWidth = curioSheetMaxWidth(),
+        containerColor = curioSheetContainerColor(MaterialTheme.colorScheme.surface),
+        dragHandle = { BottomSheetDefaults.DragHandle() }
+    ) {
+        CurioGlassWindowBlur()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = "How it looks",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            PostChipRow(label = "Presentation") {
+                PostChip("Card", presentation == TopicPresentation.CARD, accent) {
+                    onPresentation(TopicPresentation.CARD)
+                }
+                PostChip("Note", presentation == TopicPresentation.NOTE, accent) {
+                    onPresentation(TopicPresentation.NOTE)
+                }
+            }
+            if (presentation == TopicPresentation.CARD) {
+                PostChipRow(label = "Paper") {
+                    PostChip(ShareCardStyle.PAPER.label, style == ShareCardStyle.PAPER, accent) {
+                        onStyle(ShareCardStyle.PAPER)
+                    }
+                    PostChip(ShareCardStyle.VINYL.label, style == ShareCardStyle.VINYL, accent) {
+                        onStyle(ShareCardStyle.VINYL)
+                    }
+                    PostChip(ShareCardStyle.COLLAGE.label, style == ShareCardStyle.COLLAGE, accent) {
+                        onStyle(ShareCardStyle.COLLAGE)
+                    }
+                    PostChip(ShareCardStyle.MINIMAL.label, style == ShareCardStyle.MINIMAL, accent) {
+                        onStyle(ShareCardStyle.MINIMAL)
+                    }
+                }
+                PostChipRow(label = "Shape") {
+                    PostChip(ShareCardAspect.CLASSIC.label, aspect == ShareCardAspect.CLASSIC, accent) {
+                        onAspect(ShareCardAspect.CLASSIC)
+                    }
+                    PostChip(ShareCardAspect.PORTRAIT.label, aspect == ShareCardAspect.PORTRAIT, accent) {
+                        onAspect(ShareCardAspect.PORTRAIT)
+                    }
+                }
+                PostChipRow(label = "Type size") {
+                    PostChip("Small", bodyScale < 0.95f, accent) { onScale(0.85f) }
+                    PostChip("Normal", bodyScale in 0.95f..1.05f, accent) { onScale(1f) }
+                    PostChip("Large", bodyScale > 1.05f, accent) { onScale(1.15f) }
+                }
+            }
+            if (canEditCard) {
+                Surface(
+                    onClick = onEditCard,
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        CurioIcon(
+                            name = CurioIcons.Edit,
+                            contentDescription = null,
+                            tint = accent,
+                            size = 18.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "Edit the card",
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostChipRow(
+    label: String,
+    content: @Composable () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.1.sp
+            ),
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    }
+}
+
+@Composable
+private fun PostChip(
+    label: String,
+    active: Boolean,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    val ink = if (accent.luminance() > 0.55f) Color.Black else Color.White
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (active) accent else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (active) ink else MaterialTheme.colorScheme.onSurface
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium
+            ),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
         )
     }
 }
@@ -813,397 +1555,11 @@ private fun buildTopicNoteBody(topic: CurioTopic?, text: String): String {
     }
 }
 
-@Composable
-private fun ComposerTopBar(
-    kind: String,
-    posting: Boolean,
-    canPost: Boolean,
-    accent: Color,
-    accentInk: Color,
-    onDismiss: () -> Unit,
-    onPost: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            onClick = onDismiss,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh
-        ) {
-            CurioIcon(
-                name = CurioIcons.Close,
-                contentDescription = "Close",
-                tint = MaterialTheme.colorScheme.onSurface,
-                size = 19.dp,
-                modifier = Modifier.padding(10.dp)
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            Text(
-                text = "Create a post",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
-            )
-            Text(
-                text = when (kind) {
-                    KIND_CARD -> "Shape a discovery"
-                    KIND_QUOTE -> "Keep a line worth remembering"
-                    else -> "Put a thought somewhere"
-                },
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Surface(
-            onClick = onPost,
-            enabled = canPost && !posting,
-            shape = RoundedCornerShape(16.dp),
-            color = if (canPost && !posting) accent else MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = if (canPost && !posting) accentInk else MaterialTheme.colorScheme.onSurfaceVariant
-        ) {
-            Text(
-                text = if (posting) "Posting" else "Post",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun PostKindRail(
-    selected: String,
-    accent: Color,
-    onSelect: (String) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        KindPill("Note", "A thought", KIND_NOTE, selected, accent, onSelect)
-        KindPill("Topic", "A discovery", KIND_CARD, selected, accent, onSelect)
-        KindPill("Quote", "Words worth keeping", KIND_QUOTE, selected, accent, onSelect)
-    }
-}
-
-@Composable
-private fun KindPill(
-    title: String,
-    subtitle: String,
-    value: String,
-    selected: String,
-    accent: Color,
-    onSelect: (String) -> Unit
-) {
-    val active = selected == value
-    val ink = if (accent.luminance() > 0.55f) Color.Black else Color.White
-    Surface(
-        onClick = { onSelect(value) },
-        shape = RoundedCornerShape(15.dp),
-        color = if (active) accent else MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            Text(
-                title,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (active) ink else MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (active) ink.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun LivePostPreview(
-    kind: String,
-    topicPresentation: TopicPresentation,
-    topic: CurioTopic?,
-    draft: CommunityCardDraft,
-    accent: Color,
-    // v428 — THE PREVIEW WEARS THE CARD'S OWN CONTROLS. The shape is switched
-    // right here (it is the one edit whose effect the preview has to show
-    // immediately), and the door beside it opens the topic reveal's own card
-    // editor rather than a second, simpler one (see the composer's note).
-    aspect: ShareCardAspect,
-    onAspect: (ShareCardAspect) -> Unit,
-    onEditCard: () -> Unit,
-    onTopicNote: () -> Unit,
-    onTopicCard: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Preview",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                    )
-                    Text(
-                        text = when {
-                            kind == KIND_CARD && topicPresentation == TopicPresentation.NOTE -> "Topic note"
-                            kind == KIND_CARD -> "Share card"
-                            kind == KIND_QUOTE -> "Quote"
-                            else -> "Note"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (kind == KIND_CARD && topic != null) {
-                    PreviewToggle(
-                        selected = topicPresentation,
-                        onCard = onTopicCard,
-                        onNote = onTopicNote
-                    )
-                }
-            }
-
-            AnimatedContent(
-                targetState = Triple(kind, topicPresentation, draft.factText),
-                transitionSpec = {
-                    (fadeIn() + slideInVertically { it / 6 } + scaleIn(initialScale = 0.98f))
-                        .togetherWith(fadeOut() + slideOutVertically { -it / 6 } + scaleOut(targetScale = 0.98f))
-                },
-                label = "communityPostPreview"
-            ) { state ->
-                val stateKind = state.first
-                val statePresentation = state.second
-                if (stateKind == KIND_CARD && statePresentation == TopicPresentation.CARD) {
-                    if (topic != null) {
-                        CommunityCardCanvas(
-                            card = draftPreviewCard(draft),
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)),
-                            widthFraction = 1f
-                        )
-                    } else {
-                        EmptyPreviewState(
-                            title = "Choose a topic",
-                            body = "The share card will appear here as soon as you pick one."
-                        )
-                    }
-                } else if (stateKind == KIND_CARD && statePresentation == TopicPresentation.NOTE) {
-                    TopicNotePreview(topic = topic, body = draft.factText)
-                } else if (stateKind == KIND_QUOTE) {
-                    TextPostPreview(
-                        label = "QUOTE",
-                        body = draft.factText,
-                        credit = draft.byline
-                    )
-                } else {
-                    TextPostPreview(
-                        label = "NOTE",
-                        body = draft.factText,
-                        credit = ""
-                    )
-                }
-            }
-
-            // ── The card's own strip: its shape, and the way in ──────────
-            // Both are about the CARD rather than about the post, so they sit
-            // under the paper they change. The ratio reads as the ratio ("3:4"),
-            // and the door says what it opens.
-            if (kind == KIND_CARD && topicPresentation == TopicPresentation.CARD && topic != null) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        "Shape",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    PreviewTogglePill(
-                        label = aspect.label,
-                        active = false,
-                        onClick = {
-                            onAspect(
-                                if (aspect == ShareCardAspect.CLASSIC) ShareCardAspect.PORTRAIT
-                                else ShareCardAspect.CLASSIC
-                            )
-                        }
-                    )
-                    Spacer(Modifier.weight(1f))
-                    PreviewTogglePill(
-                        label = "Edit card",
-                        active = false,
-                        onClick = onEditCard
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PreviewToggle(
-    selected: TopicPresentation,
-    onCard: () -> Unit,
-    onNote: () -> Unit
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(3.dp)
-    ) {
-        PreviewTogglePill("Card", selected == TopicPresentation.CARD, onCard)
-        PreviewTogglePill("Note", selected == TopicPresentation.NOTE, onNote)
-    }
-}
-
-@Composable
-private fun PreviewTogglePill(
-    label: String,
-    active: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(9.dp),
-        color = if (active) MaterialTheme.colorScheme.surface else Color.Transparent
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium),
-            color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-        )
-    }
-}
-
-@Composable
-private fun EmptyPreviewState(title: String, body: String) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun TextPostPreview(
-    label: String,
-    body: String,
-    credit: String
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (label == "QUOTE") {
-                // THE SAME PULL-QUOTE THE WALL DRAWS (see [SocialPullQuote]):
-                // the rule, the mark, the serif words and the dashed credit. The
-                // preview used to be its own design — a centred sentence — so
-                // what a writer approved here was not what appeared on the wall.
-                SocialPullQuote(
-                    words = body.ifBlank { "The words you keep will be set like this" },
-                    credit = credit.ifBlank { "Who said it" },
-                    placeholder = body.isBlank() && credit.isBlank()
-                )
-                return@Column
-            }
-            Text(
-                text = body.ifBlank { "Your words will appear here" },
-                style = MaterialTheme.typography.titleLarge,
-                color = if (body.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                lineHeight = 29.sp
-            )
-        }
-    }
-}
-
-@Composable
-private fun TopicNotePreview(
-    topic: CurioTopic?,
-    body: String
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 22.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "TOPIC",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = topic?.name ?: "Choose a topic",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow
-            ) {
-                Text(
-                    text = topicNoteCopy(topic, body),
-                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 24.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(14.dp)
-                )
-            }
-        }
-    }
-}
-
-private fun topicNoteCopy(topic: CurioTopic?, body: String): String {
-    val title = topic?.name.orEmpty()
-    val stripped = body.removePrefix(title).trim()
-    return stripped.ifBlank { topic?.teaser.orEmpty().ifBlank { "Add your thought about this topic." } }
-}
-
 /**
- * The preview draws the SAME [CommunityCard] the wall will build from the
- * posted row — the canonical share-card pipeline, never a lookalike. The
- * author fields come from this device's own identity; the server stamps the
- * real ones on the posted row.
+ * The page draws the SAME [CommunityCard] the wall will build from the posted
+ * row — the canonical share-card pipeline, never a lookalike. The author fields
+ * come from this device's own identity; the server stamps the real ones on the
+ * posted row.
  */
 @Composable
 private fun draftPreviewCard(draft: CommunityCardDraft): CommunityCard {
@@ -1235,248 +1591,4 @@ private fun draftPreviewCard(draft: CommunityCardDraft): CommunityCard {
         commentCount = 0,
         mine = true
     )
-}
-
-@Composable
-private fun ComposerEditorField(
-    kind: String,
-    value: String,
-    onValueChange: (String) -> Unit
-) {
-    val placeholder = when (kind) {
-        KIND_CARD -> "Write the fact in your own words…"
-        KIND_QUOTE -> "Write the quote…"
-        else -> "What are you thinking about?"
-    }
-    LabeledTextField(
-        label = when (kind) {
-            KIND_CARD -> "Your version"
-            KIND_QUOTE -> "The quote"
-            else -> "Your note"
-        },
-        value = value,
-        placeholder = placeholder,
-        singleLine = false,
-        minHeightDp = 130,
-        onValueChange = onValueChange
-    )
-}
-
-@Composable
-private fun LabeledTextField(
-    label: String,
-    value: String,
-    placeholder: String,
-    singleLine: Boolean,
-    minHeightDp: Int = 110,
-    onValueChange: (String) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier.fillMaxWidth().then(if (singleLine) Modifier else Modifier.height(minHeightDp.dp)),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                singleLine = singleLine,
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = if (singleLine) ImeAction.Done else ImeAction.Default
-                ),
-                cursorBrush = SolidColor(settingsRoseAccent()),
-                decorationBox = { innerTextField ->
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        if (value.isBlank()) {
-                            Text(
-                                placeholder,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                            )
-                        }
-                        innerTextField()
-                    }
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun TopicPicker(
-    selected: CurioTopic?,
-    expanded: Boolean,
-    query: String,
-    results: List<TopicIndexEntry>,
-    accent: Color,
-    onToggle: () -> Unit,
-    onQuery: (String) -> Unit,
-    onPick: (TopicIndexEntry) -> Unit
-) {
-    Surface(
-        onClick = onToggle,
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Topic", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-                    Text(
-                        selected?.name ?: "Choose something curious",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (selected == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Surface(shape = CircleShape, color = accent.copy(alpha = 0.12f)) {
-                    CurioIcon(
-                        name = if (expanded) CurioIcons.ChevronUp else CurioIcons.ChevronDown,
-                        contentDescription = null,
-                        tint = accent,
-                        size = 18.dp,
-                        modifier = Modifier.padding(8.dp)
-                    )
-                }
-            }
-            AnimatedVisibility(visible = expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BasicTextField(
-                        value = query,
-                        onValueChange = onQuery,
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
-                        cursorBrush = SolidColor(accent),
-                        decorationBox = { inner ->
-                            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                                Box(Modifier.padding(horizontal = 12.dp, vertical = 11.dp)) {
-                                    if (query.isBlank()) Text("Search topics…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    inner()
-                                }
-                            }
-                        }
-                    )
-                    // v385 — TIGHT ROWS: one line of name (with its lane, so
-                    // two topics with the same name are told apart at a
-                    // glance) and one line of teaser. Each result used to
-                    // carry two lines of teaser, which is what made a list of
-                    // results read as a wall.
-                    if (results.isEmpty() && query.isNotBlank()) {
-                        Text(
-                            text = "No topic matches \u201c" + query.trim() + "\u201d.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 6.dp)
-                        )
-                    }
-                    results.forEach { result ->
-                        Surface(
-                            onClick = { onPick(result) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = result.name,
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = CurioCategories.byId(result.categoryId).displayName,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                }
-                                Text(result.teaser, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CardStylePicker(
-    style: ShareCardStyle,
-    aspect: ShareCardAspect,
-    bodyScale: Float,
-    accent: Color,
-    onStyle: (ShareCardStyle) -> Unit,
-    onAspect: (ShareCardAspect) -> Unit,
-    onScale: (Float) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Card look", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ShareOption("Paper", style == ShareCardStyle.PAPER, accent) { onStyle(ShareCardStyle.PAPER) }
-                ShareOption("Vinyl", style == ShareCardStyle.VINYL, accent) { onStyle(ShareCardStyle.VINYL) }
-                ShareOption("Minimal", style == ShareCardStyle.MINIMAL, accent) { onStyle(ShareCardStyle.MINIMAL) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ShareOption("Classic", aspect == ShareCardAspect.CLASSIC, accent) { onAspect(ShareCardAspect.CLASSIC) }
-                ShareOption("Portrait", aspect == ShareCardAspect.PORTRAIT, accent) { onAspect(ShareCardAspect.PORTRAIT) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Text size", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                ShareOption("Small", bodyScale < 0.95f, accent) { onScale(0.85f) }
-                ShareOption("Normal", bodyScale in 0.95f..1.05f, accent) { onScale(1f) }
-                ShareOption("Large", bodyScale > 1.05f, accent) { onScale(1.15f) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShareOption(
-    label: String,
-    active: Boolean,
-    accent: Color,
-    onClick: () -> Unit
-) {
-    val ink = if (accent.luminance() > 0.55f) Color.Black else Color.White
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (active) accent else MaterialTheme.colorScheme.surface,
-        contentColor = if (active) ink else MaterialTheme.colorScheme.onSurface
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (active) FontWeight.Bold else FontWeight.Medium),
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-        )
-    }
 }
