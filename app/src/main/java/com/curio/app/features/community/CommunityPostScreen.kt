@@ -509,7 +509,14 @@ internal fun CommunityPostScreen(
                                     topic = topic,
                                     category = category?.displayName.orEmpty(),
                                     accent = accent,
-                                    onOpen = { subjectOpen = true }
+                                    onOpen = { subjectOpen = true },
+                                    onClear = {
+                                        topic = null
+                                        wantsTopic = false
+                                        if (text == offeredFact) text = ""
+                                        offeredFact = ""
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
                                 )
                                 if (topicPresentation == TopicPresentation.CARD) {
                                     if (topic != null) {
@@ -642,6 +649,7 @@ internal fun CommunityPostScreen(
                     query = query,
                     results = topicResults,
                     accent = accent,
+                    selected = topic,
                     onQuery = { query = it },
                     onPick = { picked ->
                         // The picker hands back an index entry (identity + display
@@ -664,6 +672,17 @@ internal fun CommunityPostScreen(
                                 topic = chosen
                             }
                         }
+                    },
+                    onClear = {
+                        topic = null
+                        // v535 — clearing the subject makes the post a NOTE
+                        // again, including the offered line, so nothing of the
+                        // removed topic is left behind in the words.
+                        wantsTopic = false
+                        if (text == offeredFact) text = ""
+                        offeredFact = ""
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        scope.launch { subjectOpen = false }
                     },
                     onDismiss = { subjectOpen = false }
                 )
@@ -799,7 +818,8 @@ private fun PostSubjectLine(
     topic: CurioTopic?,
     category: String,
     accent: Color,
-    onOpen: () -> Unit
+    onOpen: () -> Unit,
+    onClear: () -> Unit
 ) {
     Row(
         modifier = Modifier
@@ -837,11 +857,31 @@ private fun PostSubjectLine(
             )
         }
         Spacer(Modifier.width(10.dp))
-        Text(
-            text = if (topic == null) "Pick" else "Change",
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = accent
-        )
+        if (topic == null) {
+            Text(
+                text = "Pick",
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = accent
+            )
+        } else {
+            // v535 — the × is the way OUT. The row still opens the picker
+            // ("change"); this is the only control that unsets a subject, and
+            // it sits inside the row, so it eats its own tap.
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable(onClickLabel = "Remove subject", onClick = onClear),
+                contentAlignment = Alignment.Center
+            ) {
+                CurioIcon(
+                    name = CurioIcons.Close,
+                    contentDescription = "Remove subject",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    size = 16.dp
+                )
+            }
+        }
     }
 }
 
@@ -1187,11 +1227,19 @@ private fun SubjectSheet(
     query: String,
     results: List<TopicIndexEntry>,
     accent: Color,
+    selected: CurioTopic?,
     onQuery: (String) -> Unit,
     onPick: (TopicIndexEntry) -> Unit,
+    onClear: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // v535 — THE PICKER IS READY TO BE TYPED IN. It used to open with the
+    // keyboard down on a suggestion list, so choosing a subject was: open,
+    // tap the field, then type. The field takes focus on open now, which is
+    // the whole point of asking "what is it about?".
+    val searchFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { searchFocus.requestFocus() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1215,7 +1263,7 @@ private fun SubjectSheet(
             BasicTextField(
                 value = query,
                 onValueChange = onQuery,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(searchFocus),
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                     color = MaterialTheme.colorScheme.onSurface
@@ -1245,6 +1293,43 @@ private fun SubjectSheet(
                 }
             )
             Spacer(Modifier.height(8.dp))
+            // v535 — WHAT IS ALREADY CHOSEN, AND THE WAY OUT OF IT. The sheet
+            // never said what the subject currently was, and there was no way
+            // to un-choose one at all: the report was "it stays selected".
+            if (selected != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(accent.copy(alpha = 0.10f))
+                        .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CurioIcon(
+                        name = CurioIcons.Check,
+                        contentDescription = null,
+                        tint = accent,
+                        size = 16.dp
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = selected.name,
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onClear) {
+                        Text(
+                            text = "Remove",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = accent
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
             Column(
                 modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())
             ) {
@@ -1277,6 +1362,15 @@ private fun SubjectSheet(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false)
                             )
+                            if (result.name == selected?.name) {
+                                Spacer(Modifier.width(6.dp))
+                                CurioIcon(
+                                    name = CurioIcons.Check,
+                                    contentDescription = "Chosen",
+                                    tint = accent,
+                                    size = 15.dp
+                                )
+                            }
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = CurioCategories.byId(result.categoryId).displayName,

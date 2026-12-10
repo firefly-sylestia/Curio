@@ -1,3 +1,27 @@
+## §139 — UPGRADES, PREDICTIVE BACK, DIRECT COMPOSER, AND A SUBJECT YOU CAN UNSET (v535)
+
+**Toolchain (no downgrades).** AGP 9.3.1 → **9.5.3** (Google's table: API 37.2 needs AGP ≥ 9.4.0; AGP 9.5
+supports API 37 and requires Gradle ≥ 9.6) and Gradle 9.7.0 → **9.9.3** (wrapper + SHA-256). Kotlin stays
+**2.4.21**: KSP's newest is 2.3.15 and Room needs KSP, so Kotlin 2.5.0 would break codegen — flagged rather
+than forced. AGP 9.5.3 also replaces the lint that crashed on the 37.2 SDK (`Can't initialize detector
+InferredThreadDetector`).
+
+**Predictive back.** `NavHost` now passes `predictivePopEnterTransition` / `predictivePopExitTransition`
+(2.10's gesture-driven hooks), and the manifest states `enableOnBackInvokedCallback="true"`.
+
+**Post disc → composer page.** `PostStartSheet` is no longer opened; the disc sets `composeKind = KIND_NOTE`
+and the page opens. The file is left in place (unused) pending the member's word on deleting it.
+
+**Subject selection.** The picker focuses its field on open, shows the chosen topic with a tick and a
+Remove row, and the subject line got a × so a subject can be unset — the report was "topic selecting is bad
+and it stays selected".
+
+**VERIFIED:** brace/paren/bracket scans clean on all three files; no duplicate definitions; no
+annotation-theft shape; only `getValue`/`setValue` (and pre-existing) imports read as unused.
+**NOT COMPILED, NOT SEEN** — CI is the first compile.
+
+---
+
 ## §138 — THE WALL READS LINKS AS LINKS (v534, COMMITTED, NOT PUSHED)
 
 A link post stores its URL in the words (`CommunityCardDraft` has no link field — see §137), which made

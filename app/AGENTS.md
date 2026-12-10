@@ -11747,9 +11747,22 @@ accumulated travel to `onStep` in one call, so a fast flick stepped the month up
   **Drafts are one key now:** saved and cleared under `KIND_NOTE`, because there is one composer; the
   POST's own kind still comes from the derivation above. `onPost(draft, repostOf, draftKey)` is unchanged.
   Always-on, by the member's choice — no experiment toggle.
+  **The Post disc opens the page, and the subject can be unset (v535).** There is no
+  start sheet: `CommunityScreen` sets `composeKind = KIND_NOTE` and the composer page opens, because
+  photo / link / subject / source are all Add actions inside it. The subject picker takes focus on
+  open, lists what is already chosen with a tick and a Remove row, and `PostSubjectLine` carries a ×
+  that unsets the topic (and only clears the words if they were still the topic's offered line).
   **Links become links on the wall (v534).** `CurioTranslatedText.linkifiedBody` annotates every
   `https?://…` as a `LinkAnnotation.Url` (opened by the platform handler, tinted with the surface's
   own ink, underlined), so a link post reads as a link without a second accent. It is a STRING
   operation — no metadata, favicon or title fetch — so a wall never waits on the network to draw.
   Trailing sentence punctuation stays with the sentence. Fix link rendering HERE, not per screen:
   every body, caption, reply and message already goes through this one renderer.
+
+- **PREDICTIVE BACK IS THE NAVHOST'S JOB (v535).** Navigation 2.10 gives `NavHost`
+  `predictivePopEnterTransition` / `predictivePopExitTransition`, driven by the gesture's own progress;
+  `CurioNavHost` passes both beside the normal pop pair. At `targetSdk 37` predictive back is ON by
+  default, and without these the system pulls the WHOLE WINDOW away while the host plays its own pop —
+  two animations fighting, which is the "broken and ugly" gesture. `AndroidManifest` also states
+  `android:enableOnBackInvokedCallback="true"` explicitly. **Never add an activity-level back animation
+  or `overridePendingTransition`**: it would fight the gesture preview again.

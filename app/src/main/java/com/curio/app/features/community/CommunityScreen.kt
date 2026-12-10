@@ -193,11 +193,9 @@ fun CommunityScreen(navController: NavController) {
     // True while the WALL on screen is the device's own copy (the first
     // request failed), so the page can say so instead of pretending.
     var offlineCopy by remember { mutableStateOf(false) }
-    // v525 — POSTING STARTS WITH A QUESTION, NOT A FORM. The old `composing`
-    // flag opened the 1,400-line composer page straight away; now the Post disc
-    // opens [PostStartSheet] and the composer opens already knowing the kind (see
-    // `composeKind`), so its kind rail never shows.
-    var startSheet by remember { mutableStateOf(false) }
+    // v535 — the Post disc opens the composer page itself. `composeKind` is
+    // only the flag that says "the composer is open"; the kind inside is
+    // derived from what the sheet holds (see CommunityPostScreen).
     var composeKind by remember { mutableStateOf<String?>(null) }
     var composeLocked by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf<CommunityCard?>(null) }
@@ -850,7 +848,15 @@ fun CommunityScreen(navController: NavController) {
                         interactionSource = postInteraction,
                         indication = null,
                         onClickLabel = "New post"
-                    ) { startSheet = true },
+                    ) {
+                        // v535 — STRAIGHT TO THE PAGE. The three-door sheet that
+                        // asked "photo, note or topic?" before anything was
+                        // written is gone: every one of those is an Add action
+                        // ON the composer now, so the question was a gate in
+                        // front of a page that already asks better.
+                        composeKind = KIND_NOTE
+                        composeLocked = false
+                    },
                 content = {
                     Box(contentAlignment = Alignment.Center) {
                         CurioIcon(
@@ -867,31 +873,6 @@ fun CommunityScreen(navController: NavController) {
 
         // v524 — NO PINNED HERO: it is the list's first item now (see the
         // contentPadding note above).
-    }
-
-    // v525 — the sheet asks; the composer answers.
-    if (startSheet) {
-        PostStartSheet(
-            onDismiss = { startSheet = false },
-            onPhoto = {
-                startSheet = false
-                // A photo post IS a note with a picture, and there is nothing
-                // else it could be — so its kind is settled.
-                composeKind = KIND_NOTE
-                composeLocked = true
-            },
-            onNote = {
-                startSheet = false
-                // Note keeps its rail: a QUOTE lives behind it.
-                composeKind = KIND_NOTE
-                composeLocked = false
-            },
-            onTopic = {
-                startSheet = false
-                composeKind = KIND_CARD
-                composeLocked = true
-            }
-        )
     }
 
     composeKind?.let { openingKind ->

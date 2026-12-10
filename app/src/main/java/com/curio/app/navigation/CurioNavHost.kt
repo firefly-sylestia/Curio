@@ -1022,6 +1022,23 @@ fun CurioNavHost(
                         ) + fadeOut(animationSpec = tween(CurioMotion.Durations.Pop))
                     }
                 }
+            },
+            // ── THE GESTURE PREVIEWS ITSELF (v535) ────────────────────────
+            // Navigation 2.10 gives the NavHost its own predictive transitions,
+            // driven by the gesture's progress. Without them the system falls
+            // back to pulling the WHOLE WINDOW away (the activity-scale fade at
+            // targetSdk 37, where predictive back is on by default) while the
+            // host also played its own pop — two animations fighting, which is
+            // the "broken and ugly" back gesture. These mirror the pop pair so
+            // the preview and the landing frame agree.
+            predictivePopEnterTransition = {
+                fadeIn(animationSpec = tween(CurioMotion.Durations.Pop))
+            },
+            predictivePopExitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { fullWidth -> fullWidth / 6 },
+                    animationSpec = tween(CurioMotion.Durations.Pop, easing = FastOutSlowInEasing)
+                ) + fadeOut(animationSpec = tween(CurioMotion.Durations.Pop))
             }
         ) {
             // ── Splash + Onboarding (no bottom nav) ──────────────────────────
