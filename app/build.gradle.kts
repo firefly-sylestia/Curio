@@ -181,6 +181,12 @@ val hasReleaseSigningMaterial: Boolean =
 android {
     namespace = "com.curio.app"
     compileSdk = 37
+    // v533 — Compose 1.13.1 and backdrop 2.0.2 are compiled against API 37.2 and
+    // their AAR metadata REFUSES a 37.0 project (CI: "requires ... version 37.2 or
+    // later ... :app is currently compiled against android-37.0"). The minor
+    // compileSdk is a compile-time floor only — targetSdk stays 37, so runtime
+    // behaviour and the install floor are untouched.
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.curio.app"
@@ -241,7 +247,7 @@ android {
         // split-flap turns slowly enough to read with a tick as it lands.
         // v529 — the shared header is rebuilt: the pinned bar becomes a torn slip
         // that morphs out of the page's own tear and carries its icons on it.
-        versionCode = 20260992
+        versionCode = 20260993
         // v406 — the local/PR default matches the version now being tagged, so
         // a build from main reports the release it belongs to (a v* tag still
         // overrides it through RELEASE_VERSION).
@@ -258,7 +264,7 @@ android {
         // v498 — the passport has a page of its own (agenda §5.4),
         // and the grid of stamps it used to be inside a Quests card moved
         // there whole, with the press and every lane's spin on it.
-        versionName = envReleaseVersion ?: "1.5.23"
+        versionName = envReleaseVersion ?: "1.5.24"
 
         // v354 — optional Google Books API key baked into BuildConfig so the
         // keyless fetchers can upgrade to keyed (higher-quota) calls when the
