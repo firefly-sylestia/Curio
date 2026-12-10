@@ -1,3 +1,63 @@
+## §132 — THE BAR THAT FOLLOWS THE SCROLL, A FILLED SELECTED ICON, AND A SMALLER POST DISC (v530, NOT PUSHED)
+
+> "the buttom nav, so its bad why its always resting and not smooth resting, when scrolling from top to buttom
+> it should minimise and when scrolling from buttom to top it should expand, and also when i touch it it shuld
+> epand, and only scrolling down minimises it. the active blob give it a shadow edge style blur too. and make
+> sure the icons are visible when i hold it. also no tilt icon but instead better icon filled or something
+> indicator. not the whole blob but just the iocn. also redesign the post icon much smaller and liquid glass
+> touch effect also see kyant liquid glass is updated or what dont push this one"
+> then: "https://kyant.gitbook.io/backdrop" and "update the stylish according to the documnets see if something
+> is wrong. and add similiar style active buttom bar sty;ish as the documents suggests."
+
+**NOT PUSHED, on the member's word.** Version state stays `1.5.19` / `20260988`; the notes for that code were
+edited in place and `Prompt.md` carries this section.
+
+**THE BAR'S RESTING STATE IS NOW THE FULL SIZE.** `CurioNavScroll.minimised` (false at rest) is driven by
+`CurioNavScrollConnection`, ONE observer installed at the NavHost root (`Modifier.nestedScroll`, returns
+`Offset.Zero` — it never consumes a pixel). A negative pre-scroll `y` (the page moving down) minimises, a
+positive one (scrolling back up) expands, touching the bar expands it for as long as the finger is down, and
+every destination change calls `settleExpanded()`. `barExpanded = barPressed || !minimised` drives
+`pillSize` / `pillIconSize` / `barHeight`, still as REAL LAYOUT (never a `graphicsLayer` scale — the v528
+refraction rule), and the glyph no longer shrinks below 20dp.
+
+**THE TILT IS GONE, THE GLYPH IS FILLED.** The "tilted icon" was `CurioIcon`'s living-nav hack: a selected
+nav glyph was scaled 1.14× and ROTATED 2.5°. Both removed. The bundled `material_symbols_outlined.ttf` is a
+VARIABLE face — its `fvar` table carries `FILL` 0 → 1 (checked with fontTools) — so `CurioIcon(filled = true)`
+now draws the SOLID form of the same glyph, and that filled icon IS the selected indicator. It is used by the
+phone bar and the rail.
+
+**THE MARK HUGS THE ICON, WITH A SHADOW EDGE.** Classic bar: a disc sized `iconSize + 12.dp` (not the whole
+tab) in the page's calmed accent, lifted by a soft blurred `shadow` (7dp, before the fill, opaque fill). Glass
+bar: `CurioLiquidGlassTabBar` grew `indicatorInset`, so the refracting pill is inset inside its tab instead of
+filling it, and its resting shadow went 0.12 → 0.26 — the shadow edge is what says "selected" now.
+
+**THE ICONS STAY UNDER THE FINGER.** v292d faded the crisp ink overlay to 0 within ~110ms of a press, and on
+the FROST (which samples the page alone) that left the bar with NO icons while held. It is a constant 1f now.
+
+**THE DOCS' TINTED GLASS, AND WHAT WAS WRONG.** The library's own "tinted glass icon button" recipe is
+`drawRect(tint, blendMode = BlendMode.Hue)` then `drawRect(tint.copy(alpha = 0.75f))` over vibrancy + blur +
+lens — *"use BlendMode.Hue so the hue of the backdrop adapts to the tint color"*. Our mark was painting an
+opaque-ish wash instead, which is why it read as a plate rather than coloured glass. It now does the Hue pass
+and the 75% tint (the indicator-opacity preference is scaled so its 55% default lands on the docs' 75%). The
+rest of our usage already matched the docs: vibrancy → blur → lens order, press-scale in `layerBlock` (so the
+backdrop itself never scales), `CornerBasedShape` for the lens, and `curioLens`'s clamp to the corner radius.
+
+**POST DISC.** 58 → 46dp with a 20dp glyph, and it now takes the glass's own PRESS: one `interactionSource`
+handed to `liquidGlassCapsule` (lens blooms under the finger) plus a 0.90 dip on the calm spring, no ripple.
+
+**KYANT BACKDROP IS BEHIND.** The project is on `1.0.6`; Maven Central has `2.0.2` (Dec 2026). 2.0 is the
+Compose Multiplatform rewrite ("remove Android related effects, use Compose version instead", a common
+`RuntimeShader` interface), so it is an API migration, not a version bump — the docs' effect names (vibrancy,
+blur, lens, `runtimeShaderEffect`) are the same but the surrounding types are not. **Not bumped:** it needs a
+compile cycle, and this environment has no Android SDK. That is its own pass.
+
+**VERIFIED:** string/comment-aware brace, paren and bracket balance is 0 on all five changed Kotlin files; no
+duplicate imports; `NavBlobInset` and the living-nav tilt are gone with no references left. **NOT COMPILED**
+(no Android SDK — CI is the compile) and **NOT SEEN ON A DEVICE**: the direction change, the filled glyphs, the
+mark's shadow edge and the Post disc's press are exactly what to look at.
+
+---
+
 ## §131 — ONE TEAR, TWO SIZES: THE SHARED HEADER REBUILT (v529 / `1.5.19` / `20260988`)
 
 > "okay we are gonna work on the app header, this time a totally new and shared with much better look and

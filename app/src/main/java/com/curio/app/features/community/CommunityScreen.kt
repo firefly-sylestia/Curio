@@ -2,6 +2,7 @@ package com.curio.app.features.community
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -801,13 +802,33 @@ fun CommunityScreen(navController: NavController) {
             val postGlassOn = isLiquidGlassPillsActive()
             val postFill = curioDialogActionColor()
             val postShape = RoundedCornerShape(50)
+            // ── v530 — SMALLER, AND IT ANSWERS THE FINGER ───────────────────
+            //
+            // The member: *"redesign the post icon much smaller and liquid glass
+            // touch effect"*. The disc drops 58 → 46dp with a 20dp glyph, and it
+            // now takes the glass's own PRESS: the interaction source is handed to
+            // `liquidGlassCapsule`, which springs the lens and widens the
+            // refraction under the finger (the same feel the nav pills and the back
+            // controls already have), while the disc itself dips to 0.90 and
+            // releases on the calm spring. No ripple — the glass IS the feedback.
+            val postInteraction = remember { MutableInteractionSource() }
+            val postPressed by postInteraction.collectIsPressedAsState()
+            val postScale by animateFloatAsState(
+                targetValue = if (postPressed) 0.90f else 1f,
+                animationSpec = spring(dampingRatio = 0.58f, stiffness = 700f),
+                label = "postDiscPress"
+            )
             Surface(
                 shape = postShape,
                 color = if (postGlassOn) Color.Transparent else postFill,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                shadowElevation = if (postGlassOn) 0.dp else 6.dp,
+                shadowElevation = if (postGlassOn) 0.dp else 5.dp,
                 modifier = Modifier
-                    .size(58.dp)
+                    .size(46.dp)
+                    .graphicsLayer {
+                        scaleX = postScale
+                        scaleY = postScale
+                    }
                     .then(
                         if (postGlassOn) {
                             // v527 — the disc is a SIBLING of the wall's capture
@@ -815,20 +836,28 @@ fun CommunityScreen(navController: NavController) {
                             // drawn after it), so it can sample that layer and get
                             // the real frost instead of the simulated coat it was
                             // falling back to. Never `useGlobalCapture` here.
-                            Modifier.liquidGlassCapsule(postFill, backdrop = glassBackdrop)
+                            Modifier.liquidGlassCapsule(
+                                postFill,
+                                backdrop = glassBackdrop,
+                                interactionSource = postInteraction
+                            )
                         } else {
-                            Modifier.curioDarkGlow(6.dp, postShape)
+                            Modifier.curioDarkGlow(5.dp, postShape)
                         }
                     )
                     .clip(postShape)
-                    .clickable(onClickLabel = "New post") { startSheet = true },
+                    .clickable(
+                        interactionSource = postInteraction,
+                        indication = null,
+                        onClickLabel = "New post"
+                    ) { startSheet = true },
                 content = {
                     Box(contentAlignment = Alignment.Center) {
                         CurioIcon(
                             name = CurioIcons.Add,
                             contentDescription = "New post",
                             tint = MaterialTheme.colorScheme.onPrimary,
-                            size = 24.dp
+                            size = 20.dp
                         )
                     }
                 }

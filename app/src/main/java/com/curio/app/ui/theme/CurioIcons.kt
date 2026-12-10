@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -301,6 +302,18 @@ val JournalMood.glyph: String
  * `format_strikethrough` are NOT. Anything absent must be drawn ([CurioIcon]'s
  * callers do this for B / I / U / S and the four alignments) or remapped here.
  */
+/**
+ * v530 — THE FILLED FORM OF A GLYPH.
+ *
+ * `material_symbols_outlined.ttf` is a VARIABLE face, not a static subset: its
+ * `fvar` table carries `FILL` 0 → 1 (plus `GRAD`, `opsz` and `wght`), so the
+ * same ligature can be drawn hollow or solid. The nav bar uses that to mark the
+ * selected tab with its FILLED icon — no rotation, no scale, no plate behind it.
+ */
+private val NavIconFilledSettings = FontVariation.Settings(
+    FontVariation.Setting("FILL", 1f)
+)
+
 private fun safeGlyphName(name: String): String = when (name) {
     // These were introduced by the social layer after the last font subset.
     // Remap to glyphs known to exist in Curio's bundled font so social icons
@@ -321,22 +334,19 @@ fun CurioIcon(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
     size: Dp = 24.dp,
-    weight: FontWeight = FontWeight.Normal
+    weight: FontWeight = FontWeight.Normal,
+    // ── v530 — A SELECTED TAB MARKS ITSELF WITH A FILLED GLYPH ──────────
+    //
+    // The member: *"no tilt icon but instead better icon filled or something
+    // indicator. not the whole blob but just the icon"*. There used to be a
+    // "living" nav-icon hack here: the selected tab's glyph was scaled 1.14×
+    // AND ROTATED 2.5°, which is the tilt they named. It is gone. The mark is
+    // the icon now — Curio's bundled Material Symbols face is a VARIABLE font
+    // (FILL 0 → 1 on its own `fvar` axes), so the selected tab draws the
+    // FILLED form of the same glyph instead of wearing a blob behind it.
+    filled: Boolean = false
 ) {
     val iconSp = (size.value / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp
-    val alive = CurioAlivePreferences.isEnabled(LocalContext.current)
-    val navIcon = contentDescription in setOf("Home", "Shuffle", "Cabinet", "Social")
-    val navSelected = navIcon && tint != MaterialTheme.colorScheme.onSurfaceVariant
-    val navScale by animateFloatAsState(
-        targetValue = if (alive && navSelected) 1.14f else 1f,
-        animationSpec = spring(dampingRatio = 0.58f, stiffness = 520f),
-        label = "aliveNavIconScale"
-    )
-    val navRotation by animateFloatAsState(
-        targetValue = if (alive && navSelected) 2.5f else 0f,
-        animationSpec = spring(dampingRatio = 0.66f, stiffness = 430f),
-        label = "aliveNavIconRotation"
-    )
 
     var inkShiftPx by remember { mutableFloatStateOf(0f) }
 
@@ -366,7 +376,8 @@ fun CurioIcon(
                 // shape clips) that shaved the bottom off the icon. With the
                 // padding gone the ink centring below is exact, so the ink
                 // never leaves the box the caller gave it.
-                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                fontVariationSettings = if (filled) NavIconFilledSettings else null
             ),
             onTextLayout = { layout ->
                 val inkBounds = runCatching { layout.getBoundingBox(0) }.getOrNull()
@@ -379,13 +390,7 @@ fun CurioIcon(
                     inkShiftPx = centred.coerceIn(-limit, limit)
                 }
             },
-            modifier = Modifier
-                .offset { IntOffset(0, inkShiftPx.roundToInt()) }
-                .graphicsLayer {
-                    scaleX = navScale
-                    scaleY = navScale
-                    rotationZ = navRotation
-                }
+            modifier = Modifier.offset { IntOffset(0, inkShiftPx.roundToInt()) }
         )
     }
 }

@@ -3,6 +3,7 @@ package com.curio.app.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
@@ -37,10 +39,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -195,6 +201,62 @@ object SpinPickerRequest {
 }
 
 /**
+ * ── v530 — THE BAR FOLLOWS THE SCROLL ────────────────────────────────────
+ *
+ * The member: *"its always resting and not smooth resting, when scrolling from top to
+ * buttom it should minimise and when scrolling from buttom to top it should expand,
+ * and also when i touch it it should expand, and only scrolling down minimises it."*
+ *
+ * So the bar's RESTING state is the full size — it is not permanently small. It
+ * minimises only while the page is being scrolled DOWN, and it comes back the moment
+ * the page is scrolled UP (or the member touches it). [minimised] is the whole state:
+ * the three animated sizes in [CurioFloatingNavBar] read it, plus the press source.
+ *
+ * The signal comes from [CurioNavScrollConnection], installed ONCE at the NavHost
+ * root, so no screen has to plumb its own nested-scroll wiring. It OBSERVES only
+ * (`Offset.Zero`) — the bar must never eat a pixel of the page's scroll.
+ */
+object CurioNavScroll {
+    /** True while the page is being scrolled toward its bottom. */
+    var minimised by mutableStateOf(false)
+        private set
+
+    /** The page moved DOWN (content travels up): rest small. */
+    fun noteDown() {
+        if (!minimised) minimised = true
+    }
+
+    /** The page moved UP (content travels down): come back. */
+    fun noteUp() {
+        if (minimised) minimised = false
+    }
+
+    /** A navigate/tap settles the bar open — the next page starts at rest. */
+    fun settleExpanded() {
+        if (minimised) minimised = false
+    }
+}
+
+/**
+ * The one observer the NavHost installs (see [CurioNavScroll]).
+ *
+ * A drag DOWN the page moves its content up, so the pre-scroll delta is NEGATIVE;
+ * a drag UP is positive. Only the sign is used, and nothing is consumed — the bar
+ * is a consequence of the scroll, never a participant in it. Fling deltas arrive
+ * through the same callback, so flinging down settles the bar small and flinging
+ * back up opens it, which is exactly the gesture the member described.
+ */
+val CurioNavScrollConnection = object : NestedScrollConnection {
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        when {
+            available.y < -0.5f -> CurioNavScroll.noteDown()
+            available.y > 0.5f -> CurioNavScroll.noteUp()
+        }
+        return Offset.Zero
+    }
+}
+
+/**
  * Curio's persistent bottom navigation — see Curio navigation contract.
  *
  * Three destinations:
@@ -330,8 +392,6 @@ private val FloatingPillSize = 54.dp
 // v509 — the SHORT-WINDOW size, stepped down with the rest so a landscape
 // phone's bar does not take a band off the body or read oversized.
 private val CompactPillSize = 48.dp
-/** The active blob's inset inside the circle (54 − 2×9 = a 36dp disc). */
-private val NavBlobInset = 9.dp
 
 /**
  * v509 — THE SHORT WINDOW'S OWN "+", DETACHED FROM THE BAR.
@@ -482,7 +542,14 @@ fun CurioFloatingNavBar(
     // member: *"dont make the button nav buttons big too"*). Every size below
     // steps down together, so the bar keeps its proportions.
     val compactWindow = CurioLayout.isCompact()
-    // ── v528 — THE BAR RESTS SMALL AND OPENS UNDER THE FINGER ────────────
+    // ── v530 — THE BAR RESTS FULL, SHRINKS ON THE WAY DOWN ────────────
+    //
+    // v528 made the bar rest small and open only under a finger. The member: it
+    // "is always resting" and should not be. So the resting state IS the full
+    // size now, and the small state is the SCROLLING-DOWN state — touching it (or
+    // scrolling back up) opens it again. See [CurioNavScroll].
+    val barExpanded = barPressed || !CurioNavScroll.minimised
+    // ── v528 — AND THE SIZE IS A REAL LAYOUT, NOT A SCALE ────────────
     //
     // The member: *"the resting position of the nav bar should be minimise and
     // expands when touching"*, and, of the shrunk bar, *"the minimise nav bar
@@ -504,21 +571,25 @@ fun CurioFloatingNavBar(
     val restPill = if (compactWindow) 42.dp else 46.dp
     val fullPill = if (compactWindow) CompactPillSize else FloatingPillSize
     val pillSize by animateDpAsState(
-        targetValue = if (barPressed) fullPill else restPill,
+        targetValue = if (barExpanded) fullPill else restPill,
         animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
         label = "curioNavBarPillSize"
     )
+    // v530 — the glyph never shrinks below 20dp: a smaller bar should read SHORTER,
+    // not make the icons unreadable (the member: "make sure the icons are visible
+    // when i hold it").
     val pillIconSize by animateDpAsState(
-        targetValue = if (barPressed) {
-            if (compactWindow) 21.dp else 23.dp
-        } else {
-            if (compactWindow) 19.dp else 20.dp
+        targetValue = when {
+            barExpanded && compactWindow -> 21.dp
+            barExpanded -> 23.dp
+            compactWindow -> 20.dp
+            else -> 21.dp
         },
         animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
         label = "curioNavBarIconSize"
     )
     val barHeight by animateDpAsState(
-        targetValue = if (barPressed) 56.dp else 50.dp,
+        targetValue = if (barExpanded) 56.dp else 50.dp,
         animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
         label = "curioNavBarHeight"
     )
@@ -569,6 +640,11 @@ fun CurioFloatingNavBar(
                 barHeight = barHeight,
                 accentColor = pageAccent ?: MaterialTheme.colorScheme.primary,
                 indicatorFill = glassIndicatorFill,
+                // v530 — THE MARK HUGS THE ICON on the glass bar too: the
+                // refracting pill used to fill each tab edge to edge ("the whole
+                // blob"); it is inset to sit behind the glyph alone, with its
+                // soft shadow edge reading as the lift.
+                indicatorInset = if (compactWindow) 5.dp else 6.dp,
                 onSelected = { index ->
                     val destination = items.getOrNull(index) ?: return@CurioLiquidGlassTabBar
                     if (selectedRoute != destination.route) {
@@ -615,7 +691,9 @@ fun CurioFloatingNavBar(
                             name = if (selected) destination.selectedIcon else destination.icon,
                             contentDescription = destination.label,
                             tint = if (selected) activeInk else MaterialTheme.colorScheme.onSurfaceVariant,
-                            size = pillIconSize
+                            size = pillIconSize,
+                            // v530 — the selection IS the filled glyph (no blob).
+                            filled = selected
                         )
                     }
                 }
@@ -751,10 +829,13 @@ private fun FloatingNavPill(
     // icon tint crossfades on the same spring too (it used to finish in
     // 200ms while the pill kept moving) — no hard pops, no out-of-step
     // elements.
-    val fillColor by animateColorAsState(
-        targetValue = activeFill.copy(alpha = if (selected) 1f else 0f),
+    // v530 — the mark's own fade (see the mark below): the small disc and its
+    // shadow blur in and out together, so nothing pops and nothing lingers on a
+    // tab that is no longer selected.
+    val markOn by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
         animationSpec = PillColorSpring,
-        label = "floatingNavPillFill"
+        label = "floatingNavPillMark"
     )
     val iconTint by animateColorAsState(
         targetValue = if (selected) activeInk else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -776,18 +857,31 @@ private fun FloatingNavPill(
             ),
         contentAlignment = Alignment.Center
     ) {
-        // ── v528 — THE ACTIVE MARK IS A FILLED CIRCLE ────────────────
+        // ── v530 — THE MARK HUGS THE ICON, WITH A SHADOW EDGE ────────
         //
-        // The member: *"i dont like the active blob in nav bar"*. The soft disc
-        // that shrank and bloomed behind the icon is gone; the selected tab wears
-        // a crisp circle in the page's accent at its full size, and the circle
-        // simply fades out of the previous tab on the same colour spring. Nothing
-        // scales, so the mark reads as a state, not as an animation.
+        // v528 painted a circle across the whole tab. The member: *"not the whole
+        // blob but just the icon"* — and the blob should carry *"a shadow edge
+        // style blur too"*. So the mark is now a small disc that sits behind the
+        // GLYPH alone (icon + a 6dp ring), and it lifts off the bar's paper with a
+        // soft blurred shadow instead of a hard filled circle. Combined with the
+        // filled glyph the selected tab reads as a filled icon, which is what was
+        // asked for; the shadow is what makes it read as raised rather than paint.
+        //
+        // Shadow BEFORE the fill, and the fill is OPAQUE (v27n's rule) — a
+        // translucent fill lets the shadow bleed through as a smudge.
         Box(
             modifier = Modifier
-                .size(pillWidth - NavBlobInset * 2)
-                .clip(RoundedCornerShape(50))
-                .background(fillColor)
+                .size(iconSize + 12.dp)
+                .graphicsLayer { alpha = markOn }
+                .shadow(
+                    elevation = 7.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = activeInk.copy(alpha = 0.18f),
+                    spotColor = activeInk.copy(alpha = 0.30f)
+                )
+                .clip(CircleShape)
+                .background(activeFill)
         )
         // v267 — glyph crossfade REVERTED (user request): the instant swap
         // is back, exactly as before v266.
@@ -795,7 +889,9 @@ private fun FloatingNavPill(
             name = if (selected) destination.selectedIcon else destination.icon,
             contentDescription = destination.label,
             tint = iconTint,
-            size = iconSize
+            size = iconSize,
+            // v530 — the filled glyph is the indicator (see CurioIcon's note).
+            filled = selected
         )
     }
 }
@@ -865,7 +961,9 @@ fun CurioNavigationRail(
                             // primary fallback, matching the phone pill bar.
                             tint = if (selected) railActiveInk
                             else MaterialTheme.colorScheme.onSurfaceVariant,
-                            size = 24.dp
+                            size = 24.dp,
+                            // v530 — the same filled-glyph mark the phone bar uses.
+                            filled = selected
                         )
                     },
                     label = {

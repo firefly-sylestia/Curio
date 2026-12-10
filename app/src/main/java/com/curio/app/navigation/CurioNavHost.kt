@@ -61,6 +61,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -166,6 +167,8 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioDrawerState
 import com.curio.app.ui.components.CurioFloatingNavBar
+import com.curio.app.ui.components.CurioNavScroll
+import com.curio.app.ui.components.CurioNavScrollConnection
 import com.curio.app.ui.components.CurioGlassPills
 import com.curio.app.ui.components.FloatingNavCollapseHoldMillis
 import com.curio.app.ui.components.curioFloatingNavContainer
@@ -390,6 +393,9 @@ fun CurioNavHost(
                     sourcePrefix == CurioRoutes.PET_DESIGNER
             val settingsInternal = targetPrefix in settingsFamilyRoutePrefixes &&
                 sourcePrefix in settingsFamilyRoutePrefixes
+            // v530 — a new page starts with the bar at its resting (full) size,
+            // never carrying the previous page's scroll-minimised state over.
+            CurioNavScroll.settleExpanded()
             CurioRevealNav.onDestinationChanged(skipReveal = heroNav || settingsInternal)
         }
         navController.addOnDestinationChangedListener(listener)
@@ -796,7 +802,12 @@ fun CurioNavHost(
         NavHost(
             navController = navController,
             startDestination = CurioRoutes.SPLASH,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                // v530 — THE BAR FOLLOWS THE SCROLL (see CurioNavScroll): one
+                // observer for every page, installed at the root so no screen
+                // plumbs its own nested-scroll wiring. It never consumes.
+                .nestedScroll(CurioNavScrollConnection),
             // ── Animated screen transitions ────────────────────────────────
             // v7.17 — page-switch glitch fix. The old exit/pop-enter slides
             // used an UNDERDAMPED spring (damping 0.9): it overshot past the

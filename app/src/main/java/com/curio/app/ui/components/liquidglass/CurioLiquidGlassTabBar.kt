@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -154,6 +155,14 @@ fun CurioLiquidGlassTabBar(
     // (instead of scaling the drawn result) is what keeps the refraction honest
     // while the nav bar rests small; see CurioBottomNav's resting-size note.
     barHeight: Dp = 64.dp,
+    // ── v530 — THE ACTIVE MARK HUGS THE ICON ─────────────────────────────
+    //
+    // The member: *"not the whole blob but just the icon"*. The refracting pill
+    // used to fill its tab edge to edge, so the selected state read as a plate
+    // with an icon somewhere on it. This inset shrinks it to a disc behind the
+    // GLYPH alone (the shadow edge that lifts it is the [Shadow] below), so the
+    // selection reads as the filled icon itself.
+    indicatorInset: Dp = 0.dp,
     // v262 — ghost suppression scoped to the PET DESIGNER only: when true,
     // the blob samples the PAGE ONLY (no hidden tab-row copy), so its glass
     // never doubles the tab icon/label there. The HOME NAV keeps the full
@@ -164,6 +173,7 @@ fun CurioLiquidGlassTabBar(
 ) {
     val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
+    val indicatorInsetPx = with(density) { indicatorInset.toPx() }
     // v233 — CLEAR GLASS (experiment): less frost, more refraction.
     val clear = AppPreferences.glassClarityState
     // v482 — the FROSTED (smudged) look: the nav bar is the most-seen glass
@@ -334,17 +344,16 @@ fun CurioLiquidGlassTabBar(
         }
     }
 
-    // v292d — the crisp overlay's alpha: 1 at rest, drops to 0 within ~110ms
-    // of a blob press so the refracted tab copy shows alone while held.
-    // v292g — ghostFreeTabs (Pet Designer) hides during press/move but
-    // shows at rest — the blob samples page-only so the overlay is the
-    // ONLY source of tab labels (no duplication like Home's combined
-    // sample).
-    val inkOverlayAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (dampedDragAnimation.pressProgress > 0.04f) 0f else 1f,
-        animationSpec = androidx.compose.animation.core.tween(110),
-        label = "inkOverlay"
-    )
+    // ── v530 — THE ICONS STAY UNDER THE FINGER ──────────────────────────
+    //
+    // v292d faded this overlay to 0 within ~110ms of a press, so while a finger
+    // was on the bar the only icons left were the REFRACTED copies inside the
+    // pill — and on the frost (which samples the page alone, see [pageOnlySample])
+    // there were none at all. The member: *"make sure the icons are visible when i
+    // hold it"*. The crisp row now stays at full strength through the press; the
+    // pill is a small disc that sits behind the glyph, so there is nothing for a
+    // crisp copy to double against.
+    val inkOverlayAlpha = 1f
 
     // v232 — both copies of the tab row (visible + hidden accent-tinted)
     // run inside the metrics provider so every item reports its width.
@@ -518,10 +527,12 @@ fun CurioLiquidGlassTabBar(
                 Modifier
                     .padding(horizontal = 4.dp)
                     .graphicsLayer {
+                        // v530 — the inset shifts the disc INSIDE its tab from both
+                        // sides, so the mark hugs the glyph on either layout direction.
                         translationX = if (isLtr) {
-                            offsetOfFraction(dampedDragAnimation.value) + panelOffset
+                            offsetOfFraction(dampedDragAnimation.value) + panelOffset + indicatorInsetPx
                         } else {
-                            -offsetOfFraction(dampedDragAnimation.value) + panelOffset
+                            -offsetOfFraction(dampedDragAnimation.value) + panelOffset - indicatorInsetPx
                         }
                     }
                     .then(interactiveHighlight?.gestureModifier ?: Modifier)
@@ -627,10 +638,12 @@ fun CurioLiquidGlassTabBar(
                                 // v248 — classic style keeps the old fully
                                 // press-gated shadow instead.
                                 // v260 — resting glow 0.22 → 0.12 (too bright
-                                // on light pages).
+                                // on light pages). v530 — 0.26 at rest: the mark is
+                                // a small disc now, so its soft shadow EDGE is what
+                                // says "selected", and a 0.12 whisper was invisible.
                                 alpha = (if (isBlurEnabled) {
                                     if (classicIndicator) dampedDragAnimation.pressProgress
-                                    else 0.12f + 0.68f * dampedDragAnimation.pressProgress
+                                    else 0.26f + 0.54f * dampedDragAnimation.pressProgress
                                 } else 0f) * indShadowScale
                             )
                         },
@@ -657,29 +670,45 @@ fun CurioLiquidGlassTabBar(
                                 // (the pre-v247 refracting-glass look).
                                 drawRect(Color.Black.copy(alpha = 0.03f * progress))
                             } else {
-                                // v292c — FROSTY at rest again: the idle pill
-                                // wears the Appearance-selected indicator fill as
-                                // a translucent wash whose OPACITY IS CUSTOMIZABLE
-                                // (Appearance → Indicator opacity, default 55%).
-                                // Pressing still fades the fill fully away so the
-                                // touch blob's press-glass effect shows unchanged.
-                                drawRect(
-                                    color = indicatorFill,
-                                    alpha = lerp(
-                                        AppPreferences.navIndicatorOpacityState.coerceIn(0f, 1f),
-                                        0f,
-                                        progress
-                                    )
-                                )
+                                // ── v530 — THE TINTED GLASS MARK, AS THE BACKDROP
+                                // DOCS BUILD IT ────────────────────────────────
+                                //
+                                // The library's own "tinted glass icon button" recipe
+                                // is a HUE pass followed by the tint at ~75%, over
+                                // vibrancy + blur + lens:
+                                //
+                                //     drawRect(tint, blendMode = BlendMode.Hue)
+                                //     drawRect(tint.copy(alpha = 0.75f))
+                                //
+                                // "It is recommended to use BlendMode.Hue, so that
+                                // the hue of the backdrop will adapt to the tint
+                                // color." That is the difference between a painted
+                                // plate and coloured GLASS: the page's own light is
+                                // kept and only its hue is turned toward the accent.
+                                // The member's indicator-opacity preference still
+                                // rules the wash (the 1.35 factor lands its default
+                                // 55% on the docs' 75%, so "default" now means the
+                                // documented balance); pressing still fades it fully
+                                // away, as before.
+                                val tintAlpha = (
+                                    AppPreferences.navIndicatorOpacityState.coerceIn(0f, 1f) * 1.35f
+                                    ).coerceIn(0f, 0.78f) * (1f - progress)
+                                drawRect(indicatorFill, blendMode = BlendMode.Hue)
+                                drawRect(indicatorFill.copy(alpha = tintAlpha))
                             }
                         }
                     )
-                    .height(barHeight - 8.dp)
+                    // v530 — the disc is inset inside its tab, and that is a DRAW
+                    // size, not a tab-width change: the tabs themselves stay the
+                    // same, so the indicator maths (and the drag) are untouched.
+                    .height(barHeight - 8.dp - indicatorInset * 2)
                     .width(with(density) {
                         // Reads the metrics version so width changes from the
                         // per-frame expand/collapse springs re-compose us.
                         @Suppress("UNUSED_EXPRESSION") tabMetricsVersion
-                        widthAtFraction(dampedDragAnimation.targetValue).toDp()
+                        (widthAtFraction(dampedDragAnimation.targetValue) - indicatorInsetPx * 2f)
+                            .coerceAtLeast(1f)
+                            .toDp()
                     }),
             )
         }
