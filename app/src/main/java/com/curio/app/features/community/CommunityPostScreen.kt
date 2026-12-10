@@ -1618,3 +1618,101 @@ private fun draftPreviewCard(draft: CommunityCardDraft): CommunityCard {
         mine = true
     )
 }
+
+/**
+ * THE TOP BAR — a close disc, and the one action that matters.
+ *
+ * No title, no subtitle, no kind name repeated: the page below already says what
+ * this is, and the composer research is unambiguous that the Post action must be
+ * on screen at all times (the old one scrolled with the form). It is drawn
+ * against the page rather than in an app bar, so the page is the tallest thing
+ * the writer sees.
+ */
+@Composable
+private fun PostTopBar(
+    posting: Boolean,
+    canPost: Boolean,
+    accent: Color,
+    accentInk: Color,
+    onDismiss: () -> Unit,
+    onPost: () -> Unit
+) {
+    val ready = canPost && !posting
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(CircleShape)
+                .clickable(onClickLabel = "Close", onClick = onDismiss),
+            contentAlignment = Alignment.Center
+        ) {
+            CurioIcon(
+                name = CurioIcons.Close,
+                contentDescription = "Close",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                size = 21.dp
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        Surface(
+            onClick = onPost,
+            enabled = ready,
+            shape = CircleShape,
+            color = if (ready) accent else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (ready) accentInk else MaterialTheme.colorScheme.onSurfaceVariant
+        ) {
+            Text(
+                text = if (posting) "Posting…" else "Post",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                modifier = Modifier.padding(horizontal = 22.dp, vertical = 11.dp)
+            )
+        }
+    }
+}
+
+/** The caption: a line under the page, under a hairline, always optional. */
+@Composable
+private fun PostCaptionLine(
+    value: String,
+    onValueChange: (String) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        )
+        Spacer(Modifier.height(10.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurfaceVariant),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Default
+            ),
+            decorationBox = { inner ->
+                Box {
+                    if (value.isBlank()) {
+                        Text(
+                            text = "Add a caption",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                        )
+                    }
+                    inner()
+                }
+            }
+        )
+    }
+}
