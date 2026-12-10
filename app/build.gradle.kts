@@ -247,7 +247,7 @@ android {
         // split-flap turns slowly enough to read with a tick as it lands.
         // v529 — the shared header is rebuilt: the pinned bar becomes a torn slip
         // that morphs out of the page's own tear and carries its icons on it.
-        versionCode = 20260994
+        versionCode = 20260995
         // v406 — the local/PR default matches the version now being tagged, so
         // a build from main reports the release it belongs to (a v* tag still
         // overrides it through RELEASE_VERSION).
@@ -264,7 +264,7 @@ android {
         // v498 — the passport has a page of its own (agenda §5.4),
         // and the grid of stamps it used to be inside a Quests card moved
         // there whole, with the press and every lane's spin on it.
-        versionName = envReleaseVersion ?: "1.5.25"
+        versionName = envReleaseVersion ?: "1.5.26"
 
         // v354 — optional Google Books API key baked into BuildConfig so the
         // keyless fetchers can upgrade to keyed (higher-quota) calls when the
