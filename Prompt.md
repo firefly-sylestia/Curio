@@ -4194,3 +4194,11 @@ and make it better not just moving roung also ease in ease out size etc etc"* + 
 - **Owed:** the Home feedback/report form's answer ink in dark mode, and the moderation form answers' ink — both still need
   the exact surface named.
 - **State:** `1.5.40` / `20261009`.
+**§129 — OPT-IN GLASS, A SHORTER WALL, TOPIC-BROWSER DOOR PILLS (v545).**
+- `isLiquidGlassRequested()` reads `AppPreferences.liquidGlassPillsState` again (default OFF, Lite mode still holds it down), and the
+  "Liquid glass" switch is back in Settings → Experiments → Liquid glass.
+- Social: banner 112 → 92dp; door tiles are the Topic Browser pill (opaque `settingsHeroPillFill()`, `onSurface` ink, no glass layer,
+  no elevation); nav pill 58/54 and bar 60/54; the fallback bar and the mark lose their elevation shadow.
+- Owed: the watermark still draws behind the wall's banner (needs `heroGlyphs`), the Social tab's glyph fill, the glass mark's higher
+  blur/soft edge, the two dark-mode form inks, and cached-first Chats.
+- State: `1.5.41` / `20261010`.

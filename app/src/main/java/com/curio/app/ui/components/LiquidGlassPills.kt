@@ -315,7 +315,11 @@ fun isLiquidGlassRequested(): Boolean =
     // still holds it down (it is the one setting that exists to save a weak
     // phone's GPU — see the note below), and a device that cannot REFRACT gets the
     // default solid surface, never a simulated coat.
-    !AppPreferences.liteModeState
+    // v545 — GLASS IS OPT-IN AGAIN. The member: *"dont force liquid glass by
+    // default, keep it opt in add the option back to turn on liquid glass and off
+    // it"*. It reads the switch in Settings → Experiments → Liquid glass, and Lite
+    // mode still holds it down (that setting exists to save a weak GPU).
+    AppPreferences.liquidGlassPillsState && !AppPreferences.liteModeState
 
 /**
  * v454 — LITE MODE holds the glass switch down too.

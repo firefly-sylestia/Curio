@@ -425,10 +425,10 @@ internal fun curioGlassIndicatorColors(): Pair<Color, Color> {
 // v537 — SLIMMER: the bar reads as a pill, not four islands in a capsule,
 // so the full tab comes down a step (50dp, 46 in a short window).
 // v540 — a little larger (see `barHeight`): 54/50 open, 46/42 resting.
-private val FloatingPillSize = 54.dp
+private val FloatingPillSize = 58.dp
 // v509 — the SHORT-WINDOW size, stepped down with the rest so a landscape
 // phone's bar does not take a band off the body or read oversized.
-private val CompactPillSize = 50.dp
+private val CompactPillSize = 54.dp
 
 /**
  * v509 — THE SHORT WINDOW'S OWN "+", DETACHED FROM THE BAR.
@@ -637,7 +637,7 @@ fun CurioFloatingNavBar(
     // bar like make it a little large"*): 56dp open, 50dp while scrolling, up from
     // 52/46. The slim pill shape from v537 is kept — this is size, not shape.
     val barHeight by animateDpAsState(
-        targetValue = if (barExpanded) 56.dp else 50.dp,
+        targetValue = if (barExpanded) 60.dp else 54.dp,
         animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
         label = "curioNavBarHeight"
     )
@@ -781,7 +781,10 @@ fun CurioFloatingNavBar(
             // v157 — the dark-mode hairline rim is GONE (the user asked):
             // the capsule stays defined by its elevated fill alone.
             color = if (glassOn) Color.Transparent else classicContainer,
-            shadowElevation = if (glassOn) 0.dp else 6.dp,
+            // v544 — NO ELEVATION IN THE FALLBACK EITHER (the member: *"also dont add
+            // shadow elevation in fallback too"*). The bar is defined by its own tint
+            // and its slim 24dp body in both paths now.
+            shadowElevation = 0.dp,
             modifier = when {
                 glassOn -> Modifier.liquidGlassCapsule(
                     classicContainer,
@@ -953,13 +956,10 @@ private fun FloatingNavPill(
                 .width(iconSize + 20.dp)
                 .height(iconSize + 14.dp)
                 .graphicsLayer { alpha = markOn }
-                .shadow(
-                    elevation = 12.dp,
-                    shape = RoundedCornerShape(50),
-                    clip = false,
-                    ambientColor = activeInk.copy(alpha = 0.22f),
-                    spotColor = activeInk.copy(alpha = 0.38f)
-                )
+                // v544 — the drop shadow is gone from the mark as well (the member:
+                // *"dont add shadow elevation in fallback too, just a soft edge higher
+                // blur to the blob in liquid glass"*). The lift now reads from the
+                // opaque fill and its soft edge, not from a painted blur.
                 .clip(RoundedCornerShape(50))
                 .background(activeFill)
         )

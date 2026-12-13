@@ -1438,7 +1438,7 @@ private val SocialDoorRowHeight = 48.dp
  * The reservation below passes the same number, so the wall still starts exactly at
  * the tear.
  */
-private val SocialHeroBannerHeight = 112.dp
+private val SocialHeroBannerHeight = 92.dp
 
 /**
  * The wall's three doors (Chats / Friends / You) as ONE row for the hero
@@ -1540,7 +1540,13 @@ internal fun CommunityDoorTile(
     // description, and the fill eases toward the hero ink while the finger is on
     // it — the same colour-fade press the Home quick actions wear, at the same
     // calm spring, instead of a hard ripple.
-    val glassOn = isLiquidGlassPillsActive()
+    // v544 — the member: *"the pills of chat friends etc the text and icon color is
+    // bad. dont make it transparent, make it look exactly similar as the pills in
+    // topic browser"*. The door IS the Topic Browser's pill now: the OPAQUE tinted
+    // `settingsHeroPillFill()` body and the theme's onSurface ink. No glass layer —
+    // a clear capsule over an opaque body was what fought the banner behind it.
+    val glassOn = false
+    val doorPillInk = MaterialTheme.colorScheme.onSurface
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val baseFill = settingsHeroPillFill()
@@ -1565,11 +1571,10 @@ internal fun CommunityDoorTile(
         // otherwise the opaque fill sits over the refraction and the circle reads
         // as a flat disc. Without a device that can refract, the solid fill IS
         // the button (no simulated coat).
-        color = if (glassOn) Color.Transparent else circleFill,
-        contentColor = ink,
-        shadowElevation = if (glassOn) 0.dp else 3.dp,
-        // v541 — A PILL, NOT A CIRCLE: glyph + word on the header's own glass (the
-        // Topic Browser's search/category pills, the look the member asked for).
+        color = circleFill,
+        contentColor = doorPillInk,
+        // v544 — no elevation either: the Topic Browser pills are FLAT on the banner.
+        shadowElevation = 0.dp,
         modifier = modifier
             .height(34.dp)
             .fillMaxWidth()
@@ -1610,7 +1615,7 @@ internal fun CommunityDoorTile(
                 CurioIcon(
                     name = icon,
                     contentDescription = null,
-                    tint = ink,
+                    tint = doorPillInk,
                     size = 17.dp
                 )
                 Spacer(Modifier.width(5.dp))
@@ -1619,7 +1624,7 @@ internal fun CommunityDoorTile(
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = ink,
+                    color = doorPillInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

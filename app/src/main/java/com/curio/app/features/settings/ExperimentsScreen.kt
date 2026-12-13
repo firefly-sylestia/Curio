@@ -203,15 +203,22 @@ fun ExperimentsScreen(navController: NavController) {
             // The member: *"turn on liquid glass without the frosted glass toggle
             // or clear glass … no force glass but just the liquid glass, and
             // instead of the stimulated for fallback just use the default one"*.
-            // Glass is always on now ([isLiquidGlassPillsActive]), so "Liquid
-            // glass", "Frosted glass", "Force glass" and "Clear glass" had nothing
-            // left to decide — and a device that cannot refract gets the default
-            // solid surface instead of a simulated coat. The TUNING dialog stays:
-            // it changes HOW the one glass looks, not whether it is there.
+            // v545 — THE SWITCH IS BACK (the member: *"dont force liquid glass by
+            // default, keep it opt in add the option back to turn on liquid glass and
+            // off it"*). Off by default: the app wears its solid surfaces, and a
+            // member who wants refraction turns it on here. Frosted / Force / Clear
+            // stay gone — those decided how a second look looked, and the answer is
+            // now the real thing. The TUNING dialog stays: it changes HOW the one
+            // glass looks, not whether it is there.
             item { SettingsSectionHeading("Liquid glass") }
             item {
                 SettingsOptionCard {
                 Column(modifier = Modifier.fillMaxWidth()) {
+                    ExperimentSwitchRow(
+                        "Liquid glass",
+                        "Refracting glass on the nav, discs and sheets (Android 12+ devices that support it)",
+                        AppPreferences.liquidGlassPillsState
+                    ) { AppPreferences.setLiquidGlassPillsEnabled(context, it) }
                     var showGlassTuning by remember { mutableStateOf(false) }
                     SettingsOptionRow(
                         CurioIcons.Tune,
