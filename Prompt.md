@@ -4210,3 +4210,23 @@ and make it better not just moving roung also ease in ease out size etc etc"* + 
 - The glass indicator panel's own blur goes 8dp → 14dp with `shadow = { null }` unchanged: soft edge, no halo.
 - Owed: the Social tab's glyph fill, the two dark-mode form inks, cached-first Chats.
 - State: `1.5.42` / `20261011`.
+**§131 — GLASS IN APPEARANCE, A REAL GLASS HEADER, AND A SHORTER WALL STRIP (v547).**
+*"the liquid glass option add that in apperance not in experiment, and also the glass header its not properly glass, fix it.
+also in social page the pills put them inside the glass header in glass header option, and make the pill look better with glass header
+too. also the social tear header can be more compact or the pills sizing can be tweaked."*
+
+Asked before building (the member's standing process): the switch only → **"Switch only"** (Tune glass stays on the Dev page); the
+glass header with the switch off → **"always real glass, the switch turns on when this gets on, and fallbacks to the non liquid glass
+view"**; the Social pills → **"Inside the glass bar"**; the strip → **"Banner only"** (pills keep their size).
+
+- **The switch moved** to Appearance → `appearance-liquid-glass` beside Lite mode; the Dev page keeps **Tune glass**; the deep-search
+  index points at it.
+- **The glass header is glass:** `setHeaderStyle(GLASS)` also turns the Liquid glass pref on, and both glass bars drop their tint
+  0.92/0.62 → 0.55/0.42 so the blur and lens are the bar. Below API 31 or in Lite mode the solid surface is the fallback.
+- **`CurioGlassToolbar` takes a `footer`** and draws it on its own capsule; `SettingsHeroHeader`'s GLASS branch passes the wall's
+  doors there, and skips an empty title block. `settingsHeroTotalHeight` honours `banner` in its glass branch.
+- **The door pill on glass** lifts toward white and gains a 2dp lift; on the torn banner it is exactly v544's pill.
+- **The strip is shorter:** `SocialHeroBannerHeight` 92 → 56 (+ `SocialHeroBannerHeightWithBack` 96), and a footer-only header pads
+  6/10dp with an 8dp gap — the old 10/22dp could not fit the 34dp door row, so the tear was clipping it.
+- **Checked:** bracket and annotation scans, `git diff --check`; no Gradle here, and **not visually reviewed** — CI compiles it.
+- **State:** `1.5.43` / `20261012`, `changelogs/20261012.txt`.

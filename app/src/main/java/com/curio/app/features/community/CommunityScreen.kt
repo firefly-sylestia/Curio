@@ -60,6 +60,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.curio.app.data.AppPreferences
@@ -470,7 +471,7 @@ fun CommunityScreen(navController: NavController) {
                 // windows scroll the hero as the list's first item instead.
                 top = if (wide) 0.dp else settingsHeroTotalHeight(
                     SocialDoorRowHeight,
-                    banner = SocialHeroBannerHeight
+                    banner = socialHeroBannerHeight(asTab)
                 ),
                 // As a tab root the last card has to clear the floating pill
                 // bar (the NavHost drops the system nav inset on tab routes
@@ -491,9 +492,9 @@ fun CommunityScreen(navController: NavController) {
                         onBack = if (asTab) null else ({ navController.popBackStack() }),
                         footer = doorsFooter,
                         footerHeight = SocialDoorRowHeight,
-                        bannerHeightOverride = SocialHeroBannerHeight,
-                        // v546 — a whisper of the collage: the strip is 92dp and the
-                        // doors are the header now.
+                        bannerHeightOverride = socialHeroBannerHeight(asTab),
+                        // v546 — a whisper of the collage: the strip is a strip and
+                        // the doors are the header now.
                         watermarkAlphaScale = SocialHeroWatermarkScale
                     )
                 }
@@ -760,7 +761,7 @@ fun CommunityScreen(navController: NavController) {
                 onBack = if (asTab) null else ({ navController.popBackStack() }),
                 footer = doorsFooter,
                 footerHeight = SocialDoorRowHeight,
-                bannerHeightOverride = SocialHeroBannerHeight,
+                bannerHeightOverride = socialHeroBannerHeight(asTab),
                 watermarkAlphaScale = SocialHeroWatermarkScale,
                 glassBackdrop = glassBackdrop
             )
@@ -1437,12 +1438,27 @@ private val SocialDoorRowHeight = 48.dp
  *
  * The member: *"the social page tear header make it more compact like more its a huge
  * space covering the header so minimise it fully. no need to say social at the header"*.
- * The banner is 112dp here (the family's compact form is 140 and the full hero 204),
- * and the page no longer prints its own name on it — the doors row IS the header.
+ * v547 — the strip is 56dp plus its 48dp door row (the family's compact form is 140
+ * and the full hero 204), and the page no longer prints its own name on it — the
+ * doors row IS the header.
  * The reservation below passes the same number, so the wall still starts exactly at
  * the tear.
  */
-private val SocialHeroBannerHeight = 92.dp
+private val SocialHeroBannerHeight = 56.dp
+
+/**
+ * v547 — the same strip when the page is NOT a tab root, so it must also carry
+ * the back pill: status bar + padding + a 48dp back row + the gap + the 34dp door
+ * row + padding. A tab root has no back row, which is why it can be 56dp.
+ *
+ * NOTE: this is the banner MINUS the door row — `footerHeight` (48dp) is added to
+ * it in both the header and the reservation, so the strip on screen is this
+ * number + 48 + the 24dp under-sheet: 128dp as a tab root, 168dp with a back row.
+ */
+private val SocialHeroBannerHeightWithBack = 96.dp
+
+private fun socialHeroBannerHeight(asTab: Boolean): Dp =
+    if (asTab) SocialHeroBannerHeight else SocialHeroBannerHeightWithBack
 
 /** v546 — how loud the wall's watermark collage is (1f is the family default). */
 private const val SocialHeroWatermarkScale = 0.30f
@@ -1556,7 +1572,25 @@ internal fun CommunityDoorTile(
     val doorPillInk = MaterialTheme.colorScheme.onSurface
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val baseFill = settingsHeroPillFill()
+    // ── v547 — THE DOOR ON THE GLASS BAR ──────────────────────────────────
+    // With the Glass toolbar header the doors ride INSIDE the bar (the member's
+    // request: *"in social page the pills put them inside the glass header …
+    // and make the pill look better with glass header too"*). The banner pill is
+    // rose-tinted `settingsHeroPillFill()`; on a rose-tinted frost that reads as
+    // one slab. So on glass the same opaque pill is lifted toward white (dark: a
+    // touch only), keeping the marquee rule v544 set — an opaque body with the
+    // theme's onSurface ink, never a clear capsule — and it gains a 2dp lift so
+    // it sits ON the glass instead of in it.
+    val onGlassBar = AppPreferences.headerStyleState == AppPreferences.HeaderStyle.GLASS
+    val baseFill = if (onGlassBar) {
+        androidx.compose.ui.graphics.lerp(
+            settingsHeroPillFill(),
+            Color.White,
+            if (isCurioDarkTheme()) 0.05f else 0.45f
+        )
+    } else {
+        settingsHeroPillFill()
+    }
     val circleFill by animateColorAsState(
         targetValue = if (pressed) androidx.compose.ui.graphics.lerp(baseFill, ink, 0.18f) else baseFill,
         animationSpec = spring(dampingRatio = 1f, stiffness = 300f),
@@ -1581,7 +1615,9 @@ internal fun CommunityDoorTile(
         color = circleFill,
         contentColor = doorPillInk,
         // v544 — no elevation either: the Topic Browser pills are FLAT on the banner.
-        shadowElevation = 0.dp,
+        // v547 — except on the glass bar, where a 2dp lift separates the pill from
+        // the frost it now sits on (the fill there is opaque, so the shadow reads).
+        shadowElevation = if (onGlassBar) 2.dp else 0.dp,
         modifier = modifier
             .height(34.dp)
             .fillMaxWidth()

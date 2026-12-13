@@ -94,6 +94,13 @@ fun CurioGlassToolbar(
     // v3xx — optional extra content row below the title/subtitle block
     // (Home's stat segments, Profile's stats) — the bar grows to fit it.
     content: (@Composable (ink: Color) -> Unit)? = null,
+    // ── v547 — A FOOTER RIDES INSIDE THE GLASS ───────────────────────────
+    // The member: *"in social page the pills put them inside the glass header in
+    // glass header option"*. The wall's four doors used to stack UNDER the bar, on
+    // the bare page, so the one row that belongs to the header read as loose
+    // content. They are drawn on the glass itself now: the bar grows by the row
+    // (the screen's reservation already adds `footerHeight`).
+    footer: (@Composable (ink: Color) -> Unit)? = null,
     // v3xx — the local liquid-glass capture (sibling overlay architecture)
     // so the back pill refracts the rows scrolling behind the bar.
     glassBackdrop: com.kyant.backdrop.backdrops.LayerBackdrop? = null
@@ -148,8 +155,15 @@ fun CurioGlassToolbar(
     val glassMod = when {
         isLiquidGlassPillsActive() && glassBackdrop != null ->
             Modifier.liquidGlassCapsule(
-                container = container.copy(alpha = 0.92f),
-                washAlpha = 0.62f,
+                // ── v547 — A LIGHTER TINT, SO THE GLASS SHOWS ────────────
+                // The member: *"the glass header its not properly glass, fix
+                // it"*. The frost sat under a 0.92-alpha tint with a 0.62 wash,
+                // so the refracting pass was almost entirely covered and the bar
+                // read as a solid slab. The tint drops to a veil and the wash to
+                // under half: the blur and the lens carry the bar now, and the
+                // text stays on the theme ink so it is as readable as before.
+                container = container.copy(alpha = 0.55f),
+                washAlpha = 0.42f,
                 backdrop = glassBackdrop,
                 shape = glassBottomShape,
                 // v3xx — the glass-toolbar bar is deliberately MORE blurry
@@ -263,34 +277,39 @@ fun CurioGlassToolbar(
                         )
                 )
             } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (titleLeading != null) {
-                        titleLeading(ink)
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = ink,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            subtitle,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ink.copy(alpha = 0.78f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (titleTrailing != null) {
-                        titleTrailing(ink)
+                // A footer-only bar (the Social wall passes "") must not reserve two
+                // empty type lines above its row — that was the dead space the
+                // member named as "not compact".
+                if (title.isNotEmpty() || subtitle.isNotEmpty() || titleLeading != null || titleTrailing != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, bottom = if (footer != null) 10.dp else 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (titleLeading != null) {
+                            titleLeading(ink)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                color = ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                subtitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = ink.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (titleTrailing != null) {
+                            titleTrailing(ink)
+                        }
                     }
                 }
                 if (content != null) {
@@ -300,6 +319,16 @@ fun CurioGlassToolbar(
                             .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
                     ) {
                         content(ink)
+                    }
+                }
+                // v547 — the footer is ON the glass (see the parameter's note).
+                if (footer != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, bottom = 14.dp)
+                    ) {
+                        footer(ink)
                     }
                 }
             }
@@ -423,8 +452,15 @@ fun CurioGlassToolbarMorph(
     val glassMod = when {
         isLiquidGlassPillsActive() && glassBackdrop != null ->
             Modifier.liquidGlassCapsule(
-                container = container.copy(alpha = 0.92f),
-                washAlpha = 0.62f,
+                // ── v547 — A LIGHTER TINT, SO THE GLASS SHOWS ────────────
+                // The member: *"the glass header its not properly glass, fix
+                // it"*. The frost sat under a 0.92-alpha tint with a 0.62 wash,
+                // so the refracting pass was almost entirely covered and the bar
+                // read as a solid slab. The tint drops to a veil and the wash to
+                // under half: the blur and the lens carry the bar now, and the
+                // text stays on the theme ink so it is as readable as before.
+                container = container.copy(alpha = 0.55f),
+                washAlpha = 0.42f,
                 backdrop = glassBackdrop,
                 shape = glassBottomShape,
                 // v3xx — the glass-toolbar bar is deliberately MORE blurry

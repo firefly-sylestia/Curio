@@ -11754,3 +11754,42 @@ accumulated travel to `onStep` in one call, so a fast flick stepped the month up
   after the list. **Do not reintroduce a shared collapsing header over the banner** —
   the banner itself is the header, and the member has now rejected three replacements
   for it. `CurioPageHeader` (v532 scrim) stays in the tree, unused and unrouted.
+
+### v547 — GLASS IS AN APPEARANCE SETTING, THE GLASS HEADER IS ACTUALLY GLASS, AND THE WALL'S STRIP SHRINKS
+
+- **The Liquid glass switch lives in Appearance.** The member: *"the liquid glass
+  option add that in appearance not in experiment"*. `AppearanceSection` has the
+  `CompactSwitchRow` (key `appearance-liquid-glass`, `CurioIcons.Layers`) beside
+  Lite mode, and the Dev page keeps only **Tune glass**. The deep-search row in
+  `SettingsDeepIndex` points at the same key. Lite mode still holds the glass down
+  (`isLiquidGlassRequested()`), so the two rows stay neighbours.
+- **THE GLASS HEADER IS GLASS, AND IT ASKS FOR GLASS (asked, answered).** The
+  member: *"the glass header its not properly glass, fix it"* and, asked what
+  should happen with the switch off: *"always real glass, the switch turns on when
+  this gets on, and fallbacks to the non liquid glass view"*. Two changes, both
+  required: `AppPreferences.setHeaderStyle(GLASS)` also sets the Liquid glass pref
+  true, and `CurioGlassToolbar`'s glass tint drops from `alpha = 0.92f` /
+  `washAlpha = 0.62f` to `0.55f` / `0.42f` (the morph bar too). At the old values
+  the refracting pass was under an almost-opaque veil, which is why the bar read
+  as a solid slab. A device below API 31, or Lite mode, still gets the non-glass
+  surface — that is the fallback the member named, never a second look.
+- **THE WALL'S DOORS RIDE THE GLASS BAR.** `CurioGlassToolbar` takes a `footer`
+  slot and draws it inside its own capsule; `SettingsHeroHeader`'s GLASS branch
+  passes the footer there instead of stacking it as loose content under the bar,
+  and its title row is skipped when a screen passes no title (no two empty type
+  lines). `settingsHeroTotalHeight(..., banner = …)` now honours `banner` in the
+  glass branch (`banner ?: 176.dp`), so a screen that states its own strip does not
+  reserve the family's 176dp.
+- **The door pill on glass.** `CommunityDoorTile` keeps v544's opaque body and
+  `onSurface` ink. On the glass bar only, its fill lifts toward white
+  (`0.45f` light / `0.05f` dark) and it wears a 2dp lift, so it sits ON the frost
+  instead of in it.
+- **THE WALL'S STRIP IS 56dp + ITS DOOR ROW.** `SocialHeroBannerHeight` 92 → 56
+  and a new `SocialHeroBannerHeightWithBack` (96) via `socialHeroBannerHeight(asTab)`,
+  because a tab root has no back row. Both are the banner MINUS `footerHeight`, so
+  the strip on screen is 128dp / 168dp with the under-sheet. `SettingsHeroHeader`
+  pads a footer-only header 6/10dp with an 8dp footer gap — at the family's 10/22dp
+  the 34dp door row plus its gap did not fit and the tear clipped its bottom.
+- **Verified:** bracket scan on all six files (same delta as HEAD), annotation-shape
+  scan (only pre-existing, different annotations), `git diff --check`. No Gradle in
+  this environment; not visually reviewed.

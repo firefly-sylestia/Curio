@@ -211,7 +211,10 @@ fun settingsHeroTotalHeight(
         // v3xx22 — 176dp: the bar's real footprint (status bar + pills row
         // + title block ≈ 172dp on a modern phone). The old 160dp left the
         // settings nav rail peeking from under the header (user fix).
-        glass -> 176.dp + footerHeight
+        // v547 — a screen that states its own `banner` (the Social wall's strip)
+        // gets that height here too: its glass bar has no title block, so the
+        // family's 176dp reserved a band of empty page under the bar.
+        glass -> (banner ?: 176.dp) + footerHeight
         else -> (banner ?: if (compact) 140.dp else SettingsHeroBannerHeight) +
             SettingsHeroSheetExtent + footerHeight
     }
@@ -335,36 +338,28 @@ fun SettingsHeroHeader(
     // param maps 1:1; screens that never pass search/trailing just render
     // the plain title bar.
     if (AppPreferences.headerStyleState == AppPreferences.HeaderStyle.GLASS) {
-        // v386 — the glass style is content-height, so a footer simply stacks
-        // UNDER the bar (inside one Column, since callers place this header as
-        // an overlay: two siblings would paint on top of each other).
-        Column(modifier = Modifier.fillMaxWidth()) {
-            CurioGlassToolbar(
-                title = title,
-                subtitle = subtitle,
-                onBack = onBack,
-                trailing = trailing,
-                searchActive = searchActive,
-                searchQuery = searchQuery,
-                onSearchQueryChange = onSearchQueryChange,
-                onCloseSearch = onCloseSearch,
-                searchFocus = searchFocus,
-                searchPlaceholder = searchPlaceholder,
-                titleTrailing = titleTrailing,
-                titleLeading = titleLeading,
-                glassBackdrop = glassBackdrop
-            )
-            if (footer != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(top = SettingsHeroFooterGap)
-                ) {
-                    footer(MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        }
+        // v547 — THE FOOTER RIDES INSIDE THE GLASS (the member: *"in social page the
+        // pills put them inside the glass header in glass header option"*). It used
+        // to stack UNDER the bar as loose content on the bare page, so the one row
+        // that belongs to the header read as something else. `CurioGlassToolbar`
+        // draws it on its own glass now, and the screen's reservation already adds
+        // the same `footerHeight`.
+        CurioGlassToolbar(
+            title = title,
+            subtitle = subtitle,
+            onBack = onBack,
+            trailing = trailing,
+            searchActive = searchActive,
+            searchQuery = searchQuery,
+            onSearchQueryChange = onSearchQueryChange,
+            onCloseSearch = onCloseSearch,
+            searchFocus = searchFocus,
+            searchPlaceholder = searchPlaceholder,
+            titleTrailing = titleTrailing,
+            titleLeading = titleLeading,
+            footer = footer,
+            glassBackdrop = glassBackdrop
+        )
         return
     }
     // v31 — the extraRow slot (the Topic Database's Category pill) is gone:
@@ -372,6 +367,14 @@ fun SettingsHeroHeader(
     // its original height and the header text never moves down.
     val bannerHeight = (bannerHeightOverride ?: if (compact) 140.dp else SettingsHeroBannerHeight) + footerHeight
     val totalHeight = bannerHeight + SettingsHeroSheetExtent
+    // ── v547 — A FOOTER-ONLY HEADER IS A STRIP, SO IT PADS TIGHT ──────────
+    // The Social wall passes no title: at the family's 10/22dp vertical padding a
+    // 34dp door row plus its gap came to more than the strip, and the tear clipped
+    // its bottom. The tighter numbers are what let the wall's strip drop to 56dp.
+    val footerOnly = footer != null && title.isEmpty() && subtitle.isEmpty()
+    val heroTopPadding = if (footerOnly) 6.dp else 10.dp
+    val heroBottomPadding = if (footerOnly) 10.dp else if (footer != null) 22.dp else 16.dp
+    val footerGap = if (footerOnly) 8.dp else SettingsHeroFooterGap
     // ── v538 — THE SCROLL-AWAY HEADER ────────────────────────────────────
     //
     // The member: *"keep the current header as it is. add a new option in header
@@ -523,11 +526,11 @@ fun SettingsHeroHeader(
                         .padding(
                             start = 20.dp,
                             end = 20.dp,
-                            top = 10.dp,
+                            top = heroTopPadding,
                             // v386 — a footer sits on the paper just above the
                             // torn edge, so it needs a little more clearance
                             // than the title's descenders did.
-                            bottom = if (footer != null) 22.dp else 16.dp
+                            bottom = heroBottomPadding
                         )
                 ) {
                     // ── Top row — back pill + optional hero action pills ──
@@ -699,7 +702,7 @@ fun SettingsHeroHeader(
                     }
                                         }
                     if (footer != null) {
-                        Spacer(Modifier.height(SettingsHeroFooterGap))
+                        Spacer(Modifier.height(footerGap))
                         footer(ink)
                     }
                 }
@@ -1778,6 +1781,8 @@ private val SettingsDeepIndex: List<SettingsDeepRow> = listOf(
     SettingsDeepRow(CurioIcons.Palette, "Category tint", "Colorful page backgrounds", CurioRoutes.SETTINGS_APPEARANCE, SettingsPage.APPEARANCE, "appearance-tint"),
     SettingsDeepRow(CurioIcons.AutoAwesome, "Pastel colors", "Soft category accents and page tints", CurioRoutes.SETTINGS_APPEARANCE, SettingsPage.APPEARANCE, "appearance-pastel"),
     SettingsDeepRow(CurioIcons.Wallpaper, "Glyph backdrop", "Subtle or deep background glyphs", CurioRoutes.SETTINGS_APPEARANCE, SettingsPage.APPEARANCE, "appearance-glyph-backdrop"),
+    // v547 — the Liquid glass switch lives in Appearance now (was the Dev page).
+    SettingsDeepRow(CurioIcons.Layers, "Liquid glass", "Refracting glass on the nav, discs, sheets and the glass header", CurioRoutes.SETTINGS_APPEARANCE, SettingsPage.APPEARANCE, "appearance-liquid-glass"),
     SettingsDeepRow(CurioIcons.Bolt, "Lite mode", "Skips glass and idle effects for a smoother app on slower phones", CurioRoutes.SETTINGS_APPEARANCE, SettingsPage.APPEARANCE, "appearance-lite-mode"),
     SettingsDeepRow(CurioIcons.Contrast, "Paper", "White page with cream cards, or the reverse", CurioRoutes.SETTINGS_APPEARANCE, SettingsPage.APPEARANCE, "appearance-paper"),
     // v411 — the three old rows (Material theme / Hero / Adaptive Hero) are

@@ -2962,6 +2962,16 @@ object AppPreferences {
     fun setHeaderStyle(context: Context, style: HeaderStyle) {
         prefs(context).edit().putString(KEY_HEADER_STYLE, style.name).apply()
         headerStyleState = style
+        // v547 — THE GLASS HEADER IS GLASS (the member: *"always real glass, the
+        // switch turns on when this gets on, and fallbacks to the non liquid glass
+        // view"*). Choosing the Glass toolbar header is itself the request for
+        // glass, so the Liquid glass switch (Appearance) turns on with it instead
+        // of leaving a solid slab wearing the word "glass". A device that cannot
+        // refract (or Lite mode, which holds the switch down) still gets the
+        // non-glass surface — that is the fallback the member named.
+        if (style == HeaderStyle.GLASS && !isLiquidGlassPillsEnabled(context)) {
+            setLiquidGlassPillsEnabled(context, true)
+        }
     }
 
     /** v468 — the floating-pill header (see [floatingPillHeadersState]). */

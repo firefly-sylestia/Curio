@@ -370,6 +370,24 @@ private fun AppearanceSection(highlightKey: String? = null) {
             }
         }
         SettingsOptionDivider()
+        // v547 — LIQUID GLASS IS AN APPEARANCE SETTING NOW.
+        //
+        // The member: *"the liquid glass option add that in appearance not in
+        // experiment"*. The switch moved here from the Dev page, beside Lite mode,
+        // because both answer the same question: how much does the app draw. Lite
+        // mode still holds the glass down whatever this says; the Tuning dialog
+        // stays on the Dev page.
+        SettingsRowPulse(highlightKey == "appearance-liquid-glass") {
+            CompactSwitchRow(
+                CurioIcons.Layers,
+                "Liquid glass",
+                "Refracting glass on the nav, discs, sheets and the glass header (Android 12+ devices that support it)",
+                AppPreferences.liquidGlassPillsState
+            ) {
+                AppPreferences.setLiquidGlassPillsEnabled(context, it)
+            }
+        }
+        SettingsOptionDivider()
         // v454 — LITE MODE. A performance profile, so it lives in Appearance
         // beside the other "how does the app render itself" rows. Default
         // OFF: it changes nothing until it is turned on, and it is reversible
