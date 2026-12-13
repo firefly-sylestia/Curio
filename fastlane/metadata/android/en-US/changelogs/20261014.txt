@@ -1,0 +1,26 @@
+ADD:
+- Translate posts, captions, replies and direct messages on-device, with a language picker.
+- Owner-only direct messaging to any member, plus one-device account protection and two-step verification.
+- High-quality photo posts, full-screen picture viewing and the Curio Pixel Studio with gallery saving.
+- A larger picture preview in the composer, with a clearer Photo / Curio pixel switch and quality choices.
+- A simpler post composer: add a picture, subject, source or pasted link; quotes are notes with a source.
+- Tappable links in post text and timestamps on posts.
+- An Activity hub for likes, replies and friend requests, with matching notifications.
+- Explore people as a separate space, plus the ability to reply to someone who messaged you first.
+- A duplicate-post guard to prevent accidental repeat posts.
+- Selectable account backup for notes, captures, Cabinet, quests and level, progress and memories, and settings.
+- Daily Google Drive backup to a folder you choose, with restore support.
+- Alphabetical Topic Browser sorting, with a Latest option.
+
+FIX:
+- Dictionary lookups retry through a stable route when the first route does not answer.
+- Artwork search uses the catalogue's current endpoint.
+- Classic book covers and descriptions load through the open catalogue pages.
+- Restored notes preserve photo references and identify photos that are not available on the device.
+- Feedback forms return after three days when Not now is selected.
+- Social notifications are deduplicated, and opening the wall no longer re-announces old posts.
+- Picture quality and preview controls are clearer in the composer.
+
+REMOVE:
+- The Forms option to post a feedback result to the community wall.
+- The permanent Never show choice for feedback forms.
