@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -1431,7 +1432,7 @@ internal fun CommunityAction(
  * it in step with [SocialDoorsRow]'s natural height (a 31dp icon well plus 7dp
  * of padding either side = 45dp, plus the 12dp gap, plus a little slack).
  */
-private val SocialDoorRowHeight = 48.dp
+private val SocialDoorRowHeight = 56.dp
 
 /**
  * v541 — THE WALL'S HEADER IS A STRIP, NOT A HERO.
@@ -1448,7 +1449,7 @@ private val SocialHeroBannerHeight = 56.dp
 
 /**
  * v547 — the same strip when the page is NOT a tab root, so it must also carry
- * the back pill: status bar + padding + a 48dp back row + the gap + the 34dp door
+ * the back pill: status bar + padding + a 48dp back row + the gap + the 50dp torn-paper door
  * row + padding. A tab root has no back row, which is why it can be 56dp.
  *
  * NOTE: this is the banner MINUS the door row — `footerHeight` (48dp) is added to
@@ -1545,6 +1546,34 @@ private fun SocialDoorsRow(
  * surface on this screen wears; equal weights keep the row balanced on any
  * width.
  */
+/**
+ * One social destination as a little torn-paper tab — not a pill, capsule or
+ * circular button. Each piece has its own imperfect cut edge, a quiet paper
+ * tint, and a vertically stacked glyph + word so all four destinations fit
+ * without turning into a row of wide buttons.
+ */
+private val SocialTapeShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.06f, h * 0.10f)
+    lineTo(w * 0.27f, h * 0.06f)
+    lineTo(w * 0.46f, h * 0.09f)
+    lineTo(w * 0.72f, h * 0.04f)
+    lineTo(w * 0.94f, h * 0.10f)
+    lineTo(w * 0.98f, h * 0.29f)
+    lineTo(w * 0.95f, h * 0.46f)
+    lineTo(w * 0.99f, h * 0.66f)
+    lineTo(w * 0.93f, h * 0.90f)
+    lineTo(w * 0.70f, h * 0.95f)
+    lineTo(w * 0.49f, h * 0.91f)
+    lineTo(w * 0.27f, h * 0.97f)
+    lineTo(w * 0.06f, h * 0.89f)
+    lineTo(w * 0.02f, h * 0.69f)
+    lineTo(w * 0.06f, h * 0.49f)
+    lineTo(w * 0.02f, h * 0.29f)
+    close()
+}
+
 @Composable
 internal fun CommunityDoorTile(
     icon: String,
@@ -1553,94 +1582,43 @@ internal fun CommunityDoorTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // ── v524 — A CIRCLE, NOT A PILL ───────────────────────────────────────
-    //
-    // The member: *"instead of 3 pills in social page, it becomes circular icons.
-    // icons with same smooth animation as in home page with color fade and also
-    // liquid glass effect"*. The old tile was a wide rounded slab with an icon
-    // well beside a word; four of them across the banner read as a settings row.
-    // Now each door is a ROUND GLASS button: icon only, the word kept as its
-    // description, and the fill eases toward the hero ink while the finger is on
-    // it — the same colour-fade press the Home quick actions wear, at the same
-    // calm spring, instead of a hard ripple.
-    // v544 — the member: *"the pills of chat friends etc the text and icon color is
-    // bad. dont make it transparent, make it look exactly similar as the pills in
-    // topic browser"*. The door IS the Topic Browser's pill now: the OPAQUE tinted
-    // `settingsHeroPillFill()` body and the theme's onSurface ink. No glass layer —
-    // a clear capsule over an opaque body was what fought the banner behind it.
-    val glassOn = false
-    val doorPillInk = MaterialTheme.colorScheme.onSurface
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    // ── v547 — THE DOOR ON THE GLASS BAR ──────────────────────────────────
-    // With the Glass toolbar header the doors ride INSIDE the bar (the member's
-    // request: *"in social page the pills put them inside the glass header …
-    // and make the pill look better with glass header too"*). The banner pill is
-    // rose-tinted `settingsHeroPillFill()`; on a rose-tinted frost that reads as
-    // one slab. So on glass the same opaque pill is lifted toward white (dark: a
-    // touch only), keeping the marquee rule v544 set — an opaque body with the
-    // theme's onSurface ink, never a clear capsule — and it gains a 2dp lift so
-    // it sits ON the glass instead of in it.
-    val onGlassBar = AppPreferences.headerStyleState == AppPreferences.HeaderStyle.GLASS
-    val baseFill = if (onGlassBar) {
-        androidx.compose.ui.graphics.lerp(
-            settingsHeroPillFill(),
-            Color.White,
-            if (isCurioDarkTheme()) 0.05f else 0.45f
-        )
-    } else {
-        settingsHeroPillFill()
-    }
-    val circleFill by animateColorAsState(
-        targetValue = if (pressed) androidx.compose.ui.graphics.lerp(baseFill, ink, 0.18f) else baseFill,
-        animationSpec = spring(dampingRatio = 1f, stiffness = 300f),
-        label = "communityDoorFill"
+    val tapeInk = MaterialTheme.colorScheme.onSurface
+    val tapeBase = lerp(
+        MaterialTheme.colorScheme.surfaceContainerHigh,
+        settingsRoseAccent(),
+        if (isCurioDarkTheme()) 0.12f else 0.10f
     )
-    // ── v539 — THE DOOR DIPS, AND ITS GLASS ANSWERS ──────────────────────
-    // The fill cross-faded but the circle never MOVED, and the glass was built
-    // without this tile's interaction source, so the lens stayed flat under a
-    // finger — the one thing every other floating pill in the app does. The disc
-    // now dips on the press spring and hands the source to the capsule.
+    val tapeFill by animateColorAsState(
+        targetValue = if (pressed) lerp(tapeBase, settingsRoseAccent(), 0.28f) else tapeBase,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 320f),
+        label = "socialTapeFill"
+    )
     val dip by animateFloatAsState(
         targetValue = if (pressed) 0.94f else 1f,
         animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
-        label = "communityDoorDip"
+        label = "socialTapePress"
     )
     Surface(
-        shape = RoundedCornerShape(50),
-        // The glass paints its own body, so the Surface is clear underneath it —
-        // otherwise the opaque fill sits over the refraction and the circle reads
-        // as a flat disc. Without a device that can refract, the solid fill IS
-        // the button (no simulated coat).
-        color = circleFill,
-        contentColor = doorPillInk,
-        // v544 — no elevation either: the Topic Browser pills are FLAT on the banner.
-        // v547 — except on the glass bar, where a 2dp lift separates the pill from
-        // the frost it now sits on (the fill there is opaque, so the shadow reads).
-        shadowElevation = if (onGlassBar) 2.dp else 0.dp,
+        shape = SocialTapeShape,
+        color = tapeFill,
+        contentColor = tapeInk,
+        shadowElevation = if (AppPreferences.headerStyleState == AppPreferences.HeaderStyle.GLASS) 2.dp else 1.dp,
         modifier = modifier
-            .height(34.dp)
+            .height(50.dp)
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = dip
                 scaleY = dip
             }
-            .then(
-                if (glassOn) {
-                    // ⚠️ NO `useGlobalCapture` HERE. These doors live INSIDE the
-                    // page's captured subtree, and sampling the NavHost's global
-                    // capture from inside it is the v228/v260 cyclic render node —
-                    // it crashed the Social page on open. Without the opt-in the
-                    // capsule takes the safe in-screen path (see liquidGlassCapsule's
-                    // v260 note), which is what every other in-page pill does.
-                    Modifier.liquidGlassCapsule(circleFill, interactionSource = interaction)
-                } else {
-                    Modifier
-                        .curioDarkGlow(3.dp, RoundedCornerShape(50))
-                        .background(circleFill, RoundedCornerShape(50))
-                }
+            .curioDarkGlow(3.dp, SocialTapeShape)
+            .border(
+                width = 0.8.dp,
+                color = ink.copy(alpha = if (isCurioDarkTheme()) 0.16f else 0.12f),
+                shape = SocialTapeShape
             )
-            .clip(RoundedCornerShape(50))
+            .clip(SocialTapeShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -1648,26 +1626,26 @@ internal fun CommunityDoorTile(
                 onClick = onClick
             ),
         content = {
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                    .padding(horizontal = 3.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
                 CurioIcon(
                     name = icon,
                     contentDescription = null,
-                    tint = doorPillInk,
-                    size = 17.dp
+                    tint = tapeInk,
+                    size = 18.dp
                 )
-                Spacer(Modifier.width(5.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontWeight = FontWeight.SemiBold
                     ),
-                    color = doorPillInk,
+                    color = tapeInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
