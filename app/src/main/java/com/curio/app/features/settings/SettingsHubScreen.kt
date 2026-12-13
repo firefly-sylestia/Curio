@@ -50,6 +50,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.RectangleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -290,6 +291,9 @@ fun SettingsHeroHeader(
     // v541 — an explicit banner height for a screen whose header must be MINIMISED
     // (the Social wall). Null keeps every other screen exactly as it was.
     bannerHeightOverride: Dp? = null,
+    // A few compact destinations (e.g. Social) float their own torn-paper tabs
+    // above the content and do not need the hero banner's separate torn edge.
+    tornBottomEdge: Boolean = true,
     // v546 — how loud the mirrored watermark collage is on this banner (1f = the
     // family default). The Social wall asks for a whisper: its strip is 92dp with
     // a row of door pills on it, and the glyphs behind them were half a header of
@@ -401,6 +405,7 @@ fun SettingsHeroHeader(
         derivedStateOf { CurioNavScroll.headerTravel > totalHeightPx * 0.25f }
     }
     val heroTornShape = remember(SETTINGS_HERO_TEAR_SEED) { SoftTornBottomShape(SETTINGS_HERO_TEAR_SEED, bold = true) }
+    val heroBottomShape = if (tornBottomEdge) heroTornShape else RectangleShape
     val sheetShape = remember(SETTINGS_HERO_TEAR_SEED) {
         SoftTornSheetShape(SETTINGS_HERO_TEAR_SEED, lip = 10.dp, baseline = 14.dp, bold = true)
     }
@@ -441,7 +446,7 @@ fun SettingsHeroHeader(
             // would hide the seam), carrying the accent of the color.
             // v108 — OFF by default (Settings → Experiments → Paper &
             // headers); the toggle restores this extra paper layer.
-            if (AppPreferences.heroTearSheetState) {
+            if (tornBottomEdge && AppPreferences.heroTearSheetState) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -488,12 +493,12 @@ fun SettingsHeroHeader(
             modifier = Modifier
                 .fillMaxWidth()                .height(bannerHeight)
                 .offset(y = 1.dp)
-                .clip(heroTornShape)
+                .clip(heroBottomShape)
                 .background(Color.Black.copy(alpha = 0.20f))
             )
             // ── Solid rose banner, torn bottom edge ────────────────────────
             Surface(
-                shape = heroTornShape,
+                shape = heroBottomShape,
                 color = fill,
                 shadowElevation = 0.dp,
                 modifier = Modifier
