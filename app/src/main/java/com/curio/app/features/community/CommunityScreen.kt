@@ -468,7 +468,10 @@ fun CommunityScreen(navController: NavController) {
                 // v386 — the hero carries the doors row (see [SocialDoorsRow]),
                 // so the wall starts below the EXTENDED banner on phones; wide
                 // windows scroll the hero as the list's first item instead.
-                top = if (wide) 0.dp else settingsHeroTotalHeight(SocialDoorRowHeight),
+                top = if (wide) 0.dp else settingsHeroTotalHeight(
+                    SocialDoorRowHeight,
+                    banner = SocialHeroBannerHeight
+                ),
                 // As a tab root the last card has to clear the floating pill
                 // bar (the NavHost drops the system nav inset on tab routes
                 // because the bar carries it) — same 84dp the Cabinet uses.
@@ -483,11 +486,12 @@ fun CommunityScreen(navController: NavController) {
             if (wide) {
                 item(key = "hero", contentType = "hero") {
                     SettingsHeroHeader(
-                        title = "Social",
+                        title = "",
                         subtitle = "",
                         onBack = if (asTab) null else ({ navController.popBackStack() }),
                         footer = doorsFooter,
-                        footerHeight = SocialDoorRowHeight
+                        footerHeight = SocialDoorRowHeight,
+                        bannerHeightOverride = SocialHeroBannerHeight
                     )
                 }
             }
@@ -762,11 +766,12 @@ fun CommunityScreen(navController: NavController) {
         // first item instead, and the doors stay in the banner wherever it sits.
         if (!wide) {
             SettingsHeroHeader(
-                title = "Social",
+                title = "",
                 subtitle = "",
                 onBack = if (asTab) null else ({ navController.popBackStack() }),
                 footer = doorsFooter,
                 footerHeight = SocialDoorRowHeight,
+                bannerHeightOverride = SocialHeroBannerHeight,
                 glassBackdrop = glassBackdrop
             )
         }
@@ -1365,7 +1370,19 @@ internal fun CommunityAction(
  * it in step with [SocialDoorsRow]'s natural height (a 31dp icon well plus 7dp
  * of padding either side = 45dp, plus the 12dp gap, plus a little slack).
  */
-private val SocialDoorRowHeight = 58.dp
+private val SocialDoorRowHeight = 48.dp
+
+/**
+ * v541 — THE WALL'S HEADER IS A STRIP, NOT A HERO.
+ *
+ * The member: *"the social page tear header make it more compact like more its a huge
+ * space covering the header so minimise it fully. no need to say social at the header"*.
+ * The banner is 112dp here (the family's compact form is 140 and the full hero 204),
+ * and the page no longer prints its own name on it — the doors row IS the header.
+ * The reservation below passes the same number, so the wall still starts exactly at
+ * the tear.
+ */
+private val SocialHeroBannerHeight = 112.dp
 
 /**
  * The wall's three doors (Chats / Friends / You) as ONE row for the hero
@@ -1395,6 +1412,7 @@ private fun SocialDoorsRow(
     // at 1/8 · 3/8 · 5/8 · 7/8 — the rhythm the title above them already has.
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -1494,8 +1512,11 @@ internal fun CommunityDoorTile(
         color = if (glassOn) Color.Transparent else circleFill,
         contentColor = ink,
         shadowElevation = if (glassOn) 0.dp else 3.dp,
+        // v541 — A PILL, NOT A CIRCLE: glyph + word on the header's own glass (the
+        // Topic Browser's search/category pills, the look the member asked for).
         modifier = modifier
-            .size(46.dp)
+            .height(34.dp)
+            .fillMaxWidth()
             .graphicsLayer {
                 scaleX = dip
                 scaleY = dip
@@ -1523,12 +1544,28 @@ internal fun CommunityDoorTile(
                 onClick = onClick
             ),
         content = {
-            Box(contentAlignment = Alignment.Center) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
                 CurioIcon(
                     name = icon,
-                    contentDescription = label,
+                    contentDescription = null,
                     tint = ink,
-                    size = 20.dp
+                    size = 17.dp
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

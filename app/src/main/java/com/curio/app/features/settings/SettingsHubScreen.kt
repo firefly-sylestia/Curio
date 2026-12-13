@@ -185,7 +185,14 @@ val SettingsHeroTotalHeight: Dp
  * banner instead of under it. Defaults to the plain header, i.e. exactly
  * [SettingsHeroTotalHeight].
  */
-fun settingsHeroTotalHeight(footerHeight: Dp = 0.dp, compact: Boolean = false): Dp {
+fun settingsHeroTotalHeight(
+    footerHeight: Dp = 0.dp,
+    compact: Boolean = false,
+    // v541 — a screen may state its OWN banner height (the Social wall: the member
+    // wants it minimised, "it's a huge space covering the header"). It must be the
+    // same number the header is given, or the page's first row lands under the tear.
+    banner: Dp? = null
+): Dp {
     // v479 — the pill is the header on ANY compact window now, torn or glass:
     // [SettingsHeroHeader] asks `floatingPillHeader()` first, before the style
     // branch, so the reserve that answers `floatingPillHeaderNow()` is the same
@@ -205,7 +212,7 @@ fun settingsHeroTotalHeight(footerHeight: Dp = 0.dp, compact: Boolean = false): 
         // + title block ≈ 172dp on a modern phone). The old 160dp left the
         // settings nav rail peeking from under the header (user fix).
         glass -> 176.dp + footerHeight
-        else -> (if (compact) 140.dp else SettingsHeroBannerHeight) +
+        else -> (banner ?: if (compact) 140.dp else SettingsHeroBannerHeight) +
             SettingsHeroSheetExtent + footerHeight
     }
 }
@@ -277,6 +284,9 @@ fun SettingsHeroHeader(
     // above it never moves.
     footer: (@Composable (ink: Color) -> Unit)? = null,
     footerHeight: Dp = 0.dp,
+    // v541 — an explicit banner height for a screen whose header must be MINIMISED
+    // (the Social wall). Null keeps every other screen exactly as it was.
+    bannerHeightOverride: Dp? = null,
     // v263 — RESTORED sticky-hero architecture: the scroll content records
     // into this LOCAL capture; the hero sits OUTSIDE it (drawn on top), so
     // its back pill can refract the rows scrolling behind it with REAL
@@ -355,7 +365,7 @@ fun SettingsHeroHeader(
     // v31 — the extraRow slot (the Topic Database's Category pill) is gone:
     // that pill now rides its own row BELOW the hero so the banner keeps
     // its original height and the header text never moves down.
-    val bannerHeight = (if (compact) 140.dp else SettingsHeroBannerHeight) + footerHeight
+    val bannerHeight = (bannerHeightOverride ?: if (compact) 140.dp else SettingsHeroBannerHeight) + footerHeight
     val totalHeight = bannerHeight + SettingsHeroSheetExtent
     // ── v538 — THE SCROLL-AWAY HEADER ────────────────────────────────────
     //
@@ -587,6 +597,10 @@ fun SettingsHeroHeader(
                     // the tear (skipped with [titleAtTop], where the title
                     // sits at the top of the banner).
                     if (!titleAtTop) Spacer(Modifier.weight(1f))
+                    // v541 — a header with NO title (the Social wall) keeps only its
+                    // top row and its footer. Reserving two empty type lines in a
+                    // 112dp strip would push the doors under the tear.
+                    if (title.isNotEmpty() || subtitle.isNotEmpty()) {
                     // v294 — when titleAtTop, add breathing room between
                     // the top row (back + search/category pills) and the
                     // title row so the pills don't touch.
@@ -677,6 +691,7 @@ fun SettingsHeroHeader(
                             }
                         }
                     }
+                                        }
                     if (footer != null) {
                         Spacer(Modifier.height(SettingsHeroFooterGap))
                         footer(ink)

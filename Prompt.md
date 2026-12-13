@@ -4158,3 +4158,16 @@ audit if texts and not redable or wrong."*
   `ModerationScreen` and one in `CurioTheme`), bracket balance, per-file duplicate imports, `git diff --check`. No Gradle.
   Not visually reviewed.
 - **State:** `1.5.37` / `20261006`, `changelogs/20261006.txt` (copied from `20261005.txt`).
+**§126 — THE COMPACT WALL HEADER (v541, partial delivery of the member's batch).**
+*"the social page tear header make it more compact like more its a huge space covering the header so minimise it fully. no need
+to say social at the header, just the pills instead of circle icons, better and beautiful arrangements and also the pill look
+should be like liquid glass but like how it is on the topic browser page the search icon and all look that same look."*
+
+- **Done:** `SettingsHeroHeader`/`settingsHeroTotalHeight` accept a per-screen `banner` height (Social passes 112dp; the family's
+  compact form is 140 and the hero 204), the wall no longer prints its name (`title = ""`), and a blank title skips the whole
+  title/search block so nothing is reserved for it. `SocialDoorRowHeight` 58 → 48 and the four doors are now 34dp **pills**
+  (glyph + word, equal-weight slots, 6dp apart) on the header's own hero-pill glass — the Topic Browser pill look.
+- **Still owed from the same message:** the moderation pill beside the floating `+`, the two-step verification enrollment that
+  produces no code or QR, cached-first loading for Chats and the other list pages, the moderation form answers, and the Home
+  form's answer colour in dark mode.
+- **State:** `1.5.38` / `20261007`, `changelogs/20261007.txt`.
