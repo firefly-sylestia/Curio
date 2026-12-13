@@ -1422,36 +1422,18 @@ internal fun CommunityAction(
 }
 
 /**
- * v386 — the height the Social hero's doors row ADDS to the banner: the row's
- * own height plus the gap the header leaves above it. Passed to
- * [SettingsHeroHeader] as `footerHeight` and to [settingsHeroTotalHeight] as
- * the reservation, so the wall always starts below the extended banner. Keep
- * it in step with [SocialDoorsRow]'s natural height (a 31dp icon well plus 7dp
- * of padding either side = 45dp, plus the 12dp gap, plus a little slack).
- */
-private val SocialDoorRowHeight = 0.dp
-
-/**
  * v541 — THE WALL'S HEADER IS A STRIP, NOT A HERO.
  *
  * The member: *"the social page tear header make it more compact like more its a huge
  * space covering the header so minimise it fully. no need to say social at the header"*.
- * v547 — the strip is 56dp plus its 48dp door row (the family's compact form is 140
- * and the full hero 204), and the page no longer prints its own name on it — the
- * doors row IS the header.
- * The reservation below passes the same number, so the wall still starts exactly at
- * the tear.
+ * The four floating actions now sit in the top row, so the strip no longer
+ * reserves a second footer band beneath them.
  */
 private val SocialHeroBannerHeight = 76.dp
 
 /**
- * v547 — the same strip when the page is NOT a tab root, so it must also carry
- * the back pill: status bar + padding + a 48dp back row + the gap + the 50dp torn-paper door
- * row + padding. A tab root has no back row, which is why it can be 56dp.
- *
- * NOTE: this is the banner MINUS the door row — `footerHeight` (48dp) is added to
- * it in both the header and the reservation, so the strip on screen is this
- * number + 48 + the 24dp under-sheet: 128dp as a tab root, 168dp with a back row.
+ * The non-tab form also leaves room for its back action beside the four floating
+ * destinations in the same top row.
  */
 private val SocialHeroBannerHeightWithBack = 96.dp
 
@@ -1462,12 +1444,8 @@ private fun socialHeroBannerHeight(asTab: Boolean): Dp =
 private const val SocialHeroWatermarkScale = 0.30f
 
 /**
- * The wall's three doors (Chats / Friends / You) as ONE row for the hero
- * banner: an icon in a rounded well beside the label, no narration under it.
- *
- * On the banner by design — as a list item under “Last 24 hours” the row only
- * appeared once the account check landed, so it was missing every time the
- * wall opened. Here it paints with the header itself.
+ * The four social destinations as a compact, transparent action group in the
+ * header's top row. Each destination keeps its own touch target and label.
  */
 @Composable
 private fun SocialDoorsRow(
@@ -1508,34 +1486,6 @@ private fun SocialDoorsRow(
             onClick = onActivity
         )
     }
-}
-
-/**
- * One social destination as a little torn-paper tab — not a pill, capsule or
- * circular button. Each piece has its own imperfect cut edge, a quiet paper
- * tint, and a vertically stacked glyph + word so all four destinations fit
- * without turning into a row of wide buttons.
- */
-private val SocialTapeShape = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    moveTo(w * 0.06f, h * 0.10f)
-    lineTo(w * 0.27f, h * 0.06f)
-    lineTo(w * 0.46f, h * 0.09f)
-    lineTo(w * 0.72f, h * 0.04f)
-    lineTo(w * 0.94f, h * 0.10f)
-    lineTo(w * 0.98f, h * 0.29f)
-    lineTo(w * 0.95f, h * 0.46f)
-    lineTo(w * 0.99f, h * 0.66f)
-    lineTo(w * 0.93f, h * 0.90f)
-    lineTo(w * 0.70f, h * 0.95f)
-    lineTo(w * 0.49f, h * 0.91f)
-    lineTo(w * 0.27f, h * 0.97f)
-    lineTo(w * 0.06f, h * 0.89f)
-    lineTo(w * 0.02f, h * 0.69f)
-    lineTo(w * 0.06f, h * 0.49f)
-    lineTo(w * 0.02f, h * 0.29f)
-    close()
 }
 
 @Composable
