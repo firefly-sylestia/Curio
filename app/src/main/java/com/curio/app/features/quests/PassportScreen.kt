@@ -52,7 +52,6 @@ import com.curio.app.navigation.CurioRoutes
 import com.curio.app.features.settings.SettingsHeroHeader
 import com.curio.app.features.settings.SettingsHeroTotalHeight
 import com.curio.app.features.settings.heroPageBackground
-import com.curio.app.features.settings.settingsRoseAccent
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
@@ -63,8 +62,6 @@ import com.curio.app.ui.components.CurioVerticalScrollIndicator
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.curioPressClickable
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.CurioMotion
@@ -148,18 +145,17 @@ fun PassportScreen(navController: NavController) {
                 contentPadding = PaddingValues(
                     start = wideContentEdgePadding(),
                     end = wideContentEdgePadding(),
-                    top = 0.dp,
+                    top = if (wide) 0.dp else SettingsHeroTotalHeight,
                     bottom = 24.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                item(key = "hero", contentType = "hero") {
-                    FullBleedHeroItem {
+                if (wide) {
+                    item(key = "hero", contentType = "hero") {
                         SettingsHeroHeader(
                             title = "Passport",
                             subtitle = "Every lane you have explored, stamped",
-                            onBack = { navController.popBackStack() },
-                            compact = true
+                            onBack = { navController.popBackStack() }
                         )
                     }
                 }
@@ -198,13 +194,14 @@ fun PassportScreen(navController: NavController) {
                 .fillMaxHeight()
                 .padding(top = 10.dp, bottom = 16.dp)
         )
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = "Passport",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        if (!wide) {
+            SettingsHeroHeader(
+                title = "Passport",
+                subtitle = "Every lane you have explored, stamped",
+                onBack = { navController.popBackStack() },
+                glassBackdrop = glassBackdrop
+            )
+        }
     }
 }
 

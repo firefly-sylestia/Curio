@@ -1,3 +1,54 @@
+## §141 — THE 1.5.3 HEADER, BACK (v537)
+
+Member: *"https://github.com/firefly-sylestia/Curio/commit/f2306eb… i want you to bring back the header from
+this release, keep everything else the same just bring back the header of how it was during this commit"*.
+Asked properly (the commit is a docs-only release note, and the app has more than one "header"): which header →
+**the pinned 1.5.3 torn banner**; scope → **every page**; keep the new one behind a toggle → **replace outright**.
+
+**What was done.** `CurioTearHeader` and `CurioTearSurface` (the v529 slip, rebuilt as the v536 collapsing
+sheet) are DELETED. Every one of the 27 converted screens is back to the 1.5.3 construction:
+
+- the hero is the list/grid's first item **only on a wide window** (`if (wide) item(key = "hero")`, with
+  `top = if (wide) 0.dp else SettingsHeroTotalHeight`, or `settingsHeroTotalHeight(footerHeight)` where the
+  banner carries a footer — Social's doors, Profile's identity);
+- the phone header is `if (!wide) SettingsHeroHeader(...)` drawn AFTER the list, so rows slide under the
+  ragged tear, with the caller's own `glassBackdrop`;
+- `compact = true` (the v524 shortened banner) and `FullBleedHeroItem` (the v527 wrapper) are gone from those
+  hero items again.
+
+**How the 27 were split.** 14 files differed from `f2306eb` only in header code, so they were restored
+byte-for-byte from the commit: Recent, Privacy, SettingsSection, Quests, Passport, BookBrowser, ShareHub,
+WhatsNew, Updates, ManageCategories, Chats, RecycleBin, Cabinet, BookCoverHub. The other 13 carry changes that
+must survive (the owner security card, the pixel studio, Social's explore door and activity bell, the DM
+translation sheet, the post composer, the glass switches) so only their header hunks were reverted by hand:
+SettingsHub, Support, OnlineMode, Friends, CommunityCard, SocialProfile, Experiments, UserExperiments,
+BackupTools, SocialExplore, Activity, DirectMessage, CommunityScreen.
+
+**The origin tip was the cause of it.** The `git pull` this session was owed brought one commit that had
+landed on top of the checked-out `HEAD` — `c7dfbf42`, *"enable smooth sticky collapsing glass header"* — and
+what it actually did was make the **GLASS toolbar the default header style** app-wide (`AppPreferences
+.getHeaderStyle` fell back to `"GLASS"`). 1.5.3's default was **TORN**, so that fallback is `"TORN"` again.
+GLASS stays as the opt-in style and its own morph change is untouched.
+
+**Left alone on purpose.** `CurioPageHeader` (the v532 scrim) stays in the tree, unused and unrouted — it is
+not the new header, and deleting it was not asked for. `FullBleedHeroItem` and `heroFloatProgress` stay in
+`CurioScrollingHero.kt` (Pet Designer still uses the former; the latter is read only by the unused scrim).
+Home, Profile and Spin keep their own pinned chrome, exactly as at 1.5.3.
+
+**Docs.** `app/AGENTS.md` — the "headers are compact and non-sticky" and "the header has no silhouette" rules,
+which now contradicted the app, are replaced by the restored contract, and the v536 entry now records the
+reversal. State `1.5.31 → 1.5.32`, code `20261000 → 20261001`, notes carried into `changelogs/20261001.txt`
+with the removed header's own bullets dropped.
+
+**VERIFIED:** string/comment-aware brace, paren and bracket balance clean on every changed Kotlin file; no
+reference to `CurioTearHeader`/`CurioTearSurface`/`TearSlipShape` left anywhere; annotation-displacement scan
+clean; every restored `SettingsHeroTotalHeight` / `settingsHeroTotalHeight` / `SettingsHeroHeader` symbol
+resolves to its imported definition. **NOT COMPILED** (no Android SDK here — CI is the compile) and **NOT
+SEEN ON A DEVICE**: the pinned banner, the content sliding under its tear, and the wide-window list-item
+banner are exactly what to look at.
+
+---
+
 ## §140 — THE TEAR HEADER (v536)
 
 Member: *"complete overhaul for the pages top area … a newly improved shared header with beautifuly

@@ -146,53 +146,20 @@ app/src/main/java/com/curio/app/
 - **THE NAV BAR IS FOUR CIRCLES, AND THE SELECTED ONE IS A FILLED GLYPH (v530).** The member: *"no tilt icon but instead better icon filled or something indicator. not the whole blob but just the iocn"*. The v528 mark was a circle painted across the whole tab; it is now a small disc hugging the GLYPH (`iconSize + 12.dp`) in the page's calmed accent (`curioActivePillFill` / `curioActivePillInk`), lifting off the bar with a soft blurred `shadow` edge, and the glyph itself switches to Material Symbols' **FILL** axis (`CurioIcon(filled = true)` — the bundled `material_symbols_outlined.ttf` is a variable face with `FILL` 0 → 1). **The old "living" nav-icon hack is gone**: `CurioIcon` no longer scales a selected nav glyph 1.14× and rotates it 2.5°, which is the tilt the member named. There is no expanded width and **no label anywhere in the bar** (`CurioBottomDestination.label` stays as the icon's description). The rail keeps its labels and wears the same filled glyph.
 - **THE BAR RESTS FULL, AND ONLY SCROLLING DOWN MINIMISES IT (`CurioFloatingNavBar`, v530).** The member: *"its always resting and not smooth resting, when scrolling from top to buttom it should minimise and when scrolling from buttom to top it should expand, and also when i touch it it should epand, and only scrolling down minimises it"*. `CurioNavScroll.minimised` (false at rest) is driven by `CurioNavScrollConnection`, one observer installed at the NavHost root (`Modifier.nestedScroll`, returns `Offset.Zero` — it never consumes). Negative pre-scroll `y` (the page moving down) minimises, positive (scrolling back up) expands, and every destination change settles it open. `barExpanded = barPressed || !minimised` drives the three `animateDpAsState` sizes. **Never go back to a `graphicsLayer` scale for the bar**: the old scale squashed glass that had already been sampled at full size. `CurioLiquidGlassTabBar(barHeight = …, indicatorInset = …)` sizes the capsule, the hidden tab-row copy, the indicator and the ink overlay from one number, and its crisp ink overlay now stays at FULL strength while a finger is on the bar (v292d faded it to 0, which left the press with no icons on the frost).
 - **GLASS IS ALWAYS ON, AND THERE IS NO SIMULATED FALLBACK.** `isLiquidGlassRequested()` is now `!liteMode`; the `forceGlassEnabled` bypass is gone from `isLiquidGlassPillsActive()`, the faux sheen is gone from the bar, and the four glass switches (Liquid / Frosted / Force / Clear) were removed from both experiment screens — only **Tune glass** is left, because it changes HOW the glass looks rather than whether it exists. **A device that cannot refract gets the default solid surface**, not a fake.
-- **HEADERS ARE COMPACT AND NON-STICKY, ON EVERY WINDOW, IN SOCIAL, SETTINGS AND ITS SUB-PAGES.** The member: *"we will work on the header making it more compact using same formula as home page with non stikcy header and it scrolls with the page"*, then *"similar compact design of tear in settings and its sub pages too"*. `CommunityScreen`, `SettingsHubScreen` and `SettingsSectionScreen` put `SettingsHeroHeader(compact = true)` as the list/grid's FIRST ITEM with `top = 0.dp` and no pinned overlay — the wide-only branch and the phone overlay were both deleted, so the two windows cannot drift. **v527 completes the migration on every other pinned page and adds the floating pill bar — see "One scrolling hero, shared, and pills that stay" below.**
+- **THE PHONE PINS ITS TORN BANNER; WIDE WINDOWS SCROLL IT (v537 — the 1.5.3 header, restored).** `SettingsHeroHeader` is the header of every page that has one. On a phone it is drawn ON TOP of the scrolling list as the pinned torn banner, and the list reserves `SettingsHeroTotalHeight` (or `settingsHeroTotalHeight(footerHeight)` where the banner carries a footer, as Social does). On a wide window the banner is the list's first item with `top = 0.dp`. **This arrangement is the contract**: do not turn the phone header back into a list item, and do not add a second collapsing bar over it. See "Torn heroes on WIDE windows scroll away" and "The 1.5.3 header is back" below.
 - **THE SOCIAL DOORS ARE ROUND GLASS BUTTONS (`CommunityDoorTile`).** The member: *"instead of 3 pills in social page, it becomes circular icons … with the same smooth animation as in home page with color fade and also liquid glass effect"*. Each door is a 46dp circle, icon-only (the word stays as its description), spread with `SpaceEvenly`, filling toward the hero ink on press on a calm spring, and wearing `liquidGlassCapsule` on the global capture when glass is active.
 - **A REPLY IS NOT A FRIEND REQUEST (`curio_wrote_to_me`).** `dm_insert_friends` now also allows an insert to someone **who has already written to you**, so a member can answer the owner (or anyone) without adding them first. The exception is exactly that wide and no wider: DMing a stranger still needs the friendship, and a block still ends the conversation. `SocialProfileScreen` reads the inbox so the Message pill appears when a thread already exists. **The function is `security definer` on purpose — reading `dm_messages` inside a policy on `dm_messages` would recurse.** The policy change must be pasted into Supabase to take effect.
 
 ### One scrolling hero, shared, and pills that stay (v527)
 
-- **THE HERO SCROLLS AWAY ON EVERY PAGE THAT HAS ONE, AND IT IS FULL-BLEED.**
-  The member: *"the new non sticky pages ... they are cut from sides ... use home
-  screen formula and make it shared with different heights"*. Every page that used to
-  pin a `SettingsHeroHeader` on a phone (Social, Settings hub + sections, Cabinet,
-  Chats, Friends, Explore, Activity, DM, Card, Profile, Quests, Passport, Support,
-  Recents, Updates, What's New, Manage categories, Pet Designer, Recycle bin, Book
-  browser, Book cover hub, Share hub, Backup, Privacy, Online mode, Experiments) now
-  puts the hero in its list as item 0, wrapped in `FullBleedHeroItem`
-  (`ui/components/CurioScrollingHero.kt`), and reserves no top padding. The wrapper is
-  the Home formula: it measures the slot's real distance from the window edge and
-  re-places the banner at the window's real width, so the tear reaches both edges
-  instead of being clipped by the list's 16dp gutter. **A new scrolling page must use
-  `FullBleedHeroItem`, not a bare hero item.**
-- **THE HEADER HAS NO SILHOUETTE (v532).** `CurioTearHeader` and its torn-slip shape are
-  DELETED; `CurioPageHeader` (`ui/components/CurioPageHeader.kt`) is what pins over all 29
-  pages, with the same three overloads and the same `restingFill/title/onBack/trailing/row/
-  glassBackdrop` parameters, so a page still hands over nothing but its `state`. What it
-  draws: a page-tone vertical GRADIENT that runs up behind the status bar and dissolves to
-  nothing along its bottom edge, plus a single hairline where the colour ends. **It has no
-  path, no corner radius, no teeth, no lip and no second surface** — the v529 slip was
-  rejected precisely because a drawn silhouette is the thing the eye judges. The title is
-  ONE centred label that condenses from 1.12× to 1.0 through a `graphicsLayer` scale; the
-  back door and trailing actions are laid out once in their final places and fade up with
-  it (back door first, so a page is never without a way back). Footprint is FIXED at every
-  progress, so scrolling never re-measures; content is capped at `PageHeaderMaxWidth`
-  (820dp) and centred on tablets. **`glassBackdrop` is accepted and deliberately unused as
-  a refraction pass** — a full-width bar would need a declared shape, which is the
-  silhouette this design exists to avoid. It must stay OUTSIDE the list's `.layerBackdrop`
-  capture (v228/v260 cyclic render node).
+- **`FullBleedHeroItem` IS THE WIDE-WINDOW RECIPE (`ui/components/CurioScrollingHero.kt`).** A hero that scrolls away must be edge to edge, so this wrapper measures the slot's real distance from the window edge and re-places the banner at the window's real width — the Home formula. v537 restored the phone pin, so a new phone page pins `SettingsHeroHeader` and reserves its height instead; `FullBleedHeroItem` is only for a page whose hero really is a list item (Pet Designer's studio is the one remaining user).
+- **`CurioPageHeader` IS DEAD CODE, ON PURPOSE.** The v532 scrim in `ui/components/CurioPageHeader.kt` is left in the tree but is referenced by no screen — do not route pages to it, do not build on it. The page header is the torn banner (see the v537 entry below).
 - **THE POST DISC IS REAL GLASS.** `CommunityScreen`'s disc is a sibling of the wall's
   capture, so it passes `backdrop = glassBackdrop`; without a backdrop
   `liquidGlassCapsule` falls back to the simulated coat, which is why it read flat.
 - **Still pinned on purpose:** Home, Profile and Spin keep their own pinned chrome
   (menu/avatar/streak controls and the deck), and Topic Database keeps its pinned
   filter panel, which is positioned off the hero's height and needs its own pass.
-- **The pinned header is NOT the hero (v529).** The hero still scrolls away as item 0;
-  the slip is what stays. The two share the tear language and the same hero colour,
-  which is what makes the handoff read as one tear tightening rather than two
-  surfaces swapping. A page that wants the slip must (a) leave the hero as item 0 in
-  the list, (b) capture the list into its own `rememberLayerBackdrop()`, and (c) pass
-  `glassBackdrop = that` — the three things every converted page already does.
 
 ### One Social entry, and a post's age (v528)
 
@@ -11766,17 +11733,12 @@ accumulated travel to `onStep` in one call, so a fast flick stepped the month up
   two animations fighting, which is the "broken and ugly" gesture. `AndroidManifest` also states
   `android:enableOnBackInvokedCallback="true"` explicitly. **Never add an activity-level back animation
   or `overridePendingTransition`**: it would fight the gesture preview again.
-- **THE PAGE TOP AREA IS A TORN SHEET (v536).** `CurioTearHeader` + `CurioTearSurface`,
-  used by all 28 pages. The bar is the page's own hero colour ending in a hand-torn
-  fibre foot (`CurioTearSurface`), pinned as a sibling of the scrolling list, and the
-  collapse is ONE [progress] morph: the strip's height (92→56dp, 74→48 compact), the
-  tear's depth (9dp rough → 0.7dp hairline) and the title (1.14×, 10dp low → 1.0 on
-  baseline). Back/trailing are laid out once in final position and only become
-  legible. The sheet runs BEHIND the status bar: the inset pads the CONTENT, never the
-  surface, so there is no colour gap above the header. `glassBackdrop` is accepted for
-  call-shape compatibility and unused — a refracting pass needs a shape, and the point
-  of this design is a torn edge, not a drawn one.
-  **The old `CurioPageHeader` (v532 scrim) is deliberately still in the tree** on the
-  member's word ("keep the old page header until you see the new one") — do NOT delete
-  it and do NOT route pages back to it; when the member settles the new one, the old
-  file and this note go together.
+- **THE 1.5.3 HEADER IS BACK (v537).** The member, pointing at commit `f2306eb`
+  (Curio 1.5.3): *"bring back the header from this release, keep everything else the
+  same."* So `CurioTearHeader` and `CurioTearSurface` (the v529 slip and the v536
+  collapsing sheet) are DELETED, and every converted page went back to the pinned torn
+  banner: the hero is the list/grid's first item **on wide windows only**, the phone
+  reserves `SettingsHeroTotalHeight`, and `if (!wide) SettingsHeroHeader(...)` is drawn
+  after the list. **Do not reintroduce a shared collapsing header over the banner** —
+  the banner itself is the header, and the member has now rejected three replacements
+  for it. `CurioPageHeader` (v532 scrim) stays in the tree, unused and unrouted.

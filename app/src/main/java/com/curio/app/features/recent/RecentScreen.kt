@@ -60,8 +60,6 @@ import com.curio.app.ui.components.CurioPatientHold
 import com.curio.app.ui.components.CurioVerticalScrollIndicator
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.categoryInk
@@ -71,7 +69,6 @@ import com.curio.app.ui.theme.themedAccent
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.curio.app.features.settings.SettingsHeroTotalHeight
-import com.curio.app.features.settings.settingsRoseAccent
 
 /** A single unified item for the Home preview and the full Recents page. */
 internal sealed interface RecentFeedItem {
@@ -222,18 +219,17 @@ val glassBackdrop = rememberLayerBackdrop()
                         contentPadding = PaddingValues(
                             start = wideContentEdgePadding(),
                             end = wideContentEdgePadding(),
-                            top = 0.dp,
+                            top = if (wide) 0.dp else SettingsHeroTotalHeight,
                             bottom = 24.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        item(key = "hero", contentType = "hero") {
-                            FullBleedHeroItem {
+                        if (wide) {
+                            item(key = "hero", contentType = "hero") {
                                 SettingsHeroHeader(
                                     title = "Recents",
                                     subtitle = "Your latest discoveries, all in one place",
-                                    onBack = { navController.popBackStack() },
-                                    compact = true
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
                         }
@@ -322,13 +318,9 @@ val glassBackdrop = rememberLayerBackdrop()
         // the back pill refracts them through REAL liquid glass.
         // v-tablet — pinned overlay is phone-only; wide windows scroll the
         // hero as the list's first item instead.
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = "Recents",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        if (!wide) {
+            SettingsHeroHeader(title = "Recents", subtitle = "Your latest discoveries, all in one place", onBack = { navController.popBackStack() }, glassBackdrop = glassBackdrop)
+        }
 
     }
 }

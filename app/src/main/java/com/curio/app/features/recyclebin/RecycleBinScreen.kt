@@ -78,8 +78,6 @@ import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.isLiquidGlassPillsActive
 import com.curio.app.ui.components.liquidGlassCapsule
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioDialogShape
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
@@ -209,19 +207,18 @@ fun RecycleBinScreen(navController: NavController) {
                     contentPadding = PaddingValues(
                         start = wideContentEdgePadding(),
                         end = wideContentEdgePadding(),
-                        top = 0.dp,
+                        top = if (wide) 0.dp else SettingsHeroTotalHeight,
                         bottom = if (multiSelectMode) 88.dp else 24.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    item(key = "hero", contentType = "hero") {
-                        FullBleedHeroItem {
+                    if (wide) {
+                        item(key = "hero", contentType = "hero") {
                             SettingsHeroHeader(
                                 title = "Recycle bin",
                                 subtitle = if (trashed.isEmpty()) "Recently deleted captures"
                                 else "${trashed.size} items in recycle bin",
-                                onBack = { navController.popBackStack() },
-                                compact = true
+                                onBack = { navController.popBackStack() }
                             )
                         }
                     }
@@ -340,11 +337,13 @@ fun RecycleBinScreen(navController: NavController) {
             )
         }
 
-        if (trashed.isNotEmpty()) {
-            CurioTearHeader(
-                state = listState,
-                restingFill = settingsRoseAccent(),
+        // Sticky hero — phone-only: wide windows scroll the hero as the
+        // list's first item instead (v-tablet).
+        if (!wide) {
+            SettingsHeroHeader(
                 title = "Recycle bin",
+                subtitle = if (trashed.isEmpty()) "Recently deleted captures"
+                else "${trashed.size} items in recycle bin",
                 onBack = { navController.popBackStack() },
                 glassBackdrop = glassBackdrop
             )

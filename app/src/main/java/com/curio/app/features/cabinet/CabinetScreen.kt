@@ -90,7 +90,6 @@ import com.curio.app.data.CurioEntry
 import com.curio.app.data.CurioRepositoryHolder
 import com.curio.app.data.TopicCatalog
 
-import com.curio.app.features.settings.heroPageBackground
 import com.curio.app.features.settings.settingsReadableInk
 import com.curio.app.features.settings.heroLaneCategory
 import com.curio.app.features.settings.settingsRoseAccent
@@ -108,9 +107,7 @@ import com.curio.app.ui.components.CurioNavTint
 import com.curio.app.ui.components.CurioSearchField
 import com.curio.app.ui.components.curioSearchFill
 import com.curio.app.ui.components.CurioTwoStepDeleteDialog
-import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.CurioVerticalScrollIndicator
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.glyphWatermarkDepthScale
 import com.curio.app.ui.components.isLiquidGlassPillsActive
@@ -251,14 +248,15 @@ fun CabinetScreen(navController: NavController) {
     // header can become the pill — the torn hero's branch never consults it — so
     // the torn style keeps the full reserve. The wide branch keeps its 0: there the
     // hero and its filters lead the grid and scroll with it [CurioLayout.reserveForPill].
-    // ── v526 — NOTHING IS RESERVED FOR THE HERO ANY MORE ─────────────────
-    //
-    // The member, on the last pinned header: *"yes, scroll everything"*. The torn
-    // banner and the filter chips are the grid's LEADING ITEMS on every window now
-    // (they used to be an overlay pinned over a fixed reservation on phones), so
-    // the grid starts at the top and its own items carry the space. The reservation
-    // that used to hold the overlay's place is gone with it.
-    val contentTop = 0.dp
+    val contentTop = if (wide) 0.dp else {
+        val full = heroTotal +
+            (if (categoryPanelOpen) CabinetFilterPanelHeight
+             else if (filterUiVisible) CabinetChipBarHeight
+             else 0.dp) + 12.dp
+        if (AppPreferences.headerStyleState == AppPreferences.HeaderStyle.GLASS)
+            CurioLayout.reserveForPill(full)
+        else full
+    }
     // v105 — the sort control is removed; the Cabinet keeps its default
     // ordering (newest captures first, see [visibleEntries]).
     var selectionMode by rememberSaveable { mutableStateOf(false) }
@@ -622,11 +620,13 @@ fun CabinetScreen(navController: NavController) {
                     .fillMaxSize()
                     .padding(top = contentTop)
             ) {
-            // v526 — the hero leads the empty page on every window (there is no
-            // pinned overlay left to draw it). Nothing scrolls here, so it simply
-            // sits above the empty state.
-            Box(Modifier.fillMaxWidth()) {
-                cabinetHeroFor(null)
+            // v-tablet — wide empty page: the torn hero leads the page (the
+            // pinned overlay is phone-only). Nothing scrolls here, so the
+            // hero simply sits above the empty state.
+            if (wide) {
+                Box(Modifier.fillMaxWidth()) {
+                    cabinetHeroFor(null)
+                }
             }
             MorphEntrance {
                 if (searchActive && searchQuery.isNotBlank()) {
@@ -750,14 +750,13 @@ fun CabinetScreen(navController: NavController) {
                             Modifier.layerBackdrop(chipGlassBackdrop)
                         else Modifier)
                 ) {
-                    // v526 — EVERY window: the torn hero (and the open category
-                    // filter UI) lead the grid and scroll away with the cards.
-                    // `run` keeps the block's shape while dropping the window
-                    // condition that used to guard it (phones had a pinned overlay
-                    // instead — see the deletion below).
-                    run {
+                    // v-tablet — WIDE windows: the torn hero (and the open
+                    // category filter UI) lead the grid and scroll away with
+                    // the cards; phones keep the pinned overlay + fixed
+                    // reservation.
+                    if (wide) {
                         item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
-                            FullBleedHeroItem { cabinetHeroFor(null) }
+                            cabinetHeroFor(null)
                         }
                         if (filterUiVisible) {
                             item(key = "filter-ui", span = { GridItemSpan(maxLineSpan) }, contentType = "filter-ui") {
@@ -854,16 +853,6 @@ fun CabinetScreen(navController: NavController) {
                 .padding(top = contentTop + 8.dp, bottom = 16.dp)
         )
 
-        // v527 — the hero leaves with the grid; its back pill and title keep
-        // floating as real glass over the cards (the Home handoff).
-        CurioTearHeader(
-            state = gridState,
-            restingFill = heroPageBackground(),
-            title = cabinetTitle,
-            onBack = { navController.popBackStack() },
-            glassBackdrop = if (filterUiVisible) chipGlassBackdrop else null
-        )
-
         // ── Sticky filter chip bar — drawn ON TOP of the scroll content.
         // As the grid scrolls the bar lifts, pops (0.97 → 1.0) and frosts in
         // (Profile's pill mechanism), pinning just below the ragged tear
@@ -883,6 +872,66 @@ fun CabinetScreen(navController: NavController) {
         // snapping down.
         // v-tablet — the PINNED filter bar is phone-only: wide windows
         // compose it as a scrolling grid item right under the hero instead.
+        if (!wide) {
+        AnimatedVisibility(
+            visible = filterUiVisible,
+            enter = slideInVertically(
+                initialOffsetY = { -it },
+                animationSpec = tween(380, easing = LinearOutSlowInEasing)
+            ) + fadeIn(animationSpec = tween(320)),
+            exit = slideOutVertically(
+                targetOffsetY = { -it },
+                animationSpec = tween(300, easing = LinearOutSlowInEasing)
+            ) + fadeOut(animationSpec = tween(220))
+        ) {
+            // Per-lane counts for the panel + whether legacy entries exist.
+            val catCounts = remember(entries) {
+                entries.filterNot { it.isLegacy }
+                    .groupingBy { it.topic.categoryId }
+                    .eachCount()
+            }
+            val hasLegacyEntries = entries.any { it.isLegacy }
+            if (categoryPanelOpen) {
+                // v316 — the collapsed-by-default category PANEL: its own tiny
+                // search box (filters the category list) + checkbox multi-select.
+                CabinetCategoryPanel(
+                    categories = CurioCategories.visible,
+                    counts = catCounts,
+                    hasLegacy = hasLegacyEntries || showLegacyOnly,
+                    query = catPanelQuery,
+                    onQueryChange = { catPanelQuery = it },
+                    selected = selectedFilters,
+                    legacySelected = showLegacyOnly,
+                    onToggleCategory = { id ->
+                        commitFilters { current -> if (id in current) current - id else current + id }
+                    },
+                    onToggleLegacy = { showLegacyOnly = !showLegacyOnly },
+                    onClearAll = {
+                        commitFilters { emptySet() }
+                        showLegacyOnly = false
+                        catPanelQuery = ""
+                    },
+                    onDone = { categoryPanelOpen = false },
+                    barTop = heroTotal
+                )
+            } else if (filterUiVisible) {
+                // v316 — the active-filter chips row: exactly the selected
+                // lanes (+ Legacy when on), each removable with one tap.
+                CabinetActiveFilterChips(
+                    categories = CurioCategories.visible.filter { it.id in selectedFilters },
+                    legacySelected = showLegacyOnly,
+                    onRemoveCategory = { id -> commitFilters { current -> current - id } },
+                    onRemoveLegacy = { showLegacyOnly = false },
+                    onClearAll = {
+                        commitFilters { emptySet() }
+                        showLegacyOnly = false
+                    },
+                    barTop = heroTotal
+                )
+            }
+        }
+        }
+
         // ── Torn rose hero banner — drawn ON TOP of the scroll content; the
         // search field expands INSIDE the banner when search is active.
         // v36 — the action pills live back INSIDE the hero's top row (they
@@ -893,7 +942,9 @@ fun CabinetScreen(navController: NavController) {
         // v-tablet — the PINNED overlay is phone-only: wide windows scroll
         // the hero as the grid's leading item / empty-page top block
         // (cabinetHeroFor above).
-        // v526 — and no pinned hero: it is the grid's first item now.
+        if (!wide) {
+            cabinetHeroFor(if (isLiquidGlassPillsActive()) chipGlassBackdrop else null)
+        }
     }
 }
 

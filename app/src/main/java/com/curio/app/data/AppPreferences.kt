@@ -2931,9 +2931,11 @@ object AppPreferences {
      * hero tears straight into the page. Turning it on restores the extra
      * paper layer for comparison (Settings → Experiments → Paper & headers).
      */
-    /** v3xx — the app-wide header style (torn banner default / glass toolbar). */
+    /** v3xx — the app-wide header style (torn banner default / glass toolbar).
+     *  v537 — TORN is the default again: it is the 1.5.3 header the member asked
+     *  to bring back. GLASS stays as the opt-in style. */
     fun getHeaderStyle(context: Context): HeaderStyle =
-        runCatching { HeaderStyle.valueOf(prefs(context).getString(KEY_HEADER_STYLE, null) ?: "GLASS") }
+        runCatching { HeaderStyle.valueOf(prefs(context).getString(KEY_HEADER_STYLE, null) ?: "TORN") }
             .getOrDefault(HeaderStyle.TORN)
 
     fun setHeaderStyle(context: Context, style: HeaderStyle) {

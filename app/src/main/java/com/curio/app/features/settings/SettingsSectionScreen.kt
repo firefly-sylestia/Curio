@@ -108,9 +108,7 @@ import com.curio.app.ui.theme.CurioColors
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
-import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.CurioVerticalScrollIndicator
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.components.curioPressClickable
 import com.curio.app.ui.components.CurioSettingsCard
 import com.curio.app.ui.components.CurioWatermarkBackdrop
@@ -231,23 +229,15 @@ val glassBackdrop = rememberLayerBackdrop()
             modifier = Modifier.layerBackdrop(glassBackdrop).fillMaxSize(),
             // v255 — SCROLLING HERO (the Home/Profile construction): the
             // banner lives INSIDE the list and scrolls away with the page.
-            // v524 — ON EVERY WINDOW NOW. The member: *"similar compact design
-            // of tear in settings and its sub pages too"*, and non-sticky: the
-            // banner leads the list and leaves with it, instead of pinning over
-            // the rows and pinching the page into a postage stamp. The reserve
-            // that used to hold its place is gone with the overlay.
-            contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = 0.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = if (wide) 0.dp else SettingsHeroTotalHeight, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item(key = "hero", contentType = "hero") {
-                FullBleedHeroItem {
+            if (wide) {
+                item(key = "hero", contentType = "hero") {
                     SettingsHeroHeader(
                         title = page.title,
                         subtitle = page.subtitle,
-                        onBack = { navController.popBackStack() },
-                        // v524 — the shortened banner, the same formula every
-                        // compact hero uses.
-                        compact = true
+                        onBack = { navController.popBackStack() }
                     )
                 }
             }
@@ -281,15 +271,15 @@ val glassBackdrop = rememberLayerBackdrop()
                 .fillMaxHeight()
                 .padding(top = 8.dp, bottom = 16.dp)
         )
-        // v527 — the banner leaves with the page; its back pill and title keep
-        // floating as real glass over the rows (the Home handoff).
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = page.title,
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+                // RESTORED (user request) — STICKY HERO drawn on TOP of the scroll
+        // content: rows slide under the ragged tear as they scroll up, and
+        // the back pill refracts them through REAL liquid glass.
+        // v-tablet — pinned overlay is phone-only; wide windows scroll the
+        // hero as the list's first item instead.
+        if (!wide) {
+            SettingsHeroHeader(title = page.title, subtitle = page.subtitle, onBack = { navController.popBackStack() }, glassBackdrop = glassBackdrop)
+        }
+
     }
 }
 

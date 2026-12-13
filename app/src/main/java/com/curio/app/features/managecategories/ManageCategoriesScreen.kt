@@ -82,8 +82,6 @@ import com.curio.app.ui.components.CurioVerticalScrollIndicator
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.rememberCurioControlTick
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.categoryInk
@@ -254,18 +252,17 @@ val glassBackdrop = rememberLayerBackdrop()
                     end = wideContentEdgePadding(),
                     // v255 — SCROLLING HERO: the banner is the list's first
                     // item and scrolls away with the page.
-                    top = 0.dp,
+                    top = if (wide) 0.dp else SettingsHeroTotalHeight,
                     bottom = 32.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-            item(key = "hero", contentType = "hero") {
-                FullBleedHeroItem {
+            if (wide) {
+                item(key = "hero", contentType = "hero") {
                     SettingsHeroHeader(
                         title = "Manage categories",
                         subtitle = "Hide or reorder lanes",
-                        onBack = { navController.popBackStack() },
-                        compact = true
+                        onBack = { navController.popBackStack() }
                     )
                 }
             }
@@ -501,13 +498,9 @@ val glassBackdrop = rememberLayerBackdrop()
         // the back pill refracts them through REAL liquid glass.
         // v-tablet — pinned overlay is phone-only; wide windows scroll the
         // hero as the list's first item instead.
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = "Manage categories",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        if (!wide) {
+            SettingsHeroHeader(title = "Manage categories", subtitle = "Hide or reorder lanes", onBack = { navController.popBackStack() }, glassBackdrop = glassBackdrop)
+        }
 
     }
 }

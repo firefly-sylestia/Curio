@@ -45,8 +45,6 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import androidx.compose.foundation.lazy.rememberLazyListState
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.curio.app.ui.theme.CurioIcons
@@ -155,14 +153,14 @@ fun SocialExploreScreen(navController: NavController) {
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                top = 0.dp,
+                top = if (wide) 0.dp else SettingsHeroTotalHeight,
                 bottom = 24.dp +
                     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            item(key = "hero", contentType = "hero") {
-                FullBleedHeroItem {
+            if (wide) {
+                item(key = "hero", contentType = "hero") {
                     SettingsHeroHeader(
                         title = "Explore",
                         subtitle = "Find new people",
@@ -260,12 +258,13 @@ fun SocialExploreScreen(navController: NavController) {
             }
         }
 
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = "Explore",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        if (!wide) {
+            SettingsHeroHeader(
+                title = "Explore",
+                subtitle = "Find new people",
+                onBack = { navController.popBackStack() },
+                glassBackdrop = glassBackdrop
+            )
+        }
     }
 }

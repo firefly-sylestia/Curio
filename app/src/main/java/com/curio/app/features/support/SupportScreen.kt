@@ -56,8 +56,6 @@ import com.curio.app.navigation.CurioRoutes
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
 import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcons
 import kotlinx.coroutines.delay
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -182,18 +180,17 @@ fun SupportScreen(navController: NavController) {
                 contentPadding = PaddingValues(
                     start = wideContentEdgePadding(),
                     end = wideContentEdgePadding(),
-                    top = 0.dp,
+                    top = if (wide) 0.dp else SettingsHeroTotalHeight,
                     bottom = 24.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                item(key = "hero", contentType = "hero") {
-                    FullBleedHeroItem {
+                if (wide) {
+                    item(key = "hero", contentType = "hero") {
                         SettingsHeroHeader(
                             title = "Support & diagnostics",
                             subtitle = "Reports & help",
-                            onBack = { navController.popBackStack() },
-                            compact = true
+                            onBack = { navController.popBackStack() }
                         )
                     }
                 }
@@ -422,18 +419,18 @@ fun SupportScreen(navController: NavController) {
                 }
             }
 
-            // RESTORED (user request) — STICKY HERO drawn on TOP of the scroll
-            // content: rows slide under the ragged tear as they scroll up, and
-            // the back pill refracts them through REAL liquid glass.
-            // v-tablet — pinned overlay is phone-only; wide windows scroll
-            // the hero as the list's first item instead.
-            CurioTearHeader(
-                state = listState,
-                restingFill = settingsRoseAccent(),
-                title = "Support & diagnostics",
-                onBack = { navController.popBackStack() },
-                glassBackdrop = glassBackdrop
-            )
+            // STICKY HERO drawn on TOP of the scroll content: rows slide under
+            // the ragged tear as they scroll up, and the back pill refracts them
+            // through REAL liquid glass. v-tablet — pinned overlay is phone-only;
+            // wide windows scroll the hero as the list's first item instead.
+            if (!wide) {
+                SettingsHeroHeader(
+                    title = "Support & diagnostics",
+                    subtitle = "Reports & help",
+                    onBack = { navController.popBackStack() },
+                    glassBackdrop = glassBackdrop
+                )
+            }
         }
     }
 }

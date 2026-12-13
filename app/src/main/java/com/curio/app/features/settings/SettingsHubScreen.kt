@@ -102,9 +102,7 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioBackButton
-import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.CurioGlassToolbar
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.components.CurioPillHeader
 import com.curio.app.ui.components.CurioSearchField
 import com.curio.app.ui.components.curioSearchFill
@@ -1104,25 +1102,12 @@ fun SettingsHubScreen(navController: NavController) {
                 // into disconnected plates).
                 columns = GridCells.Fixed(1),
                 modifier = Modifier.layerBackdrop(glassBackdrop).fillMaxSize(),
-                // v524 — NON-STICKY: the hero is the grid's first item now, so
-                // nothing is reserved above the cards.
-                contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = 0.dp, bottom = 24.dp),
+                // The pinned torn hero draws over the grid, so the cards start
+                // below its footprint.
+                contentPadding = PaddingValues(start = wideContentEdgePadding(), end = wideContentEdgePadding(), top = SettingsHeroTotalHeight, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // ── v524 — the compact torn hero leads the page and scrolls
-                // away with it (the Home construction): pinned, it covered the
-                // first card forever and shrank the settings list to a slot.
-                item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
-                    FullBleedHeroItem {
-                        SettingsHeroHeader(
-                            title = "Settings",
-                            subtitle = "Tune Curio your way",
-                            onBack = { navController.popBackStack() },
-                            compact = true
-                        )
-                    }
-                }
                 // ── Search — filters every section below as you type ──
                 item(key = "search", span = { GridItemSpan(maxLineSpan) }) {
                     SettingsJsxSearchField(query = query, onQueryChange = { query = it })
@@ -1242,13 +1227,13 @@ fun SettingsHubScreen(navController: NavController) {
                 .fillMaxHeight()
                 .padding(top = 10.dp, bottom = 16.dp)
         )
-        // v527 — THE PILLS STAY: the hero scrolls away, its back pill and title
-        // keep floating over the page as real glass (the Home handoff).
-        CurioTearHeader(
-            state = gridState,
-            restingFill = settingsRoseAccent(),
+        // Pinned hero, drawn on TOP of the grid — cards slide under the
+        // ragged tear as they scroll up.
+        SettingsHeroHeader(
             title = "Settings",
+            subtitle = "Tune Curio your way",
             onBack = { navController.popBackStack() },
+            compact = wide,
             glassBackdrop = glassBackdrop
         )
         } else {

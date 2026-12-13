@@ -79,8 +79,6 @@ import com.curio.app.ui.components.CurioDropdownMenu
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.curioPressClickable
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionButtonColors
@@ -328,10 +326,10 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                // The identity block lives INSIDE the hero now, so the tear is
+                // The identity block lives INSIDE the hero, so the tear is
                 // extended by its height and the grid starts below it — the
                 // same reservation the Social wall does for its doors row.
-                top = 0.dp,
+                top = if (wide) 0.dp else settingsHeroTotalHeight(profileTearHeight(hasBio)),
                 bottom = 28.dp
             ),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -340,8 +338,8 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
                 .layerBackdrop(glassBackdrop)
                 .fillMaxSize()
         ) {
-            item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
-                FullBleedHeroItem {
+            if (wide) {
+                item(key = "hero", span = { GridItemSpan(maxLineSpan) }, contentType = "hero") {
                     SettingsHeroHeader(
                         title = person?.label ?: "Profile",
                         subtitle = person?.handleLabel.orEmpty(),
@@ -432,13 +430,18 @@ fun SocialProfileScreen(navController: NavController, userId: String) {
             }
         }
 
-        CurioTearHeader(
-            state = gridState,
-            restingFill = settingsRoseAccent(),
-            title = person?.label ?: "Profile",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        // Pinned hero — phone-only: wide windows scroll the hero as the grid's
+        // first item instead.
+        if (!wide) {
+            SettingsHeroHeader(
+                title = person?.label ?: "Profile",
+                subtitle = person?.handleLabel.orEmpty(),
+                onBack = { navController.popBackStack() },
+                footer = profileTear,
+                footerHeight = profileTearHeight(hasBio),
+                glassBackdrop = glassBackdrop
+            )
+        }
     }
 
     if (reporting) {

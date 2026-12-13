@@ -95,9 +95,7 @@ import com.curio.app.navigation.CurioRoutes
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
-import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.CurioNavTint
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ShareCardAspect
 import com.curio.app.ui.components.ShareCardStyle
@@ -465,11 +463,10 @@ fun CommunityScreen(navController: NavController) {
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                // v524 — THE HERO IS THE WALL'S FIRST ITEM NOW, on every
-                // window: the member asked for the header to be compact and
-                // NON-STICKY, scrolling away with the page (the Home formula)
-                // instead of pinning over the top of it. Nothing is reserved.
-                top = 0.dp,
+                // v386 — the hero carries the doors row (see [SocialDoorsRow]),
+                // so the wall starts below the EXTENDED banner on phones; wide
+                // windows scroll the hero as the list's first item instead.
+                top = if (wide) 0.dp else settingsHeroTotalHeight(SocialDoorRowHeight),
                 // As a tab root the last card has to clear the floating pill
                 // bar (the NavHost drops the system nav inset on tab routes
                 // because the bar carries it) — same 84dp the Cabinet uses.
@@ -481,15 +478,14 @@ fun CommunityScreen(navController: NavController) {
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item(key = "hero", contentType = "hero") {
-                FullBleedHeroItem {
+            if (wide) {
+                item(key = "hero", contentType = "hero") {
                     SettingsHeroHeader(
                         title = "Social",
                         subtitle = "",
                         onBack = if (asTab) null else ({ navController.popBackStack() }),
                         footer = doorsFooter,
-                        footerHeight = SocialDoorRowHeight,
-                        compact = true
+                        footerHeight = SocialDoorRowHeight
                     )
                 }
             }
@@ -764,16 +760,18 @@ fun CommunityScreen(navController: NavController) {
         }
     }
 
-        // v527 — THE DOORS STAY. The hero scrolls away with the wall now, so the
-        // few controls that belong to the page itself keep floating: the four
-        // doors, on real glass, rising out of the banner's own colour.
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            onBack = if (asTab) null else ({ navController.popBackStack() }),
-            row = { ink -> doorsFooter(ink) },
-            glassBackdrop = glassBackdrop
-        )
+        // The pinned hero — phone-only: wide windows scroll it as the wall's
+        // first item instead, and the doors stay in the banner wherever it sits.
+        if (!wide) {
+            SettingsHeroHeader(
+                title = "Social",
+                subtitle = "",
+                onBack = if (asTab) null else ({ navController.popBackStack() }),
+                footer = doorsFooter,
+                footerHeight = SocialDoorRowHeight,
+                glassBackdrop = glassBackdrop
+            )
+        }
 
         // The one way to post: a floating pill above the wall, labelled with
         // what it actually does (sharing a TOPIC as a card). It clears the

@@ -64,8 +64,6 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -304,19 +302,18 @@ fun FriendsScreen(navController: NavController) {
                 contentPadding = PaddingValues(
                     start = wideContentEdgePadding(),
                     end = wideContentEdgePadding(),
-                    top = 0.dp,
+                    top = if (wide) 0.dp else SettingsHeroTotalHeight,
                     bottom = 24.dp +
                         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                item(key = "hero", contentType = "hero") {
-                    FullBleedHeroItem {
+                if (wide) {
+                    item(key = "hero", contentType = "hero") {
                         SettingsHeroHeader(
                             title = "Friends",
                             subtitle = "Your people",
-                            onBack = { navController.popBackStack() },
-                            compact = true
+                            onBack = { navController.popBackStack() }
                         )
                     }
                 }
@@ -597,13 +594,16 @@ fun FriendsScreen(navController: NavController) {
             )
         }
 
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = "Friends",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        // Pinned hero — phone-only: wide windows scroll the hero as the
+        // list's first item instead.
+        if (!wide) {
+            SettingsHeroHeader(
+                title = "Friends",
+                subtitle = "Your people",
+                onBack = { navController.popBackStack() },
+                glassBackdrop = glassBackdrop
+            )
+        }
     }
 }
 

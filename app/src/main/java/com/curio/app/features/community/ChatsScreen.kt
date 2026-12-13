@@ -70,8 +70,6 @@ import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionColor
@@ -291,7 +289,7 @@ fun ChatsScreen(navController: NavController) {
                 contentPadding = PaddingValues(
                     start = wideContentEdgePadding(),
                     end = wideContentEdgePadding(),
-                    top = 0.dp,
+                    top = if (wide) 0.dp else SettingsHeroTotalHeight,
                     // The compose button rides above the last row: the list
                     // keeps its own space so a chat is never under it.
                     bottom = 24.dp +
@@ -300,13 +298,12 @@ fun ChatsScreen(navController: NavController) {
                 ),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                item(key = "hero", contentType = "hero") {
-                    FullBleedHeroItem {
+                if (wide) {
+                    item(key = "hero", contentType = "hero") {
                         SettingsHeroHeader(
                             title = "Chats",
                             subtitle = "",
-                            onBack = { navController.popBackStack() },
-                            compact = true
+                            onBack = { navController.popBackStack() }
                         )
                     }
                 }
@@ -400,13 +397,14 @@ fun ChatsScreen(navController: NavController) {
             }
         }
 
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = "Chats",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        if (!wide) {
+            SettingsHeroHeader(
+                title = "Chats",
+                subtitle = "",
+                onBack = { navController.popBackStack() },
+                glassBackdrop = glassBackdrop
+            )
+        }
 
         // The compose button: the pocket of the inbox a new conversation
         // starts from. Hidden while the screen is not usable (signed out or

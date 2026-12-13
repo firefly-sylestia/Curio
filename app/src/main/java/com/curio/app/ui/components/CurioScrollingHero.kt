@@ -50,12 +50,11 @@ import kotlin.math.roundToInt
  * and make sure its liquid glass and when they are resting they are the background
  * color and smoothly fades to liquid glass like home page hero"*.
  *
- * So there is ONE recipe for every hero that scrolls away: [FullBleedHeroItem]
- * draws the hero the way Home draws its banner (edge to edge, never inside the
- * list's 16dp gutter), and [heroFloatProgress] is the handoff that the pinned
- * header ([CurioTearHeader], its own file) reads to know when the hero has gone.
- * v529 — the floating bar this file used to hold is deleted: the pinned header is
- * the torn slip in `CurioTearHeader.kt`, which carries the same program.
+ * So there is ONE recipe for a hero that scrolls away: [FullBleedHeroItem]
+ * draws it the way Home draws its banner (edge to edge, never inside the list's
+ * 16dp gutter). v537 — the phone header is the PINNED torn banner again (the
+ * 1.5.3 arrangement), so only the wide-window heroes scroll; [heroFloatProgress]
+ * remains the handoff read by the unused `CurioPageHeader`.
  */
 
 /**

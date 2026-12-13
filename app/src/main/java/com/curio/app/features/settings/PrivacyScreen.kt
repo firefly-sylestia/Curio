@@ -37,9 +37,7 @@ import com.curio.app.features.community.SocialConfirmDialog
 import com.curio.app.ui.adaptive.isWide
 import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
-import com.curio.app.ui.components.CurioTearHeader
 import com.curio.app.ui.components.CurioWatermarkBackdrop
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcons
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -103,13 +101,13 @@ fun PrivacyScreen(navController: NavController) {
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                top = 0.dp,
+                top = if (wide) 0.dp else SettingsHeroTotalHeight,
                 bottom = 24.dp
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item(key = "hero", contentType = "hero") {
-                FullBleedHeroItem {
+            if (wide) {
+                item(key = "hero", contentType = "hero") {
                     SettingsHeroHeader(
                         title = "Privacy",
                         subtitle = "Who can see what",
@@ -127,13 +125,14 @@ fun PrivacyScreen(navController: NavController) {
             item(key = "privacy-options") { SocialPrivacyOptions() }
         }
 
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = "Privacy",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        if (!wide) {
+            SettingsHeroHeader(
+                title = "Privacy",
+                subtitle = "Who can see what",
+                onBack = { navController.popBackStack() },
+                glassBackdrop = glassBackdrop
+            )
+        }
     }
 }
 

@@ -55,8 +55,6 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioWatermarkBackdrop
 import com.curio.app.ui.components.ScreenEntrance
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioRoseInk
@@ -187,18 +185,17 @@ fun WhatsNewScreen(navController: NavController) {
                 contentPadding = PaddingValues(
                     start = wideContentEdgePadding(),
                     end = wideContentEdgePadding(),
-                    top = 0.dp,
+                    top = if (wide) 0.dp else SettingsHeroTotalHeight,
                     bottom = 24.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                item(key = "hero", contentType = "hero") {
-                    FullBleedHeroItem {
+                if (wide) {
+                    item(key = "hero", contentType = "hero") {
                         SettingsHeroHeader(
                             title = "What's New",
                             subtitle = "The highlights of this version",
-                            onBack = { navController.popBackStack() },
-                            compact = true
+                            onBack = { navController.popBackStack() }
                         )
                     }
                 }
@@ -309,13 +306,14 @@ fun WhatsNewScreen(navController: NavController) {
             }
 
             // Pinned hero overlay: phone-only, like every settings page.
-            CurioTearHeader(
-                state = listState,
-                restingFill = settingsRoseAccent(),
-                title = "What's New",
-                onBack = { navController.popBackStack() },
-                glassBackdrop = glassBackdrop
-            )
+            if (!wide) {
+                SettingsHeroHeader(
+                    title = "What's New",
+                    subtitle = "The highlights of this version",
+                    onBack = { navController.popBackStack() },
+                    glassBackdrop = glassBackdrop
+                )
+            }
         }
     }
 }

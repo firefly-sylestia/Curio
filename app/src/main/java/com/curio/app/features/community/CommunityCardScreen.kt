@@ -77,8 +77,6 @@ import com.curio.app.ui.components.ShareCardStyle
 import com.curio.app.ui.components.TopicShareCard
 import com.curio.app.ui.components.curioPressClickable
 import com.curio.app.ui.components.shareComposableCard
-import com.curio.app.ui.components.CurioTearHeader
-import com.curio.app.ui.components.FullBleedHeroItem
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
 import com.curio.app.ui.theme.curioDialogActionButtonColors
@@ -213,18 +211,17 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
             contentPadding = PaddingValues(
                 start = wideContentEdgePadding(),
                 end = wideContentEdgePadding(),
-                top = 0.dp,
+                top = if (wide) 0.dp else SettingsHeroTotalHeight,
                 bottom = 28.dp
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item(key = "hero", contentType = "hero") {
-                FullBleedHeroItem {
+            if (wide) {
+                item(key = "hero", contentType = "hero") {
                     SettingsHeroHeader(
                         title = "Card",
                         subtitle = "Posted",
-                        onBack = { navController.popBackStack() },
-                        compact = true
+                        onBack = { navController.popBackStack() }
                     )
                 }
             }
@@ -447,13 +444,16 @@ fun CommunityCardScreen(navController: NavController, cardId: String) {
             }
         }
 
-        CurioTearHeader(
-            state = listState,
-            restingFill = settingsRoseAccent(),
-            title = "Card",
-            onBack = { navController.popBackStack() },
-            glassBackdrop = glassBackdrop
-        )
+        // Pinned hero — phone-only: wide windows scroll the hero as the
+        // list's first item instead.
+        if (!wide) {
+            SettingsHeroHeader(
+                title = "Card",
+                subtitle = "Posted",
+                onBack = { navController.popBackStack() },
+                glassBackdrop = glassBackdrop
+            )
+        }
     }
 
     if (takingDown) {
