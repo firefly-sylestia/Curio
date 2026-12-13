@@ -491,7 +491,10 @@ fun CommunityScreen(navController: NavController) {
                         onBack = if (asTab) null else ({ navController.popBackStack() }),
                         footer = doorsFooter,
                         footerHeight = SocialDoorRowHeight,
-                        bannerHeightOverride = SocialHeroBannerHeight
+                        bannerHeightOverride = SocialHeroBannerHeight,
+                        // v546 — a whisper of the collage: the strip is 92dp and the
+                        // doors are the header now.
+                        watermarkAlphaScale = SocialHeroWatermarkScale
                     )
                 }
             }
@@ -758,6 +761,7 @@ fun CommunityScreen(navController: NavController) {
                 footer = doorsFooter,
                 footerHeight = SocialDoorRowHeight,
                 bannerHeightOverride = SocialHeroBannerHeight,
+                watermarkAlphaScale = SocialHeroWatermarkScale,
                 glassBackdrop = glassBackdrop
             )
         }
@@ -1439,6 +1443,9 @@ private val SocialDoorRowHeight = 48.dp
  * the tear.
  */
 private val SocialHeroBannerHeight = 92.dp
+
+/** v546 — how loud the wall's watermark collage is (1f is the family default). */
+private const val SocialHeroWatermarkScale = 0.30f
 
 /**
  * The wall's three doors (Chats / Friends / You) as ONE row for the hero

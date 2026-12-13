@@ -4202,3 +4202,11 @@ and make it better not just moving roung also ease in ease out size etc etc"* + 
 - Owed: the watermark still draws behind the wall's banner (needs `heroGlyphs`), the Social tab's glyph fill, the glass mark's higher
   blur/soft edge, the two dark-mode form inks, and cached-first Chats.
 - State: `1.5.41` / `20261010`.
+**§130 — CI FIX + THE WALL'S WHISPERED WATERMARK (v546).**
+- **Build was red since `cee3e34b`**: `glyphIdle` put `clock.animateFloat` inside a plain local `fun loop(...)`. `animateFloat` is
+  @Composable, so it cannot be called from a non-composable local function (`CurioWatermarkBackdrop.kt:248`). The four loops are now
+  written out in the composable's own body — same specs, same phases.
+- `SettingsHeroHeader` takes `watermarkAlphaScale` (default 1f); the Social wall passes 0.30, so its 92dp strip carries a whisper.
+- The glass indicator panel's own blur goes 8dp → 14dp with `shadow = { null }` unchanged: soft edge, no halo.
+- Owed: the Social tab's glyph fill, the two dark-mode form inks, cached-first Chats.
+- State: `1.5.42` / `20261011`.

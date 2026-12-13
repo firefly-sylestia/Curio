@@ -504,7 +504,13 @@ fun CurioLiquidGlassTabBar(
                             if (isBlurEnabled) {
                                 val progress = dampedDragAnimation.pressProgress
                                 vibrancy()
-                                blur((if (clear) 1f.dp else 8f.dp).toPx() * blurScale)
+                                // v546 — HIGHER BLUR, NO ELEVATION: the member asked for a
+                                // soft edge on the selected blob instead of a shadow halo
+                                // (*"just a soft edge higher blur to the blob in liquid
+                                // glass"*). 8dp → 14dp widens the marker's own blurred
+                                // boundary so it melts into the bar's frost, and its
+                                // `shadow` stays null below.
+                                blur((if (clear) 1.5f.dp else 14f.dp).toPx() * blurScale)
                                 // v488 — clamped like every other lens (see
                                 // [curioLens]).
                                 curioLens(24f.dp.toPx() * refrScale * progress)

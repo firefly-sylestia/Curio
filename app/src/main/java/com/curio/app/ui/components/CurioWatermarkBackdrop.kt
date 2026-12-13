@@ -245,19 +245,44 @@ private fun glyphIdle(glyph: String): GlyphIdle {
     // loops with `FastOutSlowInEasing`, so every glyph slows at each end, and
     // the motion now has three layers: drift (x/y, 22s/16s), a shallow SIZE
     // breath (10s: 0.97 → 1.03) and a couple of degrees of turn (13s).
-    fun loop(periodMs: Int, label: String) = clock.animateFloat(
+    // NOTE (v542 CI fix): `animateFloat` is @Composable, so it cannot live in a
+    // plain local helper — the call has to sit in this composable's own body.
+    val driftX by clock.animateFloat(
         initialValue = phase,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(periodMs, easing = FastOutSlowInEasing),
+            animation = tween(22_000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = label
+        label = "glyphDriftX"
     )
-    val driftX by loop(22_000, "glyphDriftX")
-    val driftY by loop(16_000, "glyphDriftY")
-    val breath by loop(10_000, "glyphBreath")
-    val turn by loop(13_000, "glyphTurn")
+    val driftY by clock.animateFloat(
+        initialValue = phase,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(16_000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glyphDriftY"
+    )
+    val breath by clock.animateFloat(
+        initialValue = phase,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(10_000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glyphBreath"
+    )
+    val turn by clock.animateFloat(
+        initialValue = phase,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(13_000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glyphTurn"
+    )
     // Each layer is remapped to its own tiny band. `t` is 0..1 (or phase..1 on
     // the first pass, which is why every band starts from its own mid-point).
     val dx = lerpFloat(-4f, 4f, driftX)

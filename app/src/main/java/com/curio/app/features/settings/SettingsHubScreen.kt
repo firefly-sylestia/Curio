@@ -287,6 +287,11 @@ fun SettingsHeroHeader(
     // v541 — an explicit banner height for a screen whose header must be MINIMISED
     // (the Social wall). Null keeps every other screen exactly as it was.
     bannerHeightOverride: Dp? = null,
+    // v546 — how loud the mirrored watermark collage is on this banner (1f = the
+    // family default). The Social wall asks for a whisper: its strip is 92dp with
+    // a row of door pills on it, and the glyphs behind them were half a header of
+    // noise (the member: *"decrease the watermark in social page header"*).
+    watermarkAlphaScale: Float = 1f,
     // v263 — RESTORED sticky-hero architecture: the scroll content records
     // into this LOCAL capture; the hero sits OUTSIDE it (drawn on top), so
     // its back pill can refract the rows scrolling behind it with REAL
@@ -507,8 +512,9 @@ fun SettingsHeroHeader(
                     SettingsHeroPair(biasX = 0.94f, biasY = 0.80f, size = 44.dp, rotation = 6f, alpha = 0.11f)
                 )
                 pairs.forEachIndexed { i, pair ->
-                    SettingsHeroSymbol(symbols[i * 2], BiasAlignment(-pair.biasX, pair.biasY), pair.size, -pair.rotation, pair.alpha, symbolTint)
-                    SettingsHeroSymbol(symbols[i * 2 + 1], BiasAlignment(pair.biasX, pair.biasY), pair.size, pair.rotation, pair.alpha, symbolTint)
+                    val a = pair.alpha * watermarkAlphaScale
+                    SettingsHeroSymbol(symbols[i * 2], BiasAlignment(-pair.biasX, pair.biasY), pair.size, -pair.rotation, a, symbolTint)
+                    SettingsHeroSymbol(symbols[i * 2 + 1], BiasAlignment(pair.biasX, pair.biasY), pair.size, pair.rotation, a, symbolTint)
                 }
                 Column(
                     modifier = Modifier
