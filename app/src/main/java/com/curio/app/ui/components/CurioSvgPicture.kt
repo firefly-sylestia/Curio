@@ -1,6 +1,8 @@
 package com.curio.app.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -256,141 +259,206 @@ fun CurioPictureDoor(
     onPhotoEdge: (Int) -> Unit = {}
 ) {
     val attached = SvgPicture.isPicture(svg)
+    // ── v548 — THE PREVIEW IS THE PICTURE, AT ITS OWN SIZE ───────────────
+    //
+    // The member: *"better photo bigger preview"*. The old door drew a 52dp
+    // thumbnail in a row of words, so the picture a member had just picked was
+    // the smallest thing on the composer. The preview is now the width of the
+    // page in the picture's OWN shape (a tall photo stands up, a panorama runs
+    // wide, nothing is cropped — `ContentScale.Fit` on a soft plate), and a tap
+    // opens it full screen through the same viewer a posted picture uses, so the
+    // new frame is a door rather than a larger thumbnail.
+    var viewerOpen by remember(svg) { mutableStateOf(false) }
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (attached) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(onClick = onPick)
-                    ) {
-                        CurioSvgPicture(
-                            svg = svg,
-                            contentDescription = "The picture on this post",
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = if (attached) "Picture attached" else "Add a picture",
-                    style = MaterialTheme.typography.labelLarge,
+                    text = if (attached) "Picture" else "Add a picture",
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.fillMaxWidth().weight(1f).clickable(onClick = onPick)
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(onClick = onPick)
                 )
                 if (attached) {
-                    Text(
-                        text = "Remove",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.clickable(onClick = onClear)
-                    )
+                    DoorWord("Change", onPick)
+                    DoorWord("Remove", onClear)
                 }
             }
             if (attached) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Bounded: a picture's own shape, held to a band the
+                        // composer can live with (never the whole page).
+                        .aspectRatio(SvgPicture.frameRatio(svg).coerceIn(0.86f, 2.0f))
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.10f))
+                        .clickable(onClickLabel = "View the picture") { viewerOpen = true }
                 ) {
-                    Text(
-                        text = "Look",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.72f)
-                    )
-                    PictureStylePill(
-                        label = "Photo",
-                        selected = style == CurioPictureStyle.PHOTO,
-                        onClick = { onStyle(CurioPictureStyle.PHOTO) }
-                    )
-                    PictureStylePill(
-                        label = "Curio pixel",
-                        selected = style == CurioPictureStyle.PIXEL,
-                        onClick = { onStyle(CurioPictureStyle.PIXEL) }
+                    CurioSvgPicture(
+                        svg = svg,
+                        contentDescription = "The picture on this post",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
-            }
-            // ── v523 — THE PIXEL LOOK HAS A FINENESS ────────────────────
-            //
-            // The member: *"keep the style but improve the style quality so its
-            // more aesthetic"*, and, offered one direction, asked for all three:
-            // the same sixteen colours finer, a richer palette, and an even finer
-            // grid. So the row appears only while the pixel look is the one
-            // chosen — a photograph has nothing to pick here.
-            // v525 — and a photograph has a SIZE instead.
-            if (attached && style == CurioPictureStyle.PHOTO) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Size",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.72f)
-                    )
-                    PhotoSizePill(label = "Small", edge = 1080, selected = photoEdge, onClick = onPhotoEdge)
-                    PhotoSizePill(label = "Sharp", edge = 1440, selected = photoEdge, onClick = onPhotoEdge)
-                    PhotoSizePill(label = "Max", edge = 1920, selected = photoEdge, onClick = onPhotoEdge)
-                }
-            }
-            if (attached && style == CurioPictureStyle.PIXEL) {
+                // ── THE LOOK, AS ONE SWITCH ───────────────────────────────
+                // The two looks were two loose pills beside a small "Look" word;
+                // they are one full-width two-part switch now, so the choice reads
+                // as a setting rather than as two buttons that happen to sit there.
+                PictureLookSwitch(style = style, onStyle = onStyle)
+                Text(
+                    text = if (style == CurioPictureStyle.PHOTO) photoSizeCaption(photoEdge)
+                        else pixelCaption(quality),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.72f)
+                )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    // v528 — two names now (Rich, Ultra). The row still scrolls:
-                    // the door's own pills must never wrap and push the writer
-                    // down the page.
+                    // The row still scrolls: a door's pills must never wrap and
+                    // push the writer down the page.
                     modifier = Modifier.horizontalScroll(rememberScrollState())
                 ) {
-                    CurioPixelQuality.entries.forEach { option ->
-                        PictureStylePill(
-                            label = option.label,
-                            selected = option == quality,
-                            onClick = { onQuality(option) }
-                        )
+                    if (style == CurioPictureStyle.PHOTO) {
+                        PictureChoicePill("Small", photoEdge == 1080) { onPhotoEdge(1080) }
+                        PictureChoicePill("Sharp", photoEdge == 1440) { onPhotoEdge(1440) }
+                        PictureChoicePill("Max", photoEdge == 1920) { onPhotoEdge(1920) }
+                    } else {
+                        CurioPixelQuality.entries.forEach { option ->
+                            PictureChoicePill(option.label, option == quality) { onQuality(option) }
+                        }
                     }
                 }
             }
         }
     }
+    if (viewerOpen) {
+        CurioPictureViewer(svg = svg, onDismiss = { viewerOpen = false })
+    }
 }
 
-/** One size pill — selected when the door's current edge is its own. */
+/** A quiet word-action on the door ("Change" / "Remove") — text only, in the
+ *  accent, with its own touch target. */
 @Composable
-private fun PhotoSizePill(
-    label: String,
-    edge: Int,
-    selected: Int,
-    onClick: (Int) -> Unit
+private fun DoorWord(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    )
+}
+
+/** The one line that names the chosen size or fineness, in the member's words. */
+private fun photoSizeCaption(edge: Int): String = when (edge) {
+    1080 -> "Small · 1080 px · light to send"
+    1920 -> "Max · 1920 px · sharpest a phone shows"
+    else -> "Sharp · 1440 px · the everyday pick"
+}
+
+private fun pixelCaption(quality: CurioPixelQuality): String = when (quality) {
+    CurioPixelQuality.ULTRA -> "Pixel ultra · 40 colours · the finest grain"
+    else -> "Pixel rich · 32 colours · the default look"
+}
+
+/** PHOTO or CURIO PIXEL as one two-part switch: the chosen half fills on a calm
+ *  spring, the words carry the state, and both halves are a full touch target. */
+@Composable
+private fun PictureLookSwitch(
+    style: CurioPictureStyle,
+    onStyle: (CurioPictureStyle) -> Unit
 ) {
-    PictureStylePill(label = label, selected = edge == selected, onClick = { onClick(edge) })
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        LookSegment(
+            label = "Photo",
+            selected = style == CurioPictureStyle.PHOTO,
+            modifier = Modifier.weight(1f)
+        ) { onStyle(CurioPictureStyle.PHOTO) }
+        LookSegment(
+            label = "Curio pixel",
+            selected = style == CurioPictureStyle.PIXEL,
+            modifier = Modifier.weight(1f)
+        ) { onStyle(CurioPictureStyle.PIXEL) }
+    }
 }
 
-/** The two looks, as a matched pair of quiet pills. */
 @Composable
-private fun PictureStylePill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun LookSegment(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(50)
+    val fill by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+        else Color.Transparent,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+        label = "pictureLookFill"
+    )
+    val ink by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+        label = "pictureLookInk"
+    )
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(fill)
+            .clickable(onClickLabel = label, onClick = onClick)
+            .padding(vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            ),
+            color = ink,
+            maxLines = 1
+        )
+    }
+}
+
+/** One quality pill — larger than the old ones so it is a real target, filled in
+ *  the accent when it is the one in use. */
+@Composable
+private fun PictureChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(50),
         color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                else MaterialTheme.colorScheme.surfaceContainerHighest
+        else MaterialTheme.colorScheme.surfaceContainerHighest
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            ),
             color = if (selected) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
         )
     }
 }

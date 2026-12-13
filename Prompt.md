@@ -4230,3 +4230,16 @@ view"**; the Social pills → **"Inside the glass bar"**; the strip → **"Banne
   6/10dp with an 8dp gap — the old 10/22dp could not fit the 34dp door row, so the tear was clipping it.
 - **Checked:** bracket and annotation scans, `git diff --check`; no Gradle here, and **not visually reviewed** — CI compiles it.
 - **State:** `1.5.43` / `20261012`, `changelogs/20261012.txt`.
+**§132 — THE PICTURE PREVIEW AND THE LOOK SWITCH (v548).**
+*"more better looking post screen. with better quality select and better photo bigger preview"*
+
+Asked where the preview should grow, the member: **"not there but in post screen when picked a pic the preview in that page"**;
+the quality style: **"Switch + pills + caption"**.
+
+- `CurioPictureDoor` draws the picked picture full width in its own shape (`frameRatio` clamped 0.86–2.0, `ContentScale.Fit`,
+  nothing cropped), and a tap opens `CurioPictureViewer` full screen.
+- The look is `PictureLookSwitch` (Photo / Curio pixel) with the chosen half filling on a spring; the size/fineness pills are
+  bigger (`PictureChoicePill`) and one muted caption names the pick.
+- The 52dp thumbnail is gone; `Change` / `Remove` are accent words with their own touch targets.
+- **Checked:** bracket scan on the file and the import list; no Gradle here, and **not visually reviewed** — CI compiles it.
+- **State:** `1.5.44` / `20261013`, `changelogs/20261013.txt`.

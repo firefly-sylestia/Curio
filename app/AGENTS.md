@@ -11793,3 +11793,27 @@ accumulated travel to `onStep` in one call, so a fast flick stepped the month up
 - **Verified:** bracket scan on all six files (same delta as HEAD), annotation-shape
   scan (only pre-existing, different annotations), `git diff --check`. No Gradle in
   this environment; not visually reviewed.
+
+### v548 — THE COMPOSER'S PICTURE IS THE PICTURE, AND THE QUALITY IS ONE SWITCH
+
+- **THE PREVIEW IS FULL WIDTH, IN THE PICTURE'S OWN SHAPE.** The member: *"more
+  better looking post screen … better photo bigger preview"*, and, asked where the
+  preview should grow: *"not there but in post screen when picked a pic the preview
+  in that page"*. `CurioPictureDoor` (the composer's picture area) no longer draws a
+  52dp thumbnail in a row of words. The picture is a full-width preview at
+  `SvgPicture.frameRatio(svg).coerceIn(0.86f, 2.0f)`, `ContentScale.Fit` on a soft
+  plate (nothing cropped, no stretched edges), clipped 14dp, and a tap opens
+  `CurioPictureViewer` — the same full-screen door a posted picture uses. A very
+  tall or very wide picture is held inside that band instead of taking the page.
+- **The look is ONE two-part switch, and the quality is bigger pills plus a
+  caption.** `PictureLookSwitch` (Photo / Curio pixel) replaces the two loose
+  "Look" pills; the chosen half fills on a calm spring. Under it,
+  `PictureChoicePill` (14dp × 9dp padding, `labelMedium`) carries Small / Sharp /
+  Max for a photograph or Rich / Ultra for the pixel look, and one muted line names
+  the pick (`photoSizeCaption` / `pixelCaption`). The pills row still scrolls, so
+  it can never wrap and push the writer down the page.
+- **`Change` / `Remove`** are quiet accent words with their own touch target; the
+  thumbnail is gone, so a picture is changed from the word, not from a 52dp tap.
+- **Verified:** bracket balance on the file, imports added
+  (`animateColorAsState`, `spring`, `FontWeight`), no reference to the deleted
+  `PictureStylePill` / `PhotoSizePill`. No Gradle here; not visually reviewed.
