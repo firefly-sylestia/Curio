@@ -712,11 +712,14 @@ fun CurioLiquidGlassTabBar(
                     // size, not a tab-width change: the tabs themselves stay the
                     // same, so the indicator maths (and the drag) are untouched.
                     .height(
-                        barHeight - 8.dp - 2 * (if (indicatorVerticalInset.value.isNaN()) {
+                        // v538 — `Dp * 2`, never `2 * Dp`: Compose has no
+                        // `Int.times(Dp)`, and the compiled `2 *` here was the one
+                        // error that failed the v537 build.
+                        barHeight - 8.dp - (if (indicatorVerticalInset.value.isNaN()) {
                             indicatorInset
                         } else {
                             indicatorVerticalInset
-                        })
+                        }) * 2
                     )
                     .width(with(density) {
                         // Reads the metrics version so width changes from the
