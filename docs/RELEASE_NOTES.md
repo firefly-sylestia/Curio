@@ -1,42 +1,42 @@
-# Curio 1.5.3
+# Curio 1.5.4
 
-A quieter, more personal Curio: look after your writing, spend a little time with Curie, and find something new to explore.
+A more capable Curio for sharing, reading, and keeping your discoveries safe.
 
-## Your diary, backed up
+## Share with more freedom
 
-- Optional personal backup copies your diary entries and captures to your account as text.
-- Turn it on when you want it; your personal writing stays on-device unless you choose to back it up.
-- Backup tools make it easier to manage and restore your personal data.
+- Translate posts, captions, replies, and direct messages on your device. Choose your preferred translation language; language packs are requested before they are downloaded.
+- Open shared pictures full screen, with a crisp photo option alongside Curio's distinctive pixel look.
+- The Pixel Studio can turn a picture into the Curio pixel style and save it to your gallery.
+- The post composer is simpler to use: write the post directly, add a subject or source, attach a picture, or paste a link.
+- Quotes are now notes with a source, and links in published posts are tappable.
+- The composer gives pictures a larger preview and clearer quality controls.
 
-## Curie has more to do
+## A more useful Social space
 
-- Choose a game from Curie's menu and it starts straight away.
-- Curie gives you the instructions as you play, so you know what to do next.
-- Press and hold the floating pet to open its quick menu, start a game, or hide Curie for now.
-- Onboarding now tells you about the hold gesture.
+- An Activity hub brings likes, replies, and friend requests together, with matching notifications.
+- Explore people has its own space, separate from the Friends list.
+- Translation and sharing actions stay out of the way until you press and hold a post.
+- A duplicate-post guard helps prevent accidental repeat posts.
+- You can reply to someone who has messaged you first without adding them as a friend.
+- Posts show when they were shared, and the wall keeps one updated Social notification instead of creating duplicates.
 
-## More to discover
+## Keep your data close
 
-- Twenty new topics across artists, albums, games and books, with newer picks from the 2020s.
-- A **Latest** sort in the Topic Browser brings the newest entries to the top.
-- The Social tab stays in navigation whenever Social is enabled, without requiring Online Mode to be enabled just to see the tab.
+- Choose which text and information to back up: notes, captures, Cabinet, quests and level, progress and memories, and settings.
+- Back up selected information to your account, or make a daily backup to a Google Drive folder you choose.
+- Restore merges data without overwriting existing notes or captures.
+- Photo references are preserved where possible; if a referenced photo is unavailable on the device, Curio says so instead of showing an empty image.
 
-## Smoother, more reliable experiences
+## More dependable reading and everyday use
 
-- Fixed conversations so a message from one friend cannot appear in another friend's chat.
-- Time Capsule clock cards now turn independently, one step at a time, with a small tick; normal page scrolling works again.
-- Feedback forms no longer offer posting a result to the community wall.
-- Refined the feedback and moderation form flows.
-
-## Release downloads
-
-- Each edition now publishes just two APK choices: **universal** and **arm64-v8a**.
-- The universal APK supports the wider range of devices; choose arm64-v8a for a compatible 64-bit ARM device.
-- Both editions remain available, and the APK names identify the edition and architecture.
+- Dictionary lookups have a second route when the first one does not answer.
+- Artwork search and classic book covers and descriptions use their working catalogue routes again.
+- Feedback forms return after three days when you choose Not now.
+- The Topic Browser starts with alphabetical order and lets you switch to the newest topics.
 
 ## Install
 
 - Requires Android 8.0 (API 26) or newer.
-- Download the APK from the GitHub Releases page. If you are unsure which file to choose, use the **universal** APK.
+- Download the APK from the GitHub Releases page. Choose **universal** if you are unsure which build your device needs.
 
 Thank you for staying curious. 🌍
