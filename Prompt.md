@@ -4134,3 +4134,27 @@ filter/moderation pills, post cards) — *"also moderation page pills the laston
   `InferredThreadDetector` crash in lint itself (no code finding).
 - **Checked:** bracket balance, duplicate-import scan, `git diff --check`; no Gradle (environment rule). Not visually reviewed.
 - **State:** `1.5.36` / `20261005`, `changelogs/20261005.txt` (copied from `20261004.txt`).
+**§125 — A BIGGER BAR, A CLEAR BLOB, AND THE DARK-MODE INK PASS (v540).**
+*"a little bigger buttom nav bar like make it a little large, the active blob why did it have color bring the blur blob
+with shadow elevation back. and fix the icon colors in dark mode in social page many icon have other colors instead of
+white, and also in dark mode why did the buttom nav icons are redish instead of black fix it, and also more pages color
+audit if texts and not redable or wrong."*
+
+- **Size.** `barHeight` 56/50 (was 52/46), `FloatingPillSize` 54 / `CompactPillSize` 50 (resting 46/42), icons 24/22/21.
+  The v537 slim PILL shape is untouched — this is scale only.
+- **The blob is clear blurred glass.** The `BlendMode.Hue` pass is gone; the wash is capped at 0.24 of the Appearance
+  opacity, the mark's own blur is a fixed 10dp at rest (it used to follow the Clear-glass setting down to 1dp), and its
+  resting shadow is 0.36 (deepening under the press). The selection is read by blur + lens + shadow edge, not by a fill.
+- **Nav inks.** Unselected marks are `onSurface` at 66%, not `onSurfaceVariant` — that variant is a warm rose in dark,
+  which is the "redish instead of black" named in the request. Applied to the glass tabs and the classic bar alike.
+- **The glyph rule.** New `curioGlyphInk()`: a glyph that carries NO state is `onSurface` in dark and the accent in light.
+  Used by the Social post disc and Home's create disc. A glyph that STATES something (a liked thumb, the active filter,
+  an icon inked on an accent fill) keeps the accent.
+- **Colour audit (Social + Settings families).** Every text colour in those screens was read: the low-alpha colours are
+  all FILLS (dividers, selected rows, error washes), not text, and the only literal white text is on a rose banner. No
+  illegible text colour was found beyond the glyph rule above. The audit is limited to those two families; a full-app
+  pass is still owed.
+- **Checked:** whole-tree annotation-displacement scan (clean after fixing one displaced `@Composable` in
+  `ModerationScreen` and one in `CurioTheme`), bracket balance, per-file duplicate imports, `git diff --check`. No Gradle.
+  Not visually reviewed.
+- **State:** `1.5.37` / `20261006`, `changelogs/20261006.txt` (copied from `20261005.txt`).

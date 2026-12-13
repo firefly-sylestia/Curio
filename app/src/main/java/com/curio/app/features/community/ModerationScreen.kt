@@ -1103,8 +1103,6 @@ private fun ModerationRowAction(
     }
 }
 
-/** One of the screen's two halves, or the queue's Open/All switch. */
-@Composable
 /**
  * v539 — THE QUEUE'S OWN FILTER, AS A CHIP: one 34dp circle with the tune mark,
  * accent-tinted while the list is showing OPEN reports only. It sits at the END of
@@ -1138,6 +1136,8 @@ private fun ModerationOpenOnlyChip(openOnly: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** One of the screen's own halves, or the queue's Open/All switch — each with
+ *  its glyph since v538, and `ModerationOpenOnlyChip` beside them since v539. */
 @Composable
 private fun ModerationTabPill(
     label: String,

@@ -109,6 +109,7 @@ import com.curio.app.data.supabase.RealtimeWatch
 import com.curio.app.data.supabase.SupabaseRealtime
 import com.curio.app.ui.theme.curioDialogContainerColor
 import com.curio.app.ui.theme.curioFillInk
+import com.curio.app.ui.theme.curioGlyphInk
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
@@ -864,7 +865,10 @@ fun CommunityScreen(navController: NavController) {
                             contentDescription = "New post",
                             // v538 — the accent glyph on clear glass (white was
                             // invisible over a light wall); white on the solid disc.
-                            tint = if (postGlassOn) postFill else MaterialTheme.colorScheme.onPrimary,
+                            // v540 — except in DARK, where the accent is the rose
+                            // primary and a create disc is not a state: the glyph is
+                            // the theme's own ink there (see [curioGlyphInk]).
+                            tint = if (postGlassOn) curioGlyphInk() else MaterialTheme.colorScheme.onPrimary,
                             size = 20.dp
                         )
                     }

@@ -615,8 +615,16 @@ fun CurioLiquidGlassTabBar(
                                     // soft lens. While held (the touch blob), frost
                                     // eases OFF so the small press capsule reads
                                     // clean — the touch view itself is unchanged.
+                                    // ── v540 — IT IS A BLURRED PANE, ALWAYS ────────
+                                    // The member: *"the active blob why did it have
+                                    // color bring the blur blob with shadow elevation
+                                    // back"*. The blur used to follow the CLEAR
+                                    // glass setting down to 1dp, which left a nearly
+                                    // flat disc. The mark's blur is its own now: 10dp
+                                    // at rest, easing out under the finger so the
+                                    // press still reads through the lens.
                                     val rest = 1f - progress
-                                    blur((if (clear) 1f.dp else 8f.dp).toPx() * blurScale * rest)
+                                    blur(10f.dp.toPx() * blurScale * rest)
                                     // v488 — clamped (see [curioLens]); the two
                                     // axes keep their own tunings.
                                     curioLens(
@@ -651,9 +659,12 @@ fun CurioLiquidGlassTabBar(
                                 // on light pages). v530 — 0.26 at rest: the mark is
                                 // a small disc now, so its soft shadow EDGE is what
                                 // says "selected", and a 0.12 whisper was invisible.
+                                // v540 — the shadow is the SELECTION CUE now that
+                                // the fill is clear (0.36 at rest, deepening on the
+                                // press), which is the "shadow elevation" asked for.
                                 alpha = (if (isBlurEnabled) {
                                     if (classicIndicator) dampedDragAnimation.pressProgress
-                                    else 0.26f + 0.54f * dampedDragAnimation.pressProgress
+                                    else 0.36f + 0.44f * dampedDragAnimation.pressProgress
                                 } else 0f) * indShadowScale
                             )
                         },
@@ -700,10 +711,17 @@ fun CurioLiquidGlassTabBar(
                                 // 55% on the docs' 75%, so "default" now means the
                                 // documented balance); pressing still fades it fully
                                 // away, as before.
+                                // ── v540 — NO COLOUR: A CLEAR WASH ──────────────
+                                // The Hue pass is gone with the heavy tint. What is
+                                // left is the faintest neutral wash so the glass
+                                // has a body to catch the light, and the mark is
+                                // read by its BLUR, its lens and its shadow edge
+                                // rather than by a painted accent. The Appearance
+                                // opacity slider still rules the wash, at a weight
+                                // that can no longer turn the blob into a plate.
                                 val tintAlpha = (
-                                    AppPreferences.navIndicatorOpacityState.coerceIn(0f, 1f) * 1.35f
-                                    ).coerceIn(0f, 0.78f) * (1f - progress)
-                                drawRect(indicatorFill, blendMode = BlendMode.Hue)
+                                    AppPreferences.navIndicatorOpacityState.coerceIn(0f, 1f) * 0.30f
+                                    ).coerceIn(0f, 0.24f) * (1f - progress)
                                 drawRect(indicatorFill.copy(alpha = tintAlpha))
                             }
                         }

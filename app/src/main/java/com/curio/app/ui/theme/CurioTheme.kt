@@ -843,6 +843,25 @@ fun curioDialogActionColor(): Color {
 }
 
 /**
+ * ── v540 — THE GLYPH INK FOR CONTROLS ─────────────────────────────────────
+ *
+ * The member: *"in dark mode many icon have other colors instead of white"* (the
+ * Social page) and *"in dark mode why did the buttom nav icons are redish instead
+ * of black"*. `curioDialogActionColor()` is the ACCENT in dark (the theme's rose
+ * primary), and it was being used as a GLYPH colour on icons that carry no state —
+ * a door, a chevron, a create disc. An accent reads as emphasis, so a whole screen
+ * of them read as tinted instead of as white marks on a dark page.
+ *
+ * The rule this adds is narrow on purpose: a glyph that STATES something (a like
+ * you left, an active filter, a disc filled with the accent) keeps the accent; a
+ * glyph that is only a door is **`onSurface` in dark and the accent in light**,
+ * where the accent is a deep readable rose on cream. Text keeps its own roles.
+ */
+@Composable
+fun curioGlyphInk(): Color =
+    if (isCurioDarkTheme()) MaterialTheme.colorScheme.onSurface else curioDialogActionColor()
+
+/**
  * TextButton colors for dialog actions — dark readable ink in light mode.
  * v27u — optional [containerColor] turns the transparent TextButton into a
  * visible soft-tinted pill (the explore dialog's two action pills).

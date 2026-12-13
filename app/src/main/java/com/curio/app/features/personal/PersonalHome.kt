@@ -80,6 +80,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.curio.app.ui.theme.CurioIcon
 import com.curio.app.ui.theme.CurioIcons
+import com.curio.app.ui.theme.curioGlyphInk
 import com.curio.app.ui.theme.FrauncesFontFamily
 
 /**
@@ -160,7 +161,10 @@ fun PersonalCreateLauncher(
                     // v538 — on glass the glyph is the ACCENT (the same rule the
                     // floating nav pills follow: words are ink, glyphs are the
                     // accent). White vanished into a clear disc over a light page.
-                    tint = if (glassOn) accent else personalOnAccent(),
+                    // v540 — the theme's own ink in dark, the accent in light: the
+                    // accent is the rose primary there, and a create disc is a door,
+                    // not a state (see `curioGlyphInk`).
+                    tint = if (glassOn) curioGlyphInk() else personalOnAccent(),
                     size = 26.dp
                 )
             }

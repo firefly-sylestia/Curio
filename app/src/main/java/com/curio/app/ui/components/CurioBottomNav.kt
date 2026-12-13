@@ -424,10 +424,11 @@ internal fun curioGlassIndicatorColors(): Pair<Color, Color> {
 // with air between them and a finger-sized target.
 // v537 — SLIMMER: the bar reads as a pill, not four islands in a capsule,
 // so the full tab comes down a step (50dp, 46 in a short window).
-private val FloatingPillSize = 50.dp
+// v540 — a little larger (see `barHeight`): 54/50 open, 46/42 resting.
+private val FloatingPillSize = 54.dp
 // v509 — the SHORT-WINDOW size, stepped down with the rest so a landscape
 // phone's bar does not take a band off the body or read oversized.
-private val CompactPillSize = 46.dp
+private val CompactPillSize = 50.dp
 
 /**
  * v509 — THE SHORT WINDOW'S OWN "+", DETACHED FROM THE BAR.
@@ -612,7 +613,7 @@ fun CurioFloatingNavBar(
     // interaction source does.
     val barExpanded = barPressed || !CurioNavScroll.minimised
     // v537 — a step smaller at rest too, so the slimmer container keeps its air.
-    val restPill = if (compactWindow) 38.dp else 42.dp
+    val restPill = if (compactWindow) 42.dp else 46.dp
     val fullPill = if (compactWindow) CompactPillSize else FloatingPillSize
     val pillSize by animateDpAsState(
         targetValue = if (barExpanded) fullPill else restPill,
@@ -625,16 +626,18 @@ fun CurioFloatingNavBar(
     val pillIconSize by animateDpAsState(
         targetValue = when {
             barExpanded && compactWindow -> 21.dp
-            barExpanded -> 23.dp
-            compactWindow -> 20.dp
-            else -> 21.dp
+            barExpanded -> 24.dp
+            compactWindow -> 21.dp
+            else -> 22.dp
         },
         animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
         label = "curioNavBarIconSize"
     )
-    // v537 — slimmer: 52dp open, 46dp while scrolling.
+    // v540 — a little larger all round (the member: *"a little bigger buttom nav
+    // bar like make it a little large"*): 56dp open, 50dp while scrolling, up from
+    // 52/46. The slim pill shape from v537 is kept — this is size, not shape.
     val barHeight by animateDpAsState(
-        targetValue = if (barExpanded) 52.dp else 46.dp,
+        targetValue = if (barExpanded) 56.dp else 50.dp,
         animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
         label = "curioNavBarHeight"
     )
@@ -755,7 +758,11 @@ fun CurioFloatingNavBar(
                         CurioIcon(
                             name = if (selected) destination.selectedIcon else destination.icon,
                             contentDescription = destination.label,
-                            tint = if (selected) activeInk else MaterialTheme.colorScheme.onSurfaceVariant,
+                            // v540 — the unselected mark is NEUTRAL ink, not the
+                            // theme's variant: in dark that variant is a warm rose,
+                            // which is the "redish instead of black" the member named.
+                            tint = if (selected) activeInk
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.66f),
                             size = pillIconSize,
                             // v530 — the selection IS the filled glyph (no blob).
                             filled = selected
@@ -907,7 +914,8 @@ private fun FloatingNavPill(
         label = "floatingNavPillMark"
     )
     val iconTint by animateColorAsState(
-        targetValue = if (selected) activeInk else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) activeInk
+        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.66f),
         animationSpec = PillColorSpring,
         label = "floatingNavPillIconTint"
     )
@@ -1032,7 +1040,7 @@ fun CurioNavigationRail(
                             // v161 — active ink follows the page accent /
                             // primary fallback, matching the phone pill bar.
                             tint = if (selected) railActiveInk
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.66f),
                             size = 24.dp,
                             // v530 — the same filled-glyph mark the phone bar uses.
                             filled = selected
@@ -1054,8 +1062,10 @@ fun CurioNavigationRail(
                         selectedIconColor = railActiveInk,
                         selectedTextColor = railActiveInk,
                         indicatorColor = railActiveFill,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        // v540 — neutral, not the rose-tinted variant (see the glass
+                        // tab's own ink note): dark-mode icons read white, not red.
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.66f),
+                        unselectedTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.66f)
                     )
                 )
             }
