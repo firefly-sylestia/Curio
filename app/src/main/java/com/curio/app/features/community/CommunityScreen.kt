@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -34,7 +33,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -407,7 +405,7 @@ fun CommunityScreen(navController: NavController) {
     // meant they only showed up once the account check landed — the row was
     // missing every time the wall opened. Defined once here because both hero
     // placements (the pinned phone overlay, the wide in-list hero) wear it.
-    val doorsFooter: @Composable (Color) -> Unit = { ink ->
+    val doorsActions: @Composable (Color) -> Unit = { ink ->
         SocialDoorsRow(
             ink = ink,
             onChats = { navController.navigate(CurioRoutes.CHATS) },
@@ -472,7 +470,7 @@ fun CommunityScreen(navController: NavController) {
                 // so the wall starts below the EXTENDED banner on phones; wide
                 // windows scroll the hero as the list's first item instead.
                 top = if (wide) 0.dp else settingsHeroTotalHeight(
-                    SocialDoorRowHeight,
+                    0.dp,
                     banner = socialHeroBannerHeight(asTab)
                 ),
                 // As a tab root the last card has to clear the floating pill
@@ -492,8 +490,7 @@ fun CommunityScreen(navController: NavController) {
                         title = "",
                         subtitle = "",
                         onBack = if (asTab) null else ({ navController.popBackStack() }),
-                        footer = doorsFooter,
-                        footerHeight = SocialDoorRowHeight,
+                        trailing = doorsActions,
                         bannerHeightOverride = socialHeroBannerHeight(asTab),
                         // v546 — a whisper of the collage: the strip is a strip and
                         // the doors are the header now.
@@ -761,8 +758,7 @@ fun CommunityScreen(navController: NavController) {
                 title = "",
                 subtitle = "",
                 onBack = if (asTab) null else ({ navController.popBackStack() }),
-                footer = doorsFooter,
-                footerHeight = SocialDoorRowHeight,
+                trailing = doorsActions,
                 bannerHeightOverride = socialHeroBannerHeight(asTab),
                 watermarkAlphaScale = SocialHeroWatermarkScale,
                 glassBackdrop = glassBackdrop
@@ -1433,7 +1429,7 @@ internal fun CommunityAction(
  * it in step with [SocialDoorsRow]'s natural height (a 31dp icon well plus 7dp
  * of padding either side = 45dp, plus the 12dp gap, plus a little slack).
  */
-private val SocialDoorRowHeight = 56.dp
+private val SocialDoorRowHeight = 0.dp
 
 /**
  * v541 — THE WALL'S HEADER IS A STRIP, NOT A HERO.
@@ -1446,7 +1442,7 @@ private val SocialDoorRowHeight = 56.dp
  * The reservation below passes the same number, so the wall still starts exactly at
  * the tear.
  */
-private val SocialHeroBannerHeight = 56.dp
+private val SocialHeroBannerHeight = 76.dp
 
 /**
  * v547 — the same strip when the page is NOT a tab root, so it must also carry
@@ -1479,74 +1475,41 @@ private fun SocialDoorsRow(
     onChats: () -> Unit,
     onFriends: () -> Unit,
     onYou: () -> Unit,
-    /** v523 — the bell: likes, replies and friend requests in one list. */
     onActivity: () -> Unit
 ) {
-    // v524 — the four doors spread EVENLY across the banner instead of being
-    // stretched into equal-width slabs: a circle keeps its size, so the row's
-    // balance comes from the space between them.
-    // ── v539 — FOUR EQUAL SLOTS, ONE RHYTHM ─────────────────────────────
-    // `SpaceEvenly` put the doors at whatever spacing the leftover width gave
-    // them, so the gap either side of the row never matched the gap between the
-    // middle two, and the group drifted off the banner's own gutter. Each door
-    // owns a quarter of the row and centres inside it, which puts the four marks
-    // at 1/8 · 3/8 · 5/8 · 7/8 — the rhythm the title above them already has.
+    // Compact, floating actions in the header's top row. No paper wells,
+    // outlines or capsules: the header's own readable ink carries the marks.
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.fillMaxWidth()
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            CommunityDoorTile(
-                icon = CurioIcons.Chats,
-                label = "Chats",
-                ink = ink,
-                onClick = onChats
-            )
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            CommunityDoorTile(
-                // Groups: two people side by side — the mark a friends list
-                // deserves; the chats tile takes the speech bubble so the two
-                // never blur.
-                icon = CurioIcons.Friends,
-                label = "Friends",
-                ink = ink,
-                onClick = onFriends
-            )
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            CommunityDoorTile(
-                // v538 — Friends is the `person` glyph ("groups" is not in the
-                // bundled font and remaps to `person`), so "You" cannot be a second
-                // person: it wears the face. Two doors with the same mark read as
-                // one broken icon.
-                icon = CurioIcons.Face,
-                label = "You",
-                ink = ink,
-                onClick = onYou
-            )
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            CommunityDoorTile(
-                // The hub, on the header rather than in the bar: it is news about
-                // the member's own posts, not a room of the app.
-                icon = CurioIcons.Notifications,
-                label = "Activity",
-                ink = ink,
-                onClick = onActivity
-            )
-        }
+        CommunityDoorTile(
+            icon = CurioIcons.Chats,
+            label = "Chats",
+            ink = ink,
+            onClick = onChats
+        )
+        CommunityDoorTile(
+            icon = CurioIcons.Friends,
+            label = "Friends",
+            ink = ink,
+            onClick = onFriends
+        )
+        CommunityDoorTile(
+            icon = CurioIcons.Face,
+            label = "You",
+            ink = ink,
+            onClick = onYou
+        )
+        CommunityDoorTile(
+            icon = CurioIcons.Notifications,
+            label = "Activity",
+            ink = ink,
+            onClick = onActivity
+        )
     }
 }
 
-/**
- * One of the wall's three doors as a compact TILE: an icon in a rounded well
- * beside the label, wearing the hero's readable [ink] on the hero's own pill
- * glass so it reads as part of the torn paper. The press squish every other
- * surface on this screen wears; equal weights keep the row balanced on any
- * width.
- */
 /**
  * One social destination as a little torn-paper tab — not a pill, capsule or
  * circular button. Each piece has its own imperfect cut edge, a quiet paper
@@ -1585,74 +1548,47 @@ internal fun CommunityDoorTile(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val tapeInk = MaterialTheme.colorScheme.onSurface
-    val tapeBase = lerp(
-        MaterialTheme.colorScheme.surfaceContainerHigh,
-        settingsRoseAccent(),
-        if (isCurioDarkTheme()) 0.12f else 0.10f
-    )
-    val tapeFill by animateColorAsState(
-        targetValue = if (pressed) lerp(tapeBase, settingsRoseAccent(), 0.28f) else tapeBase,
-        animationSpec = spring(dampingRatio = 0.86f, stiffness = 320f),
-        label = "socialTapeFill"
-    )
     val dip by animateFloatAsState(
-        targetValue = if (pressed) 0.94f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
-        label = "socialTapePress"
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(dampingRatio = 0.58f, stiffness = 700f),
+        label = "socialActionPress"
     )
-    Surface(
-        shape = SocialTapeShape,
-        color = tapeFill,
-        contentColor = tapeInk,
-        shadowElevation = if (AppPreferences.headerStyleState == AppPreferences.HeaderStyle.GLASS) 2.dp else 1.dp,
+
+    Column(
         modifier = modifier
+            .width(48.dp)
             .height(50.dp)
-            .fillMaxWidth()
             .graphicsLayer {
                 scaleX = dip
                 scaleY = dip
             }
-            .curioDarkGlow(3.dp, SocialTapeShape)
-            .border(
-                width = 0.8.dp,
-                color = ink.copy(alpha = if (isCurioDarkTheme()) 0.16f else 0.12f),
-                shape = SocialTapeShape
-            )
-            .clip(SocialTapeShape)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
                 onClickLabel = label,
                 onClick = onClick
+            )
+            .padding(vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CurioIcon(
+            name = icon,
+            contentDescription = null,
+            tint = ink,
+            size = 19.dp
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontWeight = FontWeight.SemiBold
             ),
-        content = {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 3.dp, vertical = 5.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                CurioIcon(
-                    name = icon,
-                    contentDescription = null,
-                    tint = tapeInk,
-                    size = 18.dp
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = tapeInk,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    )
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 /**
