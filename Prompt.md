@@ -4054,3 +4054,29 @@ small card area swip eto chnage not the whole area"* — and, asked how a new me
 - **State:** `1.5.29` / `20260972`, `changelogs/20260972.txt`.
 - **The big-update list is recorded and unstarted** — A memory v2, B one vocabulary of touch, C Your Curiosity
   interactive, D the sheet of paper, E the accessibility pass, F nothing gets lost. The member has not picked one.
+**§122 — THE NAV PILL, THE GLASS DISC, THE LEANING GLYPHS AND THE A–Z BROWSER (the member's five-part request).**
+*"improve the idle watermark animation. and the + button in home. and also chnage the blob to a higher blur
+with shadow edges. and also the pill shape of the buttom nav bar is too rounded yk, like make it more slim and
+the blob a little bigger and similiar pill shape not circular. topic browser is bugged, whats with the latest
+pill and i cant chnage it. where did the sort go. fix it, and the sorting should be alphabetically."*
+Four answers settled before any edit: glyphs **scroll-reactive**; Home's `+` a **liquid-glass disc**; nav
+**24dp pill, 46/52dp tall, stadium mark**; sort **A–Z default with Latest kept as the other option**.
+
+- **Idle glyphs lean with the scroll.** `CurioNavScroll.scrollOffset` (write-only accumulator fed by the same
+  `onPreScroll` observer that minimises the bar) drives `sin(offset / 1100px)` × 9dp horizontal, 4dp vertical
+  and 1.4° rotation in BOTH glyph renderers, read inside `graphicsLayer` so a scroll invalidates the draw and
+  never the composition. Same `glyphIdleState` switch; amplitudes stay inside the slots' clearance.
+- **Home's `+` is real glass.** `PersonalCreateLauncher` gained an optional `glassBackdrop`; `HomeScreen` passes
+  its local capture (the disc is a sibling of that capture, so no self-sampling). With glass on it is a clear
+  frosted disc with the shared interaction source, a `Springs.Press` dip and no ripple; otherwise the solid
+  accent disc is unchanged (Journal and Shelf call sites keep it by not passing a backdrop).
+- **The bar is a slim pill.** `barHeight` 52/46, tabs 50/46 (resting 42/38), padding 8dp, `RoundedCornerShape(24.dp)`
+  on the Surface and the fallback capsule. `CurioLiquidGlassTabBar` gained `barShape` (Pet Designer keeps its
+  full capsule) and `indicatorVerticalInset`, so the moving blob is a 42×32 pill instead of a disc. The classic
+  mark became `iconSize + 20dp` × `iconSize + 14dp` with a 12dp shadow edge.
+- **Browse Topics sorts A–Z by default.** The default branch sorts each lane by name; the hero's second pill now
+  NAMES the active sort ("A–Z" / "Latest") and toggles it — the old pill always said "Latest", which is why a tap
+  looked like it did nothing. Latest still flattens the lanes, newest first, and stays in `browseLanesKey`.
+- **Checked:** string/comment-aware bracket balance and the annotation-displacement scan across all six changed
+  Kotlin files, `git diff --check`; no Gradle (environment rule). Not visually reviewed — CI compiles it.
+- **State:** `1.5.33` / `20261002`, `changelogs/20261002.txt` (copied from `20261001.txt`, never renamed).

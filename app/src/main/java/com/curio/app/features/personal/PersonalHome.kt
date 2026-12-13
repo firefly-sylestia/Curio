@@ -11,6 +11,8 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,7 +35,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import com.curio.app.ui.components.isLiquidGlassPillsActive
+import com.curio.app.ui.components.liquidGlassCapsule
 import com.curio.app.ui.components.liquidglass.CurioGlassWindowBlur
+import com.curio.app.ui.theme.CurioMotion
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.curio.app.ui.theme.curioSheetContainerColor
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -112,9 +119,21 @@ private val DOOR_GUTTER = 16.dp + CHIP_WIDTH + 10.dp
 fun PersonalCreateLauncher(
     visible: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // v537 — the page's own glass capture (HomeScreen's local capture). The disc
+    // is a SIBLING of that capture, so it may sample the page behind it without
+    // self-capture; null (or glass off) keeps the solid accent disc.
+    glassBackdrop: LayerBackdrop? = null
 ) {
     val accent = personalAccent()
+    val glassOn = isLiquidGlassPillsActive() && glassBackdrop != null
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = CurioMotion.Springs.Press,
+        label = "createDiscPress"
+    )
     val progress = remember { Animatable(if (visible) 1f else 0f) }
     LaunchedEffect(visible) {
         progress.animateTo(
@@ -128,23 +147,12 @@ fun PersonalCreateLauncher(
     // drives both scale AND shadowElevation from the same progress float inside
     // one graphicsLayer, so the shadow is always the circle's own shadow at
     // every moment of the animation.
+    // v537 — ON GLASS the disc answers the finger the way the Post disc does:
+    // the interaction source springs the lens under it and the disc dips on the
+    // press spring. There is no ripple on glass — the glass IS the feedback.
     if (progress.value > 0.01f) {
         val p = progress.value
-        Surface(
-            onClick = onClick,
-            enabled = p > 0.9f,
-            shape = CircleShape,
-            color = accent,
-            shadowElevation = (10 * p).dp,
-            modifier = modifier
-                .size(56.dp)
-                .graphicsLayer {
-                    val s = 0.82f + 0.18f * p
-                    scaleX = s
-                    scaleY = s
-                    alpha = p
-                }
-        ) {
+        val disc: @Composable () -> Unit = {
             Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                 CurioIcon(
                     CurioIcons.Add,
@@ -153,6 +161,45 @@ fun PersonalCreateLauncher(
                     size = 26.dp
                 )
             }
+        }
+        val entrance = Modifier
+            .size(56.dp)
+            .graphicsLayer {
+                val s = 0.82f + 0.18f * p
+                scaleX = s * pressScale
+                scaleY = s * pressScale
+                alpha = p
+            }
+        if (glassOn) {
+            Surface(
+                shape = CircleShape,
+                color = Color.Transparent,
+                contentColor = personalOnAccent(),
+                shadowElevation = 0.dp,
+                modifier = modifier
+                    .then(entrance)
+                    .liquidGlassCapsule(
+                        accent,
+                        backdrop = glassBackdrop,
+                        interactionSource = interaction
+                    )
+                    .clip(CircleShape)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = p > 0.9f,
+                        onClick = onClick
+                    )
+            ) { disc() }
+        } else {
+            Surface(
+                onClick = onClick,
+                enabled = p > 0.9f,
+                shape = CircleShape,
+                color = accent,
+                shadowElevation = (10 * p).dp,
+                modifier = modifier.then(entrance)
+            ) { disc() }
         }
     }
 }

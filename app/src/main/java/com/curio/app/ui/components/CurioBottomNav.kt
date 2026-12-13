@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -221,6 +222,20 @@ object CurioNavScroll {
     var minimised by mutableStateOf(false)
         private set
 
+    /**
+     * v537 — the page's live scroll TRAVEL, in pixels (negative = the page is
+     * moving down). Nothing in the chrome reads it as a position; it is the
+     * signal the watermark collage leans with, so the ambience answers the
+     * finger instead of breathing on its own clock alone.
+     */
+    var scrollOffset by mutableFloatStateOf(0f)
+        private set
+
+    /** The page moved by [dy] pixels (see [CurioNavScrollConnection]). */
+    fun noteScroll(dy: Float) {
+        scrollOffset += dy
+    }
+
     /** The page moved DOWN (content travels up): rest small. */
     fun noteDown() {
         if (!minimised) minimised = true
@@ -248,6 +263,8 @@ object CurioNavScroll {
  */
 val CurioNavScrollConnection = object : NestedScrollConnection {
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        // v537 — the artwork's own copy of the travel (see [CurioNavScroll]).
+        if (available.y > 0.5f || available.y < -0.5f) CurioNavScroll.noteScroll(available.y)
         when {
             available.y < -0.5f -> CurioNavScroll.noteDown()
             available.y > 0.5f -> CurioNavScroll.noteUp()
@@ -388,10 +405,12 @@ internal fun curioGlassIndicatorColors(): Pair<Color, Color> {
 // icons crowded into one slab (member: *"the nav bar is too compact the icins too
 // close"*), so each tab is 54dp and the row's gap is 14dp: the same four doors,
 // with air between them and a finger-sized target.
-private val FloatingPillSize = 54.dp
+// v537 — SLIMMER: the bar reads as a pill, not four islands in a capsule,
+// so the full tab comes down a step (50dp, 46 in a short window).
+private val FloatingPillSize = 50.dp
 // v509 — the SHORT-WINDOW size, stepped down with the rest so a landscape
 // phone's bar does not take a band off the body or read oversized.
-private val CompactPillSize = 48.dp
+private val CompactPillSize = 46.dp
 
 /**
  * v509 — THE SHORT WINDOW'S OWN "+", DETACHED FROM THE BAR.
@@ -575,7 +594,8 @@ fun CurioFloatingNavBar(
     // here because it reads `barPressed`, which exists only once the bar's own
     // interaction source does.
     val barExpanded = barPressed || !CurioNavScroll.minimised
-    val restPill = if (compactWindow) 42.dp else 46.dp
+    // v537 — a step smaller at rest too, so the slimmer container keeps its air.
+    val restPill = if (compactWindow) 38.dp else 42.dp
     val fullPill = if (compactWindow) CompactPillSize else FloatingPillSize
     val pillSize by animateDpAsState(
         targetValue = if (barExpanded) fullPill else restPill,
@@ -595,8 +615,9 @@ fun CurioFloatingNavBar(
         animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
         label = "curioNavBarIconSize"
     )
+    // v537 — slimmer: 52dp open, 46dp while scrolling.
     val barHeight by animateDpAsState(
-        targetValue = if (barExpanded) 56.dp else 50.dp,
+        targetValue = if (barExpanded) 52.dp else 46.dp,
         animationSpec = spring(dampingRatio = 1f, stiffness = 380f),
         label = "curioNavBarHeight"
     )
@@ -651,7 +672,13 @@ fun CurioFloatingNavBar(
                 // refracting pill used to fill each tab edge to edge ("the whole
                 // blob"); it is inset to sit behind the glyph alone, with its
                 // soft shadow edge reading as the lift.
-                indicatorInset = if (compactWindow) 5.dp else 6.dp,
+                // v537 — a little bigger than the old disc, and a WIDE PILL: the
+                // horizontal inset is thin, the vertical one deeper, so the blob
+                // is wider than tall instead of a circle.
+                indicatorInset = if (compactWindow) 1.dp else 2.dp,
+                indicatorVerticalInset = if (compactWindow) 5.dp else 6.dp,
+                // v537 — the bar keeps a pill shape, not a full capsule.
+                barShape = RoundedCornerShape(24.dp),
                 onSelected = { index ->
                     val destination = items.getOrNull(index) ?: return@CurioLiquidGlassTabBar
                     if (selectedRoute != destination.route) {
@@ -708,7 +735,9 @@ fun CurioFloatingNavBar(
         } else {
         val classicContainer = curioFloatingNavContainer(routePrefix)
         Surface(
-            shape = RoundedCornerShape(50),
+            // v537 — 24dp, not a full capsule: the member asked for a slimmer
+            // pill, so the bar keeps its rounded body without reading circular.
+            shape = RoundedCornerShape(24.dp),
             // v149 — the container follows the page tint dynamically
             // (animated, theme-aware) while staying elevated.
             // v157 — the dark-mode hairline rim is GONE (the user asked):
@@ -718,6 +747,8 @@ fun CurioFloatingNavBar(
             modifier = when {
                 glassOn -> Modifier.liquidGlassCapsule(
                     classicContainer,
+                    // v537 — the same slimmer pill body as the bar's Surface.
+                    shape = RoundedCornerShape(24.dp),
                     // v260 — the nav bar is a SIBLING OVERLAY of the NavHost
                     // capture (outside it), so it's the ONLY caller allowed
                     // to fall back to the global layer.
@@ -732,7 +763,7 @@ fun CurioFloatingNavBar(
                 // v184 — more breathing room: bar padding 7 → 8dp and pill
                 // gap 6 → 10dp so the inactive pills sit with a little more
                 // space between them.
-                modifier = Modifier.padding(10.dp),
+                modifier = Modifier.padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -878,16 +909,19 @@ private fun FloatingNavPill(
         // translucent fill lets the shadow bleed through as a smudge.
         Box(
             modifier = Modifier
-                .size(iconSize + 12.dp)
+                // v537 — the mark is a PILL, a touch wider than tall, with a
+                // deeper blurred shadow edge (the lift is what says selected).
+                .width(iconSize + 20.dp)
+                .height(iconSize + 14.dp)
                 .graphicsLayer { alpha = markOn }
                 .shadow(
-                    elevation = 7.dp,
-                    shape = CircleShape,
+                    elevation = 12.dp,
+                    shape = RoundedCornerShape(50),
                     clip = false,
-                    ambientColor = activeInk.copy(alpha = 0.18f),
-                    spotColor = activeInk.copy(alpha = 0.30f)
+                    ambientColor = activeInk.copy(alpha = 0.22f),
+                    spotColor = activeInk.copy(alpha = 0.38f)
                 )
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(50))
                 .background(activeFill)
         )
         // v267 — glyph crossfade REVERTED (user request): the instant swap

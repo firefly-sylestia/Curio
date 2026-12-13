@@ -171,7 +171,8 @@ object TopicBrowserSession {
     var savedPage by mutableIntStateOf(0)
     var savedScrollIndex by mutableIntStateOf(0)
     var savedScrollOffset by mutableIntStateOf(0)
-    // v519 — the browser's one sort option. False is the default lane order.
+    // v519/v537 — the browser's sort: false = ALPHABETICAL (the default),
+    // true = newest publication first. Both survive a reopen.
     var sortLatest by mutableStateOf(false)
 }
 
@@ -205,12 +206,13 @@ fun TopicDatabaseScreen(navController: NavController) {
     fun commitCats(update: (Set<CategoryId>) -> Set<CategoryId>) {
         selectedCatsKey = update(selectedCats).joinToString(",") { it.name }
     }
-    // v105 — the sort dropdown is gone; the browser keeps its default
-    // per-lane A–Z order (see the rows builder).
-    // v519 — ONE sort option comes back, as a pill rather than a dropdown:
-    // "Latest", newest publication first. It flattens the lanes into a single
-    // run (headers would break a global year order) and an unreadable year
-    // sorts last, so the control can never bury the things that HAVE a date.
+    // v537 — THE SORT IS ALPHABETICAL BY DEFAULT. Every lane lists its topics
+    // A–Z by name (see the rows builder); tapping the sort pill switches to
+    // v519's "Latest" (newest publication first), which flattens the lanes into
+    // a single run (headers would break a global year order) and sorts an
+    // unreadable year last, so the control can never bury the things that HAVE
+    // a date. The pill NAMES the active sort, so tapping it visibly does
+    // something instead of looking stuck on one word.
     var sortLatest by rememberSaveable { mutableStateOf(TopicBrowserSession.sortLatest) }
     LaunchedEffect(sortLatest) { TopicBrowserSession.sortLatest = sortLatest }
     // v26 — hero search: the search pill morphs the hero into a search field
@@ -562,12 +564,12 @@ fun TopicDatabaseScreen(navController: NavController) {
                             )
                         }
                     } else {
-                    // v387 — the lane's OWN parsed list (file order), the same
-                    // order the index used to hand back: reading it directly is
-                    // what keeps a 16k IndexedTopic build out of every open.
+                    // v387 — the lane's OWN parsed list, read directly so a 16k
+                    // IndexedTopic build stays out of every open. v537 — sorted
+                    // A–Z by name: alphabetical IS the browser's default order.
                     catalog.forEach { (cat, laneTopics) ->
                         if (effectiveCats.isNotEmpty() && cat.id !in effectiveCats) return@forEach
-                        val shown = laneTopics
+                        val shown = laneTopics.sortedBy { it.name.lowercase() }
                         if (shown.isEmpty()) return@forEach
                         // v314 — headers whenever browsing All or several lanes
                         // are selected; a single selected lane stays flat under
@@ -941,13 +943,15 @@ fun TopicDatabaseScreen(navController: NavController) {
                                 else "Show category options",
                             emphasized = categoryPanelOpen || selectedCats.isNotEmpty()
                         )
-                        // v519 — the Latest toggle. Emphasized while it is on,
-                        // which is the same language the Category pill uses for
-                        // "this filter is doing something".
+                        // v519/v537 — THE SORT PILL. It names the sort that is
+                        // ACTIVE and switches on tap: A–Z (the default, every
+                        // lane alphabetical) ↔ Latest (newest first). Emphasized
+                        // only for Latest, the same language the Category pill
+                        // uses for "this filter is doing something".
                         SettingsHeroActionPill(
                             onClick = { sortLatest = !sortLatest },
                             glyph = CurioIcons.Schedule,
-                            label = "Latest",
+                            label = if (sortLatest) "Latest" else "A–Z",
                             ink = ink,
                             modifier = if (heroGlassOn)
                                 Modifier.liquidGlassCapsule(
@@ -956,8 +960,8 @@ fun TopicDatabaseScreen(navController: NavController) {
                                 )
                             else Modifier,
                             contentDescription = if (sortLatest)
-                                "Newest first, tap for the lane order"
-                            else "Sort newest first",
+                                "Sorted newest first, tap for A–Z"
+                            else "Sorted A–Z, tap for newest first",
                             emphasized = sortLatest
                         )
                     }

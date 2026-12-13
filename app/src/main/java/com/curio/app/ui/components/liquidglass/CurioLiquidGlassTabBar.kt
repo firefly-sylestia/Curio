@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -163,6 +164,15 @@ fun CurioLiquidGlassTabBar(
     // GLYPH alone (the shadow edge that lifts it is the [Shadow] below), so the
     // selection reads as the filled icon itself.
     indicatorInset: Dp = 0.dp,
+    // v537 — the CAPSULE's own corner shape. The home nav passes a 24dp pill
+    // (the member: *"too rounded … make it more slim"*); the Pet Designer bar
+    // keeps the default full capsule so its studio look does not move.
+    barShape: Shape = CircleShape,
+    // v537 — the moving blob is a WIDE PILL now (a little bigger than the old
+    // disc): its vertical inset is separate from the horizontal one, so the
+    // mask can be wider than tall. Dp.Unspecified keeps the old square geometry
+    // for every other caller (the Pet Designer bar).
+    indicatorVerticalInset: Dp = Dp.Unspecified,
     // v262 — ghost suppression scoped to the PET DESIGNER only: when true,
     // the blob samples the PAGE ONLY (no hidden tab-row copy), so its glass
     // never doubles the tab icon/label there. The HOME NAV keeps the full
@@ -390,7 +400,7 @@ fun CurioLiquidGlassTabBar(
                 )
                 .drawBackdrop(
                     backdrop = backdrop,
-                    shape = { CircleShape },
+                    shape = { barShape },
                     effects = {
                         if (isBlurEnabled) {
                             vibrancy()
@@ -489,7 +499,7 @@ fun CurioLiquidGlassTabBar(
                     .graphicsLayer { translationX = panelOffset }
                     .drawBackdrop(
                         backdrop = backdrop,
-                        shape = { CircleShape },
+                        shape = { barShape },
                         effects = {
                             if (isBlurEnabled) {
                                 val progress = dampedDragAnimation.pressProgress
@@ -701,7 +711,13 @@ fun CurioLiquidGlassTabBar(
                     // v530 — the disc is inset inside its tab, and that is a DRAW
                     // size, not a tab-width change: the tabs themselves stay the
                     // same, so the indicator maths (and the drag) are untouched.
-                    .height(barHeight - 8.dp - indicatorInset * 2)
+                    .height(
+                        barHeight - 8.dp - 2 * (if (indicatorVerticalInset.value.isNaN()) {
+                            indicatorInset
+                        } else {
+                            indicatorVerticalInset
+                        })
+                    )
                     .width(with(density) {
                         // Reads the metrics version so width changes from the
                         // per-frame expand/collapse springs re-compose us.

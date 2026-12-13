@@ -1524,6 +1524,9 @@ fun HomeScreen(navController: NavController) {
                 PersonalCreateLauncher(
                     visible = createVisible,
                     onClick = { writeSheetOpen = true },
+                    // v537 — the disc wears the page's real glass: it is a sibling
+                    // of the local capture, so it samples the page behind it.
+                    glassBackdrop = homeGlassBackdrop,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(end = 18.dp)

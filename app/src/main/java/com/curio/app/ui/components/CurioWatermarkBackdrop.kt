@@ -205,6 +205,11 @@ fun CurioWatermarkBackdrop(
  * whisper of the same color if it's the active category's glyph.
  */
 /**
+ * v537 — how far the page travels before the collage's lean completes one sway.
+ */
+private const val ScrollLeanPx = 1_100f
+
+/**
  * v525 — ONE GLYPH'S IDLE MOTION: a few dp of drift and a shallow breath of
  * alpha, on a long loop, each glyph on its OWN phase so the collage never
  * pulses in unison.
@@ -218,11 +223,17 @@ fun CurioWatermarkBackdrop(
  * Phase comes from the glyph's own name, so it is stable across recompositions and
  * across screens, and a glyph keeps its corner of the collage.
  */
-private data class GlyphIdle(val dx: Float, val dy: Float, val alpha: Float)
+private data class GlyphIdle(
+    val dx: Float,
+    val dy: Float,
+    val alpha: Float,
+    /** 1f when the idle experiment is on, 0f when the collage must hold still. */
+    val scrollAmp: Float
+)
 
 @Composable
 private fun glyphIdle(glyph: String): GlyphIdle {
-    if (!AppPreferences.glyphIdleState) return GlyphIdle(0f, 0f, 1f)
+    if (!AppPreferences.glyphIdleState) return GlyphIdle(0f, 0f, 1f, 0f)
     val phase = remember(glyph) { ((glyph.hashCode() and 0xFFFF).toFloat() / 65535f) }
     val clock = rememberInfiniteTransition(label = "glyphIdle")
     val drift by clock.animateFloat(
@@ -243,7 +254,8 @@ private fun glyphIdle(glyph: String): GlyphIdle {
         dx = kotlin.math.sin(a) * 5f,
         dy = kotlin.math.cos(a * 0.8f) * 6f,
         // 0.86 → 1.0: never dimmer than the still page, never brighter.
-        alpha = 0.86f + 0.14f * (0.5f + 0.5f * kotlin.math.sin(b))
+        alpha = 0.86f + 0.14f * (0.5f + 0.5f * kotlin.math.sin(b)),
+        scrollAmp = 1f
     )
 }
 
@@ -276,9 +288,17 @@ private fun BoxScope.WatermarkGlyph(
         modifier = Modifier
             .align(alignment)
             .graphicsLayer {
-                rotationZ = rotation
-                translationX = idle.dx.dp.toPx()
-                translationY = idle.dy.dp.toPx()
+                // v537 — the page's scroll leans the whole collage by a few dp
+                // and a whisper of rotation (read HERE, in the draw scope, so a
+                // scroll invalidates the layer instead of recomposing every
+                // glyph). Negative travel = the page moving down, so the lean
+                // follows the finger's direction.
+                val lean = if (idle.scrollAmp > 0f) {
+                    kotlin.math.sin(CurioNavScroll.scrollOffset / ScrollLeanPx)
+                } else 0f
+                rotationZ = rotation + lean * 1.4f
+                translationX = idle.dx.dp.toPx() + (lean * 9f).dp.toPx()
+                translationY = idle.dy.dp.toPx() + (lean * 4f).dp.toPx()
             }
     )
 }
@@ -339,9 +359,15 @@ private fun BoxWithConstraintsScope.LowerBandGlyph(
         modifier = Modifier
             .offset { IntOffset(x, y) }
             .graphicsLayer {
-                rotationZ = rotation
-                translationX = idle.dx.dp.toPx()
-                translationY = idle.dy.dp.toPx()
+                // v537 — the same scroll lean as [WatermarkGlyph]; the band's
+                // 9dp is inside every slot's clearance margin, so no glyph can
+                // drift over the line or off the edge.
+                val lean = if (idle.scrollAmp > 0f) {
+                    kotlin.math.sin(CurioNavScroll.scrollOffset / ScrollLeanPx)
+                } else 0f
+                rotationZ = rotation + lean * 1.4f
+                translationX = idle.dx.dp.toPx() + (lean * 9f).dp.toPx()
+                translationY = idle.dy.dp.toPx() + (lean * 4f).dp.toPx()
             }
     )
 }
