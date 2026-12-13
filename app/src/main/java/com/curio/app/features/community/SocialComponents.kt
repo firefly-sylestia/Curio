@@ -357,7 +357,10 @@ internal fun SocialPersonCard(
                 SocialRelation.FRIEND -> {
                     SocialPill(
                         label = "Message",
-                        icon = CurioIcons.Notes,
+                        // v538 — the notes glyph on a Message pill sat beside the
+                        // same glyph on the wall's own doors; a message wears the
+                        // chat mark.
+                        icon = CurioIcons.Chats,
                         tone = SocialPillTone.ACCENT,
                         onClick = onMessage
                     )

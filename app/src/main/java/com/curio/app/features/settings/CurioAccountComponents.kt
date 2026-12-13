@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -335,6 +336,23 @@ internal fun CurioAccountIdentityCard(
     var termsAccepted by remember { mutableStateOf(AppPreferences.hasAcceptedCurrentTerms(context)) }
     var showTerms by remember { mutableStateOf(false) }
 
+    // ── v538 — A HANDLE THAT LANDS AFTER THIS PAGE PAINTED ────────────────
+    //
+    // The member: *"the username wont show in settings online page"*.
+    // `OnlineAccount.reconcileIdentity` reads the account's handle from the server
+    // and writes it after the sign-in response — so on a first sign-in (or a cold
+    // start that has not reconciled yet) this card composed with an empty string
+    // and never looked again. [AppPreferences.usernameState] is observable now; when
+    // it arrives it fills the field, unless the member has already typed something
+    // of their own that is not the saved name.
+    LaunchedEffect(AppPreferences.usernameState) {
+        val live = AppPreferences.usernameState.trim().removePrefix("@")
+        if (live.isNotBlank() && (username.isBlank() || username == savedName)) {
+            savedName = live
+            username = live
+        }
+    }
+
     // What the field would accept right now — the SAME rule the server
     // enforces, stated before the user presses anything.
     val clean = username.trim().removePrefix("@").lowercase()
@@ -358,6 +376,19 @@ internal fun CurioAccountIdentityCard(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // ── v538 — THE HANDLE, ABOVE THE EMAIL ──────────────────────────
+        //
+        // The page answered "what am I called?" only through the field below, which
+        // is where you CHANGE the name, not where you read it. The account is now
+        // announced by its @handle in the same block, with the email under it.
+        val shownHandle = AppPreferences.usernameState.trim().removePrefix("@")
+        if (shownHandle.isNotBlank()) {
+            Text(
+                text = "@$shownHandle",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
         if (email != null) {
             Text(
                 text = email,

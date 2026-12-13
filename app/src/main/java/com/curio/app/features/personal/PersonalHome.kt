@@ -157,7 +157,10 @@ fun PersonalCreateLauncher(
                 CurioIcon(
                     CurioIcons.Add,
                     "Write something",
-                    tint = personalOnAccent(),
+                    // v538 — on glass the glyph is the ACCENT (the same rule the
+                    // floating nav pills follow: words are ink, glyphs are the
+                    // accent). White vanished into a clear disc over a light page.
+                    tint = if (glassOn) accent else personalOnAccent(),
                     size = 26.dp
                 )
             }
@@ -181,6 +184,12 @@ fun PersonalCreateLauncher(
                     .liquidGlassCapsule(
                         accent,
                         backdrop = glassBackdrop,
+                        // v538 — CLEAR liquid glass, the member's own words: *"make
+                        // the plus button in both home and social page clear liquid
+                        // glass, i saw little color look to it"*. The accent stays the
+                        // capsule's HUE (so it still belongs to Home's accent), but
+                        // the heavy wash is gone, which is what was tinting the disc.
+                        alwaysClear = true,
                         interactionSource = interaction
                     )
                     .clip(CircleShape)

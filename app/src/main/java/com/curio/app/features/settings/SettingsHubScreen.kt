@@ -55,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,7 @@ import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -103,6 +105,7 @@ import com.curio.app.ui.adaptive.wideContentEdgePadding
 import com.curio.app.ui.adaptive.windowWidthSizeClass
 import com.curio.app.ui.components.CurioBackButton
 import com.curio.app.ui.components.CurioGlassToolbar
+import com.curio.app.ui.components.CurioNavScroll
 import com.curio.app.ui.components.CurioPillHeader
 import com.curio.app.ui.components.CurioSearchField
 import com.curio.app.ui.components.curioSearchFill
@@ -354,6 +357,28 @@ fun SettingsHeroHeader(
     // its original height and the header text never moves down.
     val bannerHeight = (if (compact) 140.dp else SettingsHeroBannerHeight) + footerHeight
     val totalHeight = bannerHeight + SettingsHeroSheetExtent
+    // ── v538 — THE SCROLL-AWAY HEADER ────────────────────────────────────
+    //
+    // The member: *"keep the current header as it is. add a new option in header
+    // where the header is scroll aware and it goes away when scrolled"*. So TORN
+    // is untouched; this is its own style. The banner travels UP with the page
+    // (the list already scrolls under it, so the hero leaving at the same rate is
+    // what makes it read as part of the page rather than as a lid), and a floating
+    // glass control row — the same object as Home's menu/profile pills — fades in
+    // at the top as the hero leaves. The travel is read INSIDE the graphicsLayer
+    // lambdas, so a scroll invalidates the DRAW and never the composition of the
+    // hero (a screen with a 60fps hero must not recompose 60 times a second).
+    val scrollAway = AppPreferences.headerStyleState == AppPreferences.HeaderStyle.SCROLL
+    // `coerceAtLeast(1f)`: a zero here would divide a float by zero in the pill's
+    // alpha ramp. It cannot happen with the real heights, and it costs one branch.
+    val totalHeightPx = with(LocalDensity.current) { totalHeight.toPx() }.coerceAtLeast(1f)
+    // The floating row is only COMPOSED once the hero is most of the way gone. An
+    // invisible `CurioPillHeader` still hit-tests, and at rest it would sit exactly
+    // over the hero's own back control and swallow the tap. A DERIVED boolean flips
+    // once per crossing — two recompositions per trip, never one per scrolled pixel.
+    val heroAway = remember(totalHeightPx) {
+        derivedStateOf { CurioNavScroll.headerTravel > totalHeightPx * 0.4f }
+    }
     val heroTornShape = remember(SETTINGS_HERO_TEAR_SEED) { SoftTornBottomShape(SETTINGS_HERO_TEAR_SEED, bold = true) }
     val sheetShape = remember(SETTINGS_HERO_TEAR_SEED) {
         SoftTornSheetShape(SETTINGS_HERO_TEAR_SEED, lip = 10.dp, baseline = 14.dp, bold = true)
@@ -371,6 +396,19 @@ fun SettingsHeroHeader(
         modifier = Modifier
             .fillMaxWidth()            .height(totalHeight)
         ) {
+            // The hero itself — one unit, translated by the scroll when the
+            // scroll-away style is on (0 otherwise, so every other style keeps
+            // the exact object it had).
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(totalHeight)
+                    .graphicsLayer {
+                        translationY = if (scrollAway) {
+                            -CurioNavScroll.headerTravel.coerceIn(0f, totalHeightPx)
+                        } else 0f
+                    }
+            ) {
             // ── Under-sheet — the shared white paper layer, so the tear stays
             // bright beneath the rose hero in EVERY theme (light + dark). This
             // matches the app-wide hero pattern (Home uses the same warm
@@ -398,6 +436,30 @@ fun SettingsHeroHeader(
 
         )
             }
+        // ── v538 — THE DEPTH UNDER THE TEAR (scroll-away style only) ─────────
+        //
+        // The member, of the first attempt at a scrolling header: *"it gets bugged
+        // and it looks bad and with no depth effect too"*. The tear is a CUT, and
+        // a cut needs a shadow under it to read as paper lying over the page —
+        // without one the banner looked pasted on. This is a short vertical scrim
+        // that starts at the ragged edge and dissolves into the page; it rides
+        // inside the travelling hero, so it leaves with it.
+        if (scrollAway) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(18.dp)
+                    .offset(y = bannerHeight)
+                    .drawBehind {
+                        drawRect(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.22f),
+                                1f to Color.Transparent
+                            )
+                        )
+                    }
+            )
+        }
         // ── Torn-edge shadow — hairline dark rim under the seam (same
         // black rim as Home's hero, in every theme — NOT the theme
         // onSurface, which resolves white-ish in dark mode).
@@ -619,8 +681,39 @@ fun SettingsHeroHeader(
                 }
             }
         }
+            }
+            // ── v538 — WHAT REPLACES THE HERO: TWO FLOATING GLASS CONTROLS ──
+            //
+            // Not a bar pinned across the page — the member's reference is Home
+            // ("how the hamburger icon and the profile icon smoothly comes out and
+            // floats beautifully with clear liquid glass"). So the back control and
+            // the screen's own action pills arrive as the same glass row every other
+            // floating header wears, fading in over the last half of the hero's
+            // travel. [CurioPillHeader] already owns that recipe (a separate glass
+            // disc beside a glass slab, both sampling the page's own capture).
+            if (scrollAway && heroAway.value) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer {
+                            val p = (CurioNavScroll.headerTravel / totalHeightPx).coerceIn(0f, 1f)
+                            alpha = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                            translationY = (1f - p) * 12f
+                        }
+                ) {
+                    CurioPillHeader(
+                        title = title,
+                        onBack = onBack,
+                        trailing = trailing,
+                        glassBackdrop = glassBackdrop,
+                        // The clear recipe — Home's floating pills, not the
+                        // tinted bar the other floating header wears.
+                        clearGlass = true
+                    )
+                }
+            }
+        }
     }
-}
 
 
 /** One ink-glass action pill on the hero — the banner's readable ink at a

@@ -793,7 +793,14 @@ fun CurioPillHeader(
     // the bar — see the compact branch's note on what is deliberately dropped.
     trailing: (@Composable (ink: Color) -> Unit)? = null,
     glassBackdrop: com.kyant.backdrop.backdrops.LayerBackdrop? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // ── v538 — THE CLEAR FORM ──────────────────────────────────────────
+    // The scroll-away header hands the top of the page to this row, and the
+    // member's reference for it is Home's floating menu / profile pills, which are
+    // CLEAR liquid glass ("how the hamburger icon and the profile icon smoothly
+    // comes out and floats beautifully with clear liquid glass"). Default false, so
+    // the floating-pill header style every other screen wears is unchanged.
+    clearGlass: Boolean = false
 ) {
     val dark = isCurioDarkTheme()
     val rose = settingsRoseAccent()
@@ -820,9 +827,10 @@ fun CurioPillHeader(
     val glassMod = when {
         isLiquidGlassPillsActive() && glassBackdrop != null ->
             Modifier.liquidGlassCapsule(
-                container = container.copy(alpha = 0.92f),
-                washAlpha = 0.62f,
+                container = container.copy(alpha = if (clearGlass) 0.30f else 0.92f),
+                washAlpha = if (clearGlass) 0.22f else 0.62f,
                 backdrop = glassBackdrop,
+                alwaysClear = clearGlass,
                 shape = shape,
                 blurMultiplier = 1.6f
             )

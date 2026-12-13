@@ -231,9 +231,22 @@ object CurioNavScroll {
     var scrollOffset by mutableFloatStateOf(0f)
         private set
 
+    /**
+     * v538 — HOW FAR THE SCROLL-AWAY HEADER HAS TRAVELLED, in pixels.
+     *
+     * The "Scroll-away header" style slides the torn banner up with the page and
+     * hands the top of the screen to a floating glass control row. Like
+     * [scrollOffset] this is only a consequence of the scroll — the header
+     * CLAMPS it to its own height when it reads it, so a page that overscrolls
+     * past the top cannot pull the banner down below its resting place.
+     */
+    var headerTravel by mutableFloatStateOf(0f)
+        private set
+
     /** The page moved by [dy] pixels (see [CurioNavScrollConnection]). */
     fun noteScroll(dy: Float) {
         scrollOffset += dy
+        headerTravel += dy
     }
 
     /** The page moved DOWN (content travels up): rest small. */
@@ -249,6 +262,10 @@ object CurioNavScroll {
     /** A navigate/tap settles the bar open — the next page starts at rest. */
     fun settleExpanded() {
         if (minimised) minimised = false
+        // v538 — a new page has not been scrolled, so its scroll-away header
+        // starts home. Without this the next page inherited the last one's
+        // travel and opened with its banner already gone.
+        headerTravel = 0f
     }
 }
 
@@ -677,6 +694,20 @@ fun CurioFloatingNavBar(
                 // is wider than tall instead of a circle.
                 indicatorInset = if (compactWindow) 1.dp else 2.dp,
                 indicatorVerticalInset = if (compactWindow) 5.dp else 6.dp,
+                // ── v538 — THE BLOB SAMPLES THE PAGE, NOT ITS OWN TAB ROW ──
+                //
+                // The member: *"when i hold the blob it creates double icon and
+                // text glitch"*. The combined sample (page + an invisible copy of
+                // the tab row) bends the active tab's glyph INSIDE the glass while
+                // the same glyph is also drawn by the real row and the crisp
+                // overlay above it — three copies at rest, and on press, when the
+                // tint fades out to let the glass show, all of them become visible
+                // at once. The page-only sample leaves ONE: the overlay's crisp
+                // ink, over a softly blurred page. This is the recipe the frost
+                // already used; it is the rule for every look now. `ghostFreeTabs`
+                // keeps its name (Pet Designer passes it too), but the home nav is
+                // the reason the flag exists.
+                ghostFreeTabs = true,
                 // v537 — the bar keeps a pill shape, not a full capsule.
                 barShape = RoundedCornerShape(24.dp),
                 onSelected = { index ->

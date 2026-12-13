@@ -4080,3 +4080,37 @@ Four answers settled before any edit: glyphs **scroll-reactive**; Home's `+` a *
 - **Checked:** string/comment-aware bracket balance and the annotation-displacement scan across all six changed
   Kotlin files, `git diff --check`; no Gradle (environment rule). Not visually reviewed — CI compiles it.
 - **State:** `1.5.33` / `20261002`, `changelogs/20261002.txt` (copied from `20261001.txt`, never renamed).
+**§123 — THE SEVEN-PART PASS: HANDLE, SCROLL-AWAY HEADER, SOCIAL MARKS, CLEAR DISCS, MODERATION, THE FILTER, THE BLOB (v538).**
+*"there are bugs with account login the username wont show in settings online page. and now listen, keep the current header as it
+is. add a new option in header where the header is scroll aware and it goes away when scrolled and please when u make it scroll away
+the tear headers right side idk what u do it gets bugged and it looks bad and with no depth effect too. so mind that, and chnage the
+icons in the social page some are duplicate. and also when i scroll do u see in home screen how the hamburger icon and the profile icon,
+smootthly comes out nd floats beautify with clear liquid glass, thats what i want, and also make the plus button in both home and social
+page clear liquid glass, i saw little color look to it. and also redesign moderation pill and its page with better icons and pill and
+also the everyone and follows pill in social, also the nav bar liquid glass when i hold the blob it creates double icon and text glitch
+so fix that too."*
+
+- **The handle.** `AppPreferences.usernameState` is an observable mirror now (seeded in `initThemeMode`, published by
+  `setUsername`), because `reconcileIdentity` writes the server's handle AFTER the page has painted. The identity card
+  shows `@handle` above the email and fills its field when the value lands.
+- **The scroll-away header.** `HeaderStyle.SCROLL` is a third value; TORN is untouched and still default. The whole
+  hero travels up by `CurioNavScroll.headerTravel` (clamped to its own height, read inside `graphicsLayer`, reset on
+  navigation) and a CLEAR `CurioPillHeader` (`clearGlass = true`, Home's floating pill look) fades in once it is 40%
+  gone — gated by a derived boolean so an invisible header cannot swallow the hero's own back tap. A scrim under the
+  ragged edge (`drawBehind`, 18dp) gives the tear depth. No `FullBleedHeroItem`, so the old right-edge crop cannot return.
+- **Social marks.** `groups`/`chat_bubble` are not in the bundled font; `groups` remapped to `person`, so Friends and You
+  drew one glyph. You now wears `face`, Chats keeps `chat_bubble`, the sign-in row moved to `Public`, the "not set up"
+  notice to `Info`. `Message` wore the notes glyph; it wears the chat mark.
+- **The moderation pill and its page.** `CommunityModerationDoorPill` (22dp pill, accent pushed into the surface, scale
+  of justice in an accent well, chevron). The page leads its hero with the scale and every tab pill carries its glyph
+  (Queue `flag`, Team `Friends`, Bans `Lock`, Forms `Notes`, Open-only `Tune`).
+- **The filter.** One chip that said its own state became `SocialWallFilterPill`: Everyone and Following as two segments,
+  the active one filled with the wall's accent, the fill animating on a calm spring.
+- **Clear discs.** Home's `+` and the wall's Post disc pass `alwaysClear = true`; the accent stays the glass's hue and
+  becomes the GLYPH (white vanished into a clear disc over a light page).
+- **The blob.** `ghostFreeTabs = true` on the home nav — page-only sampling, so holding the mark no longer draws the
+  tab's icon and label a second time inside the refraction.
+- **Checked:** bracket balance across all eleven changed Kotlin files, the annotation-displacement scan, duplicate import
+  scan, `git diff --check`; every new glyph name byte-checked against the bundled font. No Gradle (environment rule).
+  Not visually reviewed — CI compiles it.
+- **State:** `1.5.34` / `20261003`, `changelogs/20261003.txt` (copied from `20261002.txt`, never renamed).

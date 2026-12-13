@@ -239,6 +239,14 @@ object CurioIcons {
     const val Hub = "hub"
     const val Chats = "chat_bubble"
     const val Friends = "groups"
+    // ── v538 — GLYPHS FOR THE WALL'S OWN DOORS ─────────────────────────────
+    // `groups` is not in the bundled subset and remaps to `person`, so a row that
+    // used `person` for BOTH Friends and You drew the same mark twice. `face` is a
+    // real glyph in the font (checked against its name table, never guessed) and it
+    // is the one that means "this is you" rather than "a member". `scale` is the
+    // scale of justice, which is what a moderation queue should wear.
+    const val Face = "face"
+    const val Scale = "scale"
     const val Send = "send"
     const val MoreHoriz = "more_horiz"
     const val Public = "public"
@@ -306,6 +314,8 @@ private fun safeGlyphName(name: String): String = when (name) {
     // Remap to glyphs known to exist in Curio's bundled font so social icons
     // remain visible without reverting newer icon work.
     "chat_bubble" -> "notes"
+    // v538 — `groups` has no glyph; `person` is THE member mark and the "You" door
+    // now wears `face`, so the two doors still read apart.
     "groups" -> "person"
     "send" -> "arrow_forward"
     "more_horiz" -> "more_vert"

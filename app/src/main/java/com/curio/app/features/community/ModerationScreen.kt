@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -400,13 +402,15 @@ fun ModerationScreen(navController: NavController) {
                         ModerationTabPill(
                             label = if (openCount > 0) "Queue · $openCount" else "Queue",
                             selected = tab == 0,
-                            onClick = { tab = 0 }
+                            onClick = { tab = 0 },
+                            icon = CurioIcons.Flag
                         )
                         if (canAdmins) {
                             ModerationTabPill(
                                 label = "Team",
                                 selected = tab == 1,
-                                onClick = { tab = 1 }
+                                onClick = { tab = 1 },
+                                icon = CurioIcons.Friends
                             )
                         }
                         if (canBans) {
@@ -414,21 +418,24 @@ fun ModerationScreen(navController: NavController) {
                             ModerationTabPill(
                                 label = if (live > 0) "Bans · $live" else "Bans",
                                 selected = tab == 2,
-                                onClick = { tab = 2 }
+                                onClick = { tab = 2 },
+                                icon = CurioIcons.Lock
                             )
                         }
                         if (canForms) {
                             ModerationTabPill(
                                 label = "Forms",
                                 selected = tab == 3,
-                                onClick = { tab = 3 }
+                                onClick = { tab = 3 },
+                                icon = CurioIcons.Notes
                             )
                         }
                         if (tab == 0) {
                             ModerationTabPill(
                                 label = if (openOnly) "Open only" else "All reports",
                                 selected = false,
-                                onClick = { openOnly = !openOnly }
+                                onClick = { openOnly = !openOnly },
+                                icon = CurioIcons.Tune
                             )
                         }
                         Spacer(Modifier.weight(1f))
@@ -649,7 +656,28 @@ fun ModerationScreen(navController: NavController) {
         SettingsHeroHeader(
             title = "Moderation",
             subtitle = "Reports, bans and the team",
-            onBack = { navController.popBackStack() }
+            onBack = { navController.popBackStack() },
+            // ── v538 — THE PAGE WEARS ITS OWN MARK ─────────────────────────
+            // The hero's watermark is the settings family's gears, so the queue —
+            // the one page in the app that decides what stays on the wall — opened
+            // looking like a preference screen. The scale of justice leads the
+            // title now, in the hero's own readable ink.
+            titleLeading = { markInk ->
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(markInk.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CurioIcon(
+                        name = CurioIcons.Scale,
+                        contentDescription = null,
+                        tint = markInk,
+                        size = 19.dp
+                    )
+                }
+            }
         )
     }
 
@@ -1056,7 +1084,19 @@ private fun ModerationRowAction(
 
 /** One of the screen's two halves, or the queue's Open/All switch. */
 @Composable
-private fun ModerationTabPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun ModerationTabPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    // ── v538 — EVERY FACE OF THE PAGE SAYS WHAT IT HOLDS ───────────────────
+    // A row of word-only chips gave the team no way in at a glance (the member:
+    // *"redesign moderation pill and its page with better icons and pill"*). Each
+    // face now leads with its own glyph — the queue's flag, the team's people, the
+    // ban list's hidden member, the forms' note — and the filter carries the tune
+    // mark. Glyphs are the accent's ink on the active chip, ink on the rest, which
+    // is the app-wide rule for words and marks inside a pill.
+    icon: String? = null
+) {
     val accent = curioDialogActionColor()
     val shape = RoundedCornerShape(50)
     Surface(
@@ -1064,13 +1104,26 @@ private fun ModerationTabPill(label: String, selected: Boolean, onClick: () -> U
         color = if (selected) accent else MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.clip(shape).clickable(onClick = onClick)
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            // v412 — the ink ASKS the accent fill (see [curioFillInk]).
-            color = if (selected) curioFillInk(accent) else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (icon != null) {
+                CurioIcon(
+                    name = icon,
+                    contentDescription = null,
+                    // v412 — the ink ASKS the accent fill (see [curioFillInk]).
+                    tint = if (selected) curioFillInk(accent) else MaterialTheme.colorScheme.onSurfaceVariant,
+                    size = 15.dp
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                color = if (selected) curioFillInk(accent) else MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }
 

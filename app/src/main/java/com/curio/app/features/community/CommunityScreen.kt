@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -491,15 +492,18 @@ fun CommunityScreen(navController: NavController) {
             }
             if (isCommunityAdmin) {
                 item { SettingsSectionHeading("Moderation") }
-                item {
-                    SettingsOptionCard {
-                        SettingsOptionRow(
-                            icon = CurioIcons.Warning,
-                            title = "Moderation",
-                            subtitle = "Work the reports, and manage the team",
-                            onClick = { navController.navigate(CurioRoutes.MODERATION) }
-                        )
-                    }
+                item(key = "moderation-door") {
+                    // v538 — THE MODERATION DOOR IS A PILL, NOT A SETTINGS ROW.
+                    // It wore the same warning triangle the wall's own "not set up"
+                    // notice wears, inside a card that looked like every preference
+                    // in the app — the member: *"redesign moderation pill and its page
+                    // with better icons and pill"*. It is its own instrument now: a
+                    // scale of justice in an accent well, the subtitle carried as the
+                    // pill's second line, and a chevron where a settings row has its
+                    // dead right edge.
+                    CommunityModerationDoorPill(
+                        onClick = { navController.navigate(CurioRoutes.MODERATION) }
+                    )
                 }
             }
             // A hidden member is told WHY, in their own words: the ban lives on
@@ -557,11 +561,13 @@ fun CommunityScreen(navController: NavController) {
                 item {
                     SettingsOptionCard {
                         when {
-                            !OnlineAccount.configured -> SettingsOptionInfoRow(
-                                CurioIcons.Warning,
-                                "Not set up in this build",
-                                "This build has no Curio online project, so there is no social wall to load."
-                            )
+                            !OnlineAccount.configured ->                                 SettingsOptionInfoRow(
+                                    // v538 — not another warning triangle: the
+                                    // Moderation pill owns that glyph on this page.
+                                    CurioIcons.Info,
+                                    "Not set up in this build",
+                                    "This build has no Curio online project, so there is no social wall to load."
+                                )
                             !account.signedIn -> {
                                 SettingsOptionInfoRow(
                                     CurioIcons.Info,
@@ -569,7 +575,10 @@ fun CommunityScreen(navController: NavController) {
                                     "Cards are only shown to accounts with Online mode on."
                                 )
                                 SettingsOptionRow(
-                                    icon = CurioIcons.Person,
+                                    // v538 — the Person glyph already belongs to
+                                    // the "You" door on this banner; signing in is
+                                    // the ONLINE door.
+                                    icon = CurioIcons.Public,
                                     title = "Sign in or create an account",
                                     subtitle = "",
                                     onClick = { navController.navigate(CurioRoutes.SETTINGS_ONLINE) }
@@ -600,34 +609,11 @@ fun CommunityScreen(navController: NavController) {
                 // interface — one tap on, one tap off.
                 if (followingIds.isNotEmpty()) {
                     item(key = "follow-filter") {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        SocialWallFilterPill(
+                            followingOnly = followingOnly,
+                            onSelect = { onlyFollowed -> followingOnly = onlyFollowed },
                             modifier = Modifier.padding(horizontal = wideContentEdgePadding())
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = if (followingOnly) settingsRoseAccent()
-                                else MaterialTheme.colorScheme.surfaceContainerLow,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
-                                    .clickable { followingOnly = !followingOnly }
-                            ) {
-                                Text(
-                                    text = if (followingOnly) "Following" else "Everyone",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    // v412 — the ink ASKS the chip fill (see
-                                    // [curioFillInk]): the active filter wears the
-                                    // accent, which in dark mode is the bright pale
-                                    // primary white vanished on.
-                                    color = if (followingOnly) curioFillInk(settingsRoseAccent())
-                                    else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
-                                )
-                            }
-                        }
+                        )
                     }
                 }
                 if (offlineCopy) {
@@ -835,6 +821,11 @@ fun CommunityScreen(navController: NavController) {
                             Modifier.liquidGlassCapsule(
                                 postFill,
                                 backdrop = glassBackdrop,
+                                // v538 — CLEAR glass (the member: *"make the plus
+                                // button in both home and social page clear liquid
+                                // glass, i saw little color look to it"*): the accent
+                                // stays the hue, the wash goes.
+                                alwaysClear = true,
                                 interactionSource = postInteraction
                             )
                         } else {
@@ -860,7 +851,9 @@ fun CommunityScreen(navController: NavController) {
                         CurioIcon(
                             name = CurioIcons.Add,
                             contentDescription = "New post",
-                            tint = MaterialTheme.colorScheme.onPrimary,
+                            // v538 — the accent glyph on clear glass (white was
+                            // invisible over a light wall); white on the solid disc.
+                            tint = if (postGlassOn) postFill else MaterialTheme.colorScheme.onPrimary,
                             size = 20.dp
                         )
                     }
@@ -1385,7 +1378,10 @@ private fun SocialDoorsRow(
             onClick = onFriends
         )
         CommunityDoorTile(
-            icon = CurioIcons.Person,
+            // v538 — Friends is the `person` glyph ("groups" is not in the bundled
+            // font and remaps to `person`), so "You" cannot be a second person: it
+            // wears the face. Two doors with the same mark read as one broken icon.
+            icon = CurioIcons.Face,
             label = "You",
             ink = ink,
             onClick = onYou
@@ -1479,6 +1475,147 @@ internal fun CommunityDoorTile(
             }
         }
     )
+}
+
+/**
+ * THE WALL'S FILTER — BOTH ANSWERS ON SCREEN (v538).
+ *
+ * The old filter was ONE chip whose label was the state ("Everyone" / "Following"),
+ * so the only way to learn what the other choice was, or that there even was one,
+ * was to tap it and watch it change. The member asked for the pill itself to be
+ * redesigned; a two-segment switch answers the question the chip raised: both
+ * choices are visible, the active one wears the accent, and a tap moves the fill
+ * instead of replacing the word.
+ */
+@Composable
+private fun SocialWallFilterPill(
+    followingOnly: Boolean,
+    onSelect: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier = modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f))
+            .padding(3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        SocialWallFilterSegment(
+            label = "Everyone",
+            icon = CurioIcons.Public,
+            active = !followingOnly,
+            onClick = { onSelect(false) }
+        )
+        SocialWallFilterSegment(
+            label = "Following",
+            icon = CurioIcons.Person,
+            active = followingOnly,
+            onClick = { onSelect(true) }
+        )
+    }
+}
+
+/** One half of [SocialWallFilterPill]: glyph + word, the fill sliding under the
+ *  active one. The ink asks the fill ([curioFillInk]) so the active segment stays
+ *  readable on the accent in both themes. */
+@Composable
+private fun SocialWallFilterSegment(
+    label: String,
+    icon: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    val accent = settingsRoseAccent()
+    val shape = RoundedCornerShape(50)
+    val fill by animateColorAsState(
+        targetValue = if (active) accent else Color.Transparent,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 360f),
+        label = "socialFilterFill"
+    )
+    val ink by animateColorAsState(
+        targetValue = if (active) curioFillInk(accent) else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 360f),
+        label = "socialFilterInk"
+    )
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .background(fill)
+            .clickable(onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        CurioIcon(name = icon, contentDescription = null, tint = ink, size = 15.dp)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = ink
+        )
+    }
+}
+
+/**
+ * THE MODERATION DOOR (v538) — the team's own instrument on the wall.
+ *
+ * A full-width pill: the scale of justice in an accent well, the page's name and
+ * what it holds beside it, and a chevron where it opens. The rose tint is pushed
+ * into the card's own surface rather than painted on top, so it reads as part of
+ * the wall's paper and not as a banner inside it.
+ */
+@Composable
+private fun CommunityModerationDoorPill(onClick: () -> Unit) {
+    val accent = settingsRoseAccent()
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = wideContentEdgePadding())
+            .curioDarkGlow(4.dp, shape)
+            .clip(shape)
+            .background(
+                lerp(MaterialTheme.colorScheme.surfaceContainerHigh, accent, 0.16f)
+            )
+            .clickable(onClickLabel = "Open moderation", onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(accent),
+            contentAlignment = Alignment.Center
+        ) {
+            CurioIcon(
+                name = CurioIcons.Scale,
+                contentDescription = null,
+                tint = curioFillInk(accent),
+                size = 20.dp
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                text = "Moderation",
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Reports, bans and the team",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        CurioIcon(
+            name = CurioIcons.ChevronRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            size = 18.dp
+        )
+    }
 }
 
 internal fun parseAccent(hex: String): Color =

@@ -446,8 +446,22 @@ object AppPreferences {
     fun getUsername(context: Context): String =
         prefs(context).getString(KEY_USERNAME, null)?.trim()?.removePrefix("@")?.lowercase().orEmpty()
 
+    // ── v538 — THE CLAIMED HANDLE, OBSERVABLE ──────────────────────────
+    //
+    // The member: *"the username wont show in settings online page"*. The claimed
+    // handle only ever existed on disk, so a screen that read it once with
+    // `remember { getUsername(context) }` kept whatever was there at composition —
+    // and `OnlineAccount.reconcileIdentity` writes it AFTER the sign-in response,
+    // sometimes seconds after the page has already painted. A handle that arrives
+    // late therefore never reached the field. This is the same observable mirror
+    // `displayNameState` uses: `setUsername` publishes, the card reads.
+    var usernameState by mutableStateOf("")
+        private set
+
     fun setUsername(context: Context, username: String) {
-        prefs(context).edit().putString(KEY_USERNAME, username.trim().removePrefix("@").lowercase()).apply()
+        val clean = username.trim().removePrefix("@").lowercase()
+        prefs(context).edit().putString(KEY_USERNAME, clean).apply()
+        usernameState = clean
     }
 
     // The pick is an index into the app's drawn portrait list, so both ends
@@ -1508,7 +1522,13 @@ object AppPreferences {
     // paper banner) or GLASS (the Cabinet v2 glass-toolbar look — a
     // content-height liquid-glass bar with its own tint). Selected in
     // Settings → Experiments → "Glass toolbar header".
-    enum class HeaderStyle { TORN, GLASS }
+    // v538 — SCROLL is the TORN banner that leaves with the page: the hero
+    // travels up with the scroll (see `CurioNavScroll.headerTravel`) and a
+    // floating glass control row takes its place. It is a THIRD enum value, not a
+    // flag, because every header site compares `== GLASS` — so SCROLL reads as
+    // TORN at all of them (the same torn visuals, exactly what this style is)
+    // while `SettingsHeroHeader` adds the travel on top.
+    enum class HeaderStyle { TORN, GLASS, SCROLL }
     var headerStyleState by mutableStateOf(HeaderStyle.TORN)
         private set
     // ── v468 — THE FLOATING-PILL HEADER ────────────────────────────────
@@ -2189,6 +2209,7 @@ object AppPreferences {
         threeDButtonState = is3DButtonGradientEnabled(context)
         reminderEnabledState = isReminderEnabled(context)
         displayNameState = getDisplayName(context)
+        usernameState = getUsername(context)
         favoriteSongState = getFavoriteSong(context)
         bookFavoritesState = getBookFavorites(context)
         seriesFavoritesState = getSeriesFavorites(context)

@@ -218,6 +218,17 @@ fun UserExperimentsScreen(navController: NavController) {
                         "A small detached pill (back chevron + title) floating over the page instead of a full-height header. It is always used in landscape and on short windows; this switch turns it on in portrait too.",
                         AppPreferences.floatingPillHeadersState
                     ) { wanted -> AppPreferences.setFloatingPillHeadersEnabled(context, wanted) }
+                    // v538 — the scroll-away header; see ExperimentsScreen's twin row.
+                    ExperimentSwitchRow(
+                        "Scroll-away header",
+                        "The torn banner scrolls up with the page and a floating glass back bar takes its place, like Home's menu and profile pills",
+                        AppPreferences.headerStyleState == AppPreferences.HeaderStyle.SCROLL
+                    ) {
+                        AppPreferences.setHeaderStyle(
+                            context,
+                            if (it) AppPreferences.HeaderStyle.SCROLL else AppPreferences.HeaderStyle.TORN
+                        )
+                    }
                 }
                 }
             }
