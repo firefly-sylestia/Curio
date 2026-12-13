@@ -495,22 +495,8 @@ fun CommunityScreen(navController: NavController) {
                     )
                 }
             }
-            if (isCommunityAdmin) {
-                item { SettingsSectionHeading("Moderation") }
-                item(key = "moderation-door") {
-                    // v538 — THE MODERATION DOOR IS A PILL, NOT A SETTINGS ROW.
-                    // It wore the same warning triangle the wall's own "not set up"
-                    // notice wears, inside a card that looked like every preference
-                    // in the app — the member: *"redesign moderation pill and its page
-                    // with better icons and pill"*. It is its own instrument now: a
-                    // scale of justice in an accent well, the subtitle carried as the
-                    // pill's second line, and a chevron where a settings row has its
-                    // dead right edge.
-                    CommunityModerationDoorPill(
-                        onClick = { navController.navigate(CurioRoutes.MODERATION) }
-                    )
-                }
-            }
+            // v542 — the Moderation door left the wall's list: it floats beside
+            // the + for admins (see the pinned pill near the post disc).
             // A hidden member is told WHY, in their own words: the ban lives on
             // their profile row, so the app can explain it instead of letting
             // posting fail with a raw server error.
@@ -774,6 +760,76 @@ fun CommunityScreen(navController: NavController) {
                 bannerHeightOverride = SocialHeroBannerHeight,
                 glassBackdrop = glassBackdrop
             )
+        }
+
+        // ── v542 — THE MODERATION DOOR FLOATS BESIDE THE + ─────────────────
+        //
+        // The member: *"move the moderation into a pill floating beside + icon for
+        // admins"*. It used to be a full-width row at the top of the wall — a
+        // moderator saw a card before the first post. Now it is a compact glass
+        // pill seated 56dp left of the disc (46dp disc + a 10dp gap), it carries
+        // the wall's own clear-glass treatment, it wears a neutral glyph ink
+        // instead of a warning colour, and it leaves with the disc when the wall
+        // scrolls down. Shown only where the door was shown: an admin on the wall.
+        if (eligible && isCommunityAdmin) {
+            AnimatedVisibility(
+                visible = postVisible,
+                enter = fadeIn() + slideInVertically { it / 2 },
+                exit = fadeOut() + slideOutVertically { it / 2 },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = wideContentEdgePadding() + 56.dp,
+                        bottom = 20.dp + if (asTab) {
+                            84.dp + WindowInsets.navigationBars.asPaddingValues()
+                                .calculateBottomPadding()
+                        } else 0.dp
+                    )
+            ) {
+                val doorGlassOn = isLiquidGlassPillsActive()
+                val doorShape = RoundedCornerShape(50)
+                val doorFill = MaterialTheme.colorScheme.surface
+                val doorInk = curioGlyphInk()
+                Row(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .then(
+                            if (doorGlassOn) {
+                                Modifier.liquidGlassCapsule(
+                                    doorFill,
+                                    backdrop = glassBackdrop,
+                                    alwaysClear = true
+                                )
+                            } else {
+                                Modifier
+                                    .curioDarkGlow(4.dp, doorShape)
+                                    .background(doorFill, doorShape)
+                            }
+                        )
+                        .clip(doorShape)
+                        .clickable(onClickLabel = "Moderation") {
+                            navController.navigate(CurioRoutes.MODERATION)
+                        }
+                        .padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CurioIcon(
+                        name = CurioIcons.Flag,
+                        contentDescription = null,
+                        tint = doorInk,
+                        size = 16.dp
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Moderation",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = doorInk,
+                        maxLines = 1
+                    )
+                }
+            }
         }
 
         // The one way to post: a floating pill above the wall, labelled with
@@ -1660,6 +1716,11 @@ private fun SocialWallFilterSegment(
  * into the card's own surface rather than painted on top, so it reads as part of
  * the wall's paper and not as a banner inside it.
  */
+// v542 — kept, not called: the door itself now floats beside the + (the member:
+// *"move the moderation into a pill floating beside + icon for admins"*), but this
+// is the pill an ADMIN lands on when the wall is read-only, and the moderation page
+// reuses the shape. Suppressed so the unused-function warning doesn't ride into CI.
+@Suppress("unused")
 @Composable
 private fun CommunityModerationDoorPill(onClick: () -> Unit) {
     val accent = settingsRoseAccent()

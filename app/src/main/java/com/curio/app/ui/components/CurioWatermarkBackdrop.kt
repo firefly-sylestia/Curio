@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -204,10 +205,6 @@ fun CurioWatermarkBackdrop(
  * One scattered glyph — its category's accent at a low alpha, or a stronger
  * whisper of the same color if it's the active category's glyph.
  */
-/**
- * v537 — how far the page travels before the collage's lean completes one sway.
- */
-private const val ScrollLeanPx = 1_100f
 
 /**
  * v525 — ONE GLYPH'S IDLE MOTION: a few dp of drift and a shallow breath of
@@ -226,38 +223,57 @@ private const val ScrollLeanPx = 1_100f
 private data class GlyphIdle(
     val dx: Float,
     val dy: Float,
-    val alpha: Float,
-    /** 1f when the idle experiment is on, 0f when the collage must hold still. */
-    val scrollAmp: Float
+    /** v542 — a shallow breath of SIZE, not only of alpha. */
+    val scale: Float,
+    /** v542 — a couple of degrees of turn on its own clock. */
+    val rotation: Float,
+    val alpha: Float
 )
 
 @Composable
 private fun glyphIdle(glyph: String): GlyphIdle {
-    if (!AppPreferences.glyphIdleState) return GlyphIdle(0f, 0f, 1f, 0f)
+    if (!AppPreferences.glyphIdleState) return GlyphIdle(0f, 0f, 1f, 0f, 1f)
+    // A per-glyph phase in 0..1. It is the LOOP'S OWN STARTING POINT, so the
+    // collage breathes out of step without any glyph being able to jump.
     val phase = remember(glyph) { ((glyph.hashCode() and 0xFFFF).toFloat() / 65535f) }
     val clock = rememberInfiniteTransition(label = "glyphIdle")
-    val drift by clock.animateFloat(
-        initialValue = 0f,
+    // ── v542 — EASED PING-PONG, NOT A LINEAR SWEEP ────────────────────────
+    // The member: *"the scrolling idle animation of the backgroud is bad … make
+    // it auto loop animate again and make it better not just moving roung also
+    // ease in ease out size etc"*. The old loop was a LINEAR sin() on a Restart
+    // clock — constant speed, and at the wrap it snapped. These are Reverse
+    // loops with `FastOutSlowInEasing`, so every glyph slows at each end, and
+    // the motion now has three layers: drift (x/y, 22s/16s), a shallow SIZE
+    // breath (10s: 0.97 → 1.03) and a couple of degrees of turn (13s).
+    fun loop(periodMs: Int, label: String) = clock.animateFloat(
+        initialValue = phase,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "glyphDrift"
+        animationSpec = infiniteRepeatable(
+            animation = tween(periodMs, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = label
     )
-    val breath by clock.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(9_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "glyphBreath"
-    )
-    val a = (drift + phase) * 2f * Math.PI.toFloat()
-    val b = (breath + phase) * 2f * Math.PI.toFloat()
+    val driftX by loop(22_000, "glyphDriftX")
+    val driftY by loop(16_000, "glyphDriftY")
+    val breath by loop(10_000, "glyphBreath")
+    val turn by loop(13_000, "glyphTurn")
+    // Each layer is remapped to its own tiny band. `t` is 0..1 (or phase..1 on
+    // the first pass, which is why every band starts from its own mid-point).
+    val dx = lerpFloat(-4f, 4f, driftX)
+    val dy = lerpFloat(-5f, 5f, driftY)
     return GlyphIdle(
-        dx = kotlin.math.sin(a) * 5f,
-        dy = kotlin.math.cos(a * 0.8f) * 6f,
-        // 0.86 → 1.0: never dimmer than the still page, never brighter.
-        alpha = 0.86f + 0.14f * (0.5f + 0.5f * kotlin.math.sin(b)),
-        scrollAmp = 1f
+        dx = dx,
+        dy = dy,
+        scale = lerpFloat(0.97f, 1.03f, breath),
+        rotation = lerpFloat(-1.8f, 1.8f, turn),
+        // 0.84 → 1.0: never dimmer than the still page, never brighter.
+        alpha = lerpFloat(0.84f, 1f, breath)
     )
 }
+
+/** A plain float lerp — `androidx.compose.ui.graphics.lerp` is for Colors. */
+private fun lerpFloat(from: Float, to: Float, t: Float): Float = from + (to - from) * t
 
 @Composable
 private fun BoxScope.WatermarkGlyph(
@@ -288,17 +304,13 @@ private fun BoxScope.WatermarkGlyph(
         modifier = Modifier
             .align(alignment)
             .graphicsLayer {
-                // v537 — the page's scroll leans the whole collage by a few dp
-                // and a whisper of rotation (read HERE, in the draw scope, so a
-                // scroll invalidates the layer instead of recomposing every
-                // glyph). Negative travel = the page moving down, so the lean
-                // follows the finger's direction.
-                val lean = if (idle.scrollAmp > 0f) {
-                    kotlin.math.sin(CurioNavScroll.scrollOffset / ScrollLeanPx)
-                } else 0f
-                rotationZ = rotation + lean * 1.4f
-                translationX = idle.dx.dp.toPx() + (lean * 9f).dp.toPx()
-                translationY = idle.dy.dp.toPx() + (lean * 4f).dp.toPx()
+                // v542 — the collage no longer answers the scroll at all: the
+                // member asked for it to loop on its own clock (see [glyphIdle]).
+                rotationZ = rotation + idle.rotation
+                translationX = idle.dx.dp.toPx()
+                translationY = idle.dy.dp.toPx()
+                scaleX = idle.scale
+                scaleY = idle.scale
             }
     )
 }
@@ -359,15 +371,15 @@ private fun BoxWithConstraintsScope.LowerBandGlyph(
         modifier = Modifier
             .offset { IntOffset(x, y) }
             .graphicsLayer {
-                // v537 — the same scroll lean as [WatermarkGlyph]; the band's
-                // 9dp is inside every slot's clearance margin, so no glyph can
-                // drift over the line or off the edge.
-                val lean = if (idle.scrollAmp > 0f) {
-                    kotlin.math.sin(CurioNavScroll.scrollOffset / ScrollLeanPx)
-                } else 0f
-                rotationZ = rotation + lean * 1.4f
-                translationX = idle.dx.dp.toPx() + (lean * 9f).dp.toPx()
-                translationY = idle.dy.dp.toPx() + (lean * 4f).dp.toPx()
+                // v542 — the same self-looped idle as [WatermarkGlyph]. The
+                // 5dp drift, the 0.97–1.03 size breath and the 1.8° turn all sit
+                // inside every slot's clearance margin, so no glyph can cross the
+                // clearance line or leave the band.
+                rotationZ = rotation + idle.rotation
+                translationX = idle.dx.dp.toPx()
+                translationY = idle.dy.dp.toPx()
+                scaleX = idle.scale
+                scaleY = idle.scale
             }
     )
 }

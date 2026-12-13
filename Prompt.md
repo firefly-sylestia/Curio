@@ -4171,3 +4171,18 @@ should be like liquid glass but like how it is on the topic browser page the sea
   produces no code or QR, cached-first loading for Chats and the other list pages, the moderation form answers, and the Home
   form's answer colour in dark mode.
 - **State:** `1.5.38` / `20261007`, `changelogs/20261007.txt`.
+**§127 — THE COLLAGE'S OWN LOOP, AND THE MODERATION DOOR MOVING (v542).**
+*"the scrolling idle animation of the backgroud is bad, fix it dont let it animate when scrolling, make it auto loop animate again
+and make it better not just moving roung also ease in ease out size etc etc"* + *"move the moderation into a pill floating beside + icon for admins."*
+
+- **The scroll lean is gone.** `ScrollLeanPx`, `GlyphIdle.scrollAmp` and both `CurioNavScroll.scrollOffset` reads in
+  `CurioWatermarkBackdrop.kt` are removed — a scroll no longer touches a single glyph layer.
+- **The loop is eased, layered and self-driven.** `glyphIdle` now runs three `RepeatMode.Reverse` tweens with
+  `FastOutSlowInEasing`, each starting at the glyph's own phase: drift x (22s) and y (16s), a 0.97 → 1.03 **size** breath
+  (10s, carrying alpha 0.84 → 1.0 with it) and ±1.8° of turn (13s). Reverse + ease removes the snap the linear Restart loop
+  had at its wrap.
+- **Moderation floats beside the +** for admins: a 40dp clear-glass pill (flag glyph + "Moderation") 56dp left of the disc,
+  on the same hide-on-scroll ramp, and the in-list "Moderation" heading + door are removed from the wall.
+- **Still owed:** two-step verification's missing code/QR, cached-first Chats loading, the moderation form answers, and the
+  Home form's answer colour in dark mode — all four need a detail only the member can give (see the questions asked).
+- **State:** `1.5.39` / `20261008`, `changelogs/20261008.txt`. No Gradle here; scanned only.
