@@ -4114,3 +4114,23 @@ so fix that too."*
   scan, `git diff --check`; every new glyph name byte-checked against the bundled font. No Gradle (environment rule).
   Not visually reviewed — CI compiles it.
 - **State:** `1.5.34` / `20261003`, `changelogs/20261003.txt` (copied from `20261002.txt`, never renamed).
+**§124 — SOCIAL PLACEMENT AND MORPH, AND THE MODERATION PILLS (v539).** Follow-up to §123, after the member saw the build:
+*"better morphing and icon placement of social page"* — asked which parts, they picked **all four** (doors, header handoff,
+filter/moderation pills, post cards) — *"also moderation page pills the lastoned are bad"*.
+
+- **Doors** are `Box(weight(1f))` slots, so the four marks sit at 1/8 · 3/8 · 5/8 · 7/8 of the banner instead of drifting
+  on `SpaceEvenly`; the disc dips to 0.94 on the press spring and the capsule finally receives the tile's interaction
+  source, so the glass lens answers the finger.
+- **Card actions** animate fill AND ink between quiet and tinted on one spring (the icon popped alone, so the state read
+  as a blink); the reaction cluster is spaced 2dp.
+- **The filter** moved onto the "Latest" heading row (heading weight 1, pill right) — one band saved.
+- **Moderation** face row is a `LazyRow`: an overflowing Row cuts its LAST child, which is exactly why the end pills looked
+  bad. The queue's `Open only` / `All reports` word pill is gone; a 34dp `ModerationOpenOnlyChip` (tune mark, accent-tinted
+  when active) sits at the end of that row, and the housekeeping action reads "Clear N".
+- **Header handoff**: the floating bar is composed at 25% travel while still transparent, and one smoothstep ramp drives
+  alpha, a 14dp lift and a 0.96 → 1 scale together, so it resolves in rather than appearing at partial opacity.
+- **Also fixed in this push's predecessor:** the compile error that failed the previous build — `2 * Dp` has no operator;
+  the indicator height is `Dp * 2`. Both builds pass; the two lint jobs still fail on the known
+  `InferredThreadDetector` crash in lint itself (no code finding).
+- **Checked:** bracket balance, duplicate-import scan, `git diff --check`; no Gradle (environment rule). Not visually reviewed.
+- **State:** `1.5.36` / `20261005`, `changelogs/20261005.txt` (copied from `20261004.txt`).

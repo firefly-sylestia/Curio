@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Spacer
@@ -399,46 +400,64 @@ fun ModerationScreen(navController: NavController) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        ModerationTabPill(
-                            label = if (openCount > 0) "Queue · $openCount" else "Queue",
-                            selected = tab == 0,
-                            onClick = { tab = 0 },
-                            icon = CurioIcons.Flag
-                        )
-                        if (canAdmins) {
-                            ModerationTabPill(
-                                label = "Team",
-                                selected = tab == 1,
-                                onClick = { tab = 1 },
-                                icon = CurioIcons.Friends
-                            )
+                        // ── v539 — THE FACE ROW SCROLLS; IT NEVER CLIPS ─────────
+                        // Four word pills plus the queue's filter overflowed a
+                        // narrow phone, and an overflowing Row cuts its LAST child —
+                        // which is why the pills at the end looked wrong. The faces
+                        // ride a LazyRow that can be flicked, and the filter is a
+                        // compact 34dp chip rather than a fifth word pill.
+                        LazyRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item {
+                                ModerationTabPill(
+                                    label = if (openCount > 0) "Queue · $openCount" else "Queue",
+                                    selected = tab == 0,
+                                    onClick = { tab = 0 },
+                                    icon = CurioIcons.Flag
+                                )
+                            }
+                            if (canAdmins) {
+                                item {
+                                    ModerationTabPill(
+                                        label = "Team",
+                                        selected = tab == 1,
+                                        onClick = { tab = 1 },
+                                        icon = CurioIcons.Friends
+                                    )
+                                }
+                            }
+                            if (canBans) {
+                                val live = bans.count { it.active }
+                                item {
+                                    ModerationTabPill(
+                                        label = if (live > 0) "Bans · $live" else "Bans",
+                                        selected = tab == 2,
+                                        onClick = { tab = 2 },
+                                        icon = CurioIcons.Lock
+                                    )
+                                }
+                            }
+                            if (canForms) {
+                                item {
+                                    ModerationTabPill(
+                                        label = "Forms",
+                                        selected = tab == 3,
+                                        onClick = { tab = 3 },
+                                        icon = CurioIcons.Notes
+                                    )
+                                }
+                            }
+                            if (tab == 0) {
+                                item {
+                                    ModerationOpenOnlyChip(
+                                        openOnly = openOnly,
+                                        onClick = { openOnly = !openOnly }
+                                    )
+                                }
+                            }
                         }
-                        if (canBans) {
-                            val live = bans.count { it.active }
-                            ModerationTabPill(
-                                label = if (live > 0) "Bans · $live" else "Bans",
-                                selected = tab == 2,
-                                onClick = { tab = 2 },
-                                icon = CurioIcons.Lock
-                            )
-                        }
-                        if (canForms) {
-                            ModerationTabPill(
-                                label = "Forms",
-                                selected = tab == 3,
-                                onClick = { tab = 3 },
-                                icon = CurioIcons.Notes
-                            )
-                        }
-                        if (tab == 0) {
-                            ModerationTabPill(
-                                label = if (openOnly) "Open only" else "All reports",
-                                selected = false,
-                                onClick = { openOnly = !openOnly },
-                                icon = CurioIcons.Tune
-                            )
-                        }
-                        Spacer(Modifier.weight(1f))
                         if (loading || bansLoading) {
                             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.width(16.dp))
                         }
@@ -465,9 +484,11 @@ fun ModerationScreen(navController: NavController) {
                             // appears once there is something to clear (a
                             // button that would do nothing is not a button).
                             if (handledCount > 0) {
+                                // v539 — the count IS the label: "Clear 3" fits the
+                                // heading row beside the filter chip, where the long
+                                // "handled" phrasing was the pill that looked wrong.
                                 SocialPill(
-                                    label = if (handledCount == 1) "Clear 1 handled"
-                                            else "Clear $handledCount handled",
+                                    label = "Clear $handledCount",
                                     icon = CurioIcons.Delete,
                                     tone = SocialPillTone.NEUTRAL,
                                     enabled = !busy,
@@ -1083,6 +1104,40 @@ private fun ModerationRowAction(
 }
 
 /** One of the screen's two halves, or the queue's Open/All switch. */
+@Composable
+/**
+ * v539 — THE QUEUE'S OWN FILTER, AS A CHIP: one 34dp circle with the tune mark,
+ * accent-tinted while the list is showing OPEN reports only. It sits at the END of
+ * the face row (the place the member said looked bad), where a word pill was too
+ * wide to survive a narrow screen and read as a fifth face it was not.
+ */
+@Composable
+private fun ModerationOpenOnlyChip(openOnly: Boolean, onClick: () -> Unit) {
+    val accent = curioDialogActionColor()
+    Surface(
+        shape = CircleShape,
+        color = if (openOnly) accent.copy(alpha = 0.18f)
+        else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (openOnly) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .clickable(
+                onClickLabel = if (openOnly) "Showing open reports only" else "Showing all reports",
+                onClick = onClick
+            )
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            CurioIcon(
+                name = CurioIcons.Tune,
+                contentDescription = null,
+                tint = if (openOnly) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                size = 17.dp
+            )
+        }
+    }
+}
+
 @Composable
 private fun ModerationTabPill(
     label: String,

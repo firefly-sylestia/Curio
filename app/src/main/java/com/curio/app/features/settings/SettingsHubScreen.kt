@@ -377,7 +377,10 @@ fun SettingsHeroHeader(
     // over the hero's own back control and swallow the tap. A DERIVED boolean flips
     // once per crossing — two recompositions per trip, never one per scrolled pixel.
     val heroAway = remember(totalHeightPx) {
-        derivedStateOf { CurioNavScroll.headerTravel > totalHeightPx * 0.4f }
+        // 0.25, not 0.4: the row is COMPOSED while still fully transparent, so the
+        // fade-in below can start from zero. Composing at 0.4 put the first visible
+        // frame at alpha 0.4 — the small pop the member means by "morphing".
+        derivedStateOf { CurioNavScroll.headerTravel > totalHeightPx * 0.25f }
     }
     val heroTornShape = remember(SETTINGS_HERO_TEAR_SEED) { SoftTornBottomShape(SETTINGS_HERO_TEAR_SEED, bold = true) }
     val sheetShape = remember(SETTINGS_HERO_TEAR_SEED) {
@@ -696,9 +699,19 @@ fun SettingsHeroHeader(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .graphicsLayer {
+                            // One ramp for all three properties: opacity, lift and
+                            // scale, so the bar RESOLVES into place instead of
+                            // appearing at some partial opacity. It is complete
+                            // (alpha 1) before the hero's last quarter leaves, so
+                            // the two never cross-fade into a double header.
                             val p = (CurioNavScroll.headerTravel / totalHeightPx).coerceIn(0f, 1f)
-                            alpha = ((p - 0.5f) / 0.5f).coerceIn(0f, 1f)
-                            translationY = (1f - p) * 12f
+                            val reveal = ((p - 0.30f) / 0.42f).coerceIn(0f, 1f)
+                            val eased = reveal * reveal * (3f - 2f * reveal)
+                            alpha = eased
+                            translationY = (1f - eased) * 14f
+                            val s = 0.96f + 0.04f * eased
+                            scaleX = s
+                            scaleY = s
                         }
                 ) {
                     CurioPillHeader(

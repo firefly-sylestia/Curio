@@ -601,19 +601,30 @@ fun CommunityScreen(navController: NavController) {
                     }
                 }
             } else {
-                item { SettingsSectionHeading("Latest") }
-
-                // The wall's one filter: EVERYTHING, or only the members you
-                // follow. A follow is how a member's posts survive the wall's
-                // 24-hour churn at a glance, so the chip is the filter's whole
-                // interface — one tap on, one tap off.
-                if (followingIds.isNotEmpty()) {
-                    item(key = "follow-filter") {
-                        SocialWallFilterPill(
-                            followingOnly = followingOnly,
-                            onSelect = { onlyFollowed -> followingOnly = onlyFollowed },
-                            modifier = Modifier.padding(horizontal = wideContentEdgePadding())
+                // ── v539 — ONE ROW: THE HEADING AND THE FILTER ──────────────
+                // The filter used to have a row of its own under the heading, which
+                // spent a whole band on one control and left the wall's first card
+                // a row further down than it needed to be. They share the row now:
+                // the heading on the left, the two-segment pill on the right.
+                item(key = "latest-head") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = wideContentEdgePadding()),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SettingsSectionHeading(
+                            "Latest",
+                            modifier = Modifier.weight(1f)
                         )
+                        // The wall's one filter: EVERYTHING, or only the members
+                        // you follow — both choices visible, one tap to switch.
+                        if (followingIds.isNotEmpty()) {
+                            SocialWallFilterPill(
+                                followingOnly = followingOnly,
+                                onSelect = { onlyFollowed -> followingOnly = onlyFollowed }
+                            )
+                        }
                     }
                 }
                 if (offlineCopy) {
@@ -1181,7 +1192,7 @@ private fun CommunityCardItem(
             Spacer(Modifier.height(4.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 CommunityAction(
@@ -1209,6 +1220,9 @@ private fun CommunityCardItem(
                 // report is a decision, not a reading task, and two worded
                 // pills crowded the row's tail. The icon keeps its label for
                 // accessibility, so the tap target never loses its meaning.
+                // v539 — the reaction cluster and this pair are each SPACED BY
+                // 2dp, so a row reads as two groups (what anyone can do · what
+                // this post's owner and the team can) instead of five equal chips.
                 if (card.mine) {
                     CommunityAction(CurioIcons.Delete, "", false, onDelete)
                 }
@@ -1263,7 +1277,23 @@ internal fun CommunityAction(
     /** When true, a state change (a like landing) pops the icon. */
     animate: Boolean = false
 ) {
-    val ink = if (tinted) curioDialogActionColor() else MaterialTheme.colorScheme.onSurfaceVariant
+    // ── v539 — THE ACTION MORPHS BETWEEN ITS TWO STATES ──────────────────
+    // A like landing used to swap colour and fill in one frame (the icon popped,
+    // the pill did not), so the state change read as a blink. Fill and ink animate
+    // on the same calm spring as the pop, which is what makes the tap feel like one
+    // object changing rather than two things happening.
+    val accentAction = curioDialogActionColor()
+    val fill by animateColorAsState(
+        targetValue = if (tinted) accentAction.copy(alpha = 0.16f)
+        else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f),
+        animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+        label = "communityActionFill"
+    )
+    val ink by animateColorAsState(
+        targetValue = if (tinted) accentAction else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 420f),
+        label = "communityActionInk"
+    )
     // The POP: whenever `tinted` flips (a like or dislike landing), the icon
     // springs past its resting size and settles — the tactile answer to "did
     // that count?". Driven by one Animatable so repeats restart cleanly.
@@ -1282,11 +1312,7 @@ internal fun CommunityAction(
     }
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (tinted) {
-            curioDialogActionColor().copy(alpha = 0.16f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f)
-        },
+        color = fill,
         modifier = Modifier
             .graphicsLayer(scaleX = pop.value, scaleY = pop.value)
             .curioPressClickable(
@@ -1357,43 +1383,57 @@ private fun SocialDoorsRow(
     // v524 — the four doors spread EVENLY across the banner instead of being
     // stretched into equal-width slabs: a circle keeps its size, so the row's
     // balance comes from the space between them.
+    // ── v539 — FOUR EQUAL SLOTS, ONE RHYTHM ─────────────────────────────
+    // `SpaceEvenly` put the doors at whatever spacing the leftover width gave
+    // them, so the gap either side of the row never matched the gap between the
+    // middle two, and the group drifted off the banner's own gutter. Each door
+    // owns a quarter of the row and centres inside it, which puts the four marks
+    // at 1/8 · 3/8 · 5/8 · 7/8 — the rhythm the title above them already has.
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceEvenly,
         modifier = Modifier.fillMaxWidth()
     ) {
-        CommunityDoorTile(
-            icon = CurioIcons.Chats,
-            label = "Chats",
-            ink = ink,
-            onClick = onChats
-        )
-        CommunityDoorTile(
-            // Groups: two people side by side — the mark a friends list
-            // deserves; the chats tile takes the speech bubble so the two
-            // never blur.
-            icon = CurioIcons.Friends,
-            label = "Friends",
-            ink = ink,
-            onClick = onFriends
-        )
-        CommunityDoorTile(
-            // v538 — Friends is the `person` glyph ("groups" is not in the bundled
-            // font and remaps to `person`), so "You" cannot be a second person: it
-            // wears the face. Two doors with the same mark read as one broken icon.
-            icon = CurioIcons.Face,
-            label = "You",
-            ink = ink,
-            onClick = onYou
-        )
-        CommunityDoorTile(
-            // The hub, on the header rather than in the bar: it is news about
-            // the member's own posts, not a room of the app.
-            icon = CurioIcons.Notifications,
-            label = "Activity",
-            ink = ink,
-            onClick = onActivity
-        )
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            CommunityDoorTile(
+                icon = CurioIcons.Chats,
+                label = "Chats",
+                ink = ink,
+                onClick = onChats
+            )
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            CommunityDoorTile(
+                // Groups: two people side by side — the mark a friends list
+                // deserves; the chats tile takes the speech bubble so the two
+                // never blur.
+                icon = CurioIcons.Friends,
+                label = "Friends",
+                ink = ink,
+                onClick = onFriends
+            )
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            CommunityDoorTile(
+                // v538 — Friends is the `person` glyph ("groups" is not in the
+                // bundled font and remaps to `person`), so "You" cannot be a second
+                // person: it wears the face. Two doors with the same mark read as
+                // one broken icon.
+                icon = CurioIcons.Face,
+                label = "You",
+                ink = ink,
+                onClick = onYou
+            )
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            CommunityDoorTile(
+                // The hub, on the header rather than in the bar: it is news about
+                // the member's own posts, not a room of the app.
+                icon = CurioIcons.Notifications,
+                label = "Activity",
+                ink = ink,
+                onClick = onActivity
+            )
+        }
     }
 }
 
@@ -1431,6 +1471,16 @@ internal fun CommunityDoorTile(
         animationSpec = spring(dampingRatio = 1f, stiffness = 300f),
         label = "communityDoorFill"
     )
+    // ── v539 — THE DOOR DIPS, AND ITS GLASS ANSWERS ──────────────────────
+    // The fill cross-faded but the circle never MOVED, and the glass was built
+    // without this tile's interaction source, so the lens stayed flat under a
+    // finger — the one thing every other floating pill in the app does. The disc
+    // now dips on the press spring and hands the source to the capsule.
+    val dip by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
+        label = "communityDoorDip"
+    )
     Surface(
         shape = RoundedCornerShape(50),
         // The glass paints its own body, so the Surface is clear underneath it —
@@ -1442,6 +1492,10 @@ internal fun CommunityDoorTile(
         shadowElevation = if (glassOn) 0.dp else 3.dp,
         modifier = modifier
             .size(46.dp)
+            .graphicsLayer {
+                scaleX = dip
+                scaleY = dip
+            }
             .then(
                 if (glassOn) {
                     // ⚠️ NO `useGlobalCapture` HERE. These doors live INSIDE the
@@ -1450,7 +1504,7 @@ internal fun CommunityDoorTile(
                     // it crashed the Social page on open. Without the opt-in the
                     // capsule takes the safe in-screen path (see liquidGlassCapsule's
                     // v260 note), which is what every other in-page pill does.
-                    Modifier.liquidGlassCapsule(circleFill)
+                    Modifier.liquidGlassCapsule(circleFill, interactionSource = interaction)
                 } else {
                     Modifier
                         .curioDarkGlow(3.dp, RoundedCornerShape(50))
