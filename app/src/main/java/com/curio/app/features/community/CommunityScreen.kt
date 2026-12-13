@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -33,6 +34,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -492,6 +494,7 @@ fun CommunityScreen(navController: NavController) {
                         onBack = if (asTab) null else ({ navController.popBackStack() }),
                         trailing = doorsActions,
                         bannerHeightOverride = socialHeroBannerHeight(asTab),
+                        tornBottomEdge = false,
                         // v546 — a whisper of the collage: the strip is a strip and
                         // the doors are the header now.
                         watermarkAlphaScale = SocialHeroWatermarkScale
@@ -1539,6 +1542,104 @@ internal fun CommunityDoorTile(
             overflow = TextOverflow.Ellipsis
         )
     }
+}
+
+private val SocialTapeShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.06f, h * 0.10f)
+    lineTo(w * 0.27f, h * 0.06f)
+    lineTo(w * 0.46f, h * 0.09f)
+    lineTo(w * 0.72f, h * 0.04f)
+    lineTo(w * 0.94f, h * 0.10f)
+    lineTo(w * 0.98f, h * 0.29f)
+    lineTo(w * 0.95f, h * 0.46f)
+    lineTo(w * 0.99f, h * 0.66f)
+    lineTo(w * 0.93f, h * 0.90f)
+    lineTo(w * 0.70f, h * 0.95f)
+    lineTo(w * 0.49f, h * 0.91f)
+    lineTo(w * 0.27f, h * 0.97f)
+    lineTo(w * 0.06f, h * 0.89f)
+    lineTo(w * 0.02f, h * 0.69f)
+    lineTo(w * 0.06f, h * 0.49f)
+    lineTo(w * 0.02f, h * 0.29f)
+    close()
+}
+
+@Composable
+internal fun CommunityDoorTile(
+    icon: String,
+    label: String,
+    ink: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val tapeInk = ink
+    val tapeBase = settingsRoseAccent()
+    val tapeFill by animateColorAsState(
+        targetValue = if (pressed) lerp(tapeBase, ink, 0.10f) else tapeBase,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 320f),
+        label = "socialTapeFill"
+    )
+    val dip by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
+        label = "socialTapePress"
+    )
+    Surface(
+        shape = SocialTapeShape,
+        color = tapeFill,
+        contentColor = tapeInk,
+        shadowElevation = if (AppPreferences.headerStyleState == AppPreferences.HeaderStyle.GLASS) 2.dp else 1.dp,
+        modifier = modifier
+            .height(50.dp)
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = dip
+                scaleY = dip
+            }
+            .curioDarkGlow(3.dp, SocialTapeShape)
+            .border(
+                width = 0.8.dp,
+                color = ink.copy(alpha = if (isCurioDarkTheme()) 0.16f else 0.12f),
+                shape = SocialTapeShape
+            )
+            .clip(SocialTapeShape)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                onClickLabel = label,
+                onClick = onClick
+            ),
+        content = {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 3.dp, vertical = 5.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                CurioIcon(
+                    name = icon,
+                    contentDescription = null,
+                    tint = tapeInk,
+                    size = 18.dp
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = tapeInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    )
 }
 
 /**
