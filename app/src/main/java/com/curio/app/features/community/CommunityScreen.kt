@@ -763,6 +763,7 @@ fun CommunityScreen(navController: NavController) {
                 onBack = if (asTab) null else ({ navController.popBackStack() }),
                 trailing = doorsActions,
                 bannerHeightOverride = socialHeroBannerHeight(asTab),
+                tornBottomEdge = false,
                 watermarkAlphaScale = SocialHeroWatermarkScale,
                 glassBackdrop = glassBackdrop
             )
