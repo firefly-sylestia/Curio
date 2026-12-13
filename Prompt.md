@@ -4186,3 +4186,11 @@ and make it better not just moving roung also ease in ease out size etc etc"* + 
 - **Still owed:** two-step verification's missing code/QR, cached-first Chats loading, the moderation form answers, and the
   Home form's answer colour in dark mode — all four need a detail only the member can give (see the questions asked).
 - **State:** `1.5.39` / `20261008`, `changelogs/20261008.txt`. No Gradle here; scanned only.
+**§128 — THE MISSING QR (v543).**
+*Asked what the two-step sheet does, the member: "the sheet shows a code but no qr box or qr".*
+- Cause found: `CurioOwnerEnrollDialog` drew the QR only when `qrCode.startsWith("<svg")`; Supabase sends
+  `data:image/svg+xml;utf-8,<svg…>`, so no frame was drawn and only the secret appeared. `qrSvgMarkup()` now unwraps the data
+  URI, percent-decodes it (repairing `+`), and returns drawable markup for either shape.
+- **Owed:** the Home feedback/report form's answer ink in dark mode, and the moderation form answers' ink — both still need
+  the exact surface named.
+- **State:** `1.5.40` / `20261009`.

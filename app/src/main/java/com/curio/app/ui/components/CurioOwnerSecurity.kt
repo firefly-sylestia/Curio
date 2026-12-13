@@ -320,14 +320,24 @@ private fun CurioOwnerEnrollDialog(
                     }
                     enrollment != null -> {
                         val setup = enrollment!!
-                        if (setup.qrCode.startsWith("<svg", ignoreCase = true)) {
+                        // v543 — THE QR WAS THERE, WE JUST REFUSED TO DRAW IT.
+                        //
+                        // The member: *"the two step verification doe not generate any
+                        // code. or qr"*, then, asked what the sheet does show: *"it
+                        // shows a code but no qr box or qr"*. Supabase answers
+                        // `qr_code` as a DATA URI (`data:image/svg+xml;utf-8,<svg…`),
+                        // and this only drew markup that STARTED with `<svg`, so a real
+                        // enrollment fell straight through to the secret with no frame
+                        // at all. [qrSvgMarkup] unwraps the URI.
+                        val qrSvg = remember(setup.qrCode) { qrSvgMarkup(setup.qrCode) }
+                        if (qrSvg != null) {
                             Surface(
                                 color = Color.White,
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.align(Alignment.CenterHorizontally).size(188.dp)
                             ) {
                                 CurioSvgPicture(
-                                    svg = setup.qrCode,
+                                    svg = qrSvg,
                                     contentDescription = "Authenticator QR code",
                                     contentScale = ContentScale.Fit,
                                     modifier = Modifier.fillMaxSize().padding(8.dp)
@@ -416,4 +426,29 @@ private fun CurioOwnerEnrollDialog(
             ) { Text("Not now") }
         }
     )
+}
+
+/**
+ * v543 — THE ENROLLMENT QR, WHATEVER SHAPE IT ARRIVES IN.
+ *
+ * Supabase documents `totp.qr_code` as an SVG *data URI*
+ * (`data:image/svg+xml;utf-8,%3Csvg…`), and older/newer responses may hand back the
+ * bare markup. This returns drawable markup for either, or null when the answer
+ * carries no QR at all — the secret below the frame is then the only way in, which
+ * is why the frame is additive and never blocks enrollment.
+ */
+private fun qrSvgMarkup(raw: String): String? {
+    if (raw.isBlank()) return null
+    val body = if (raw.startsWith("data:", ignoreCase = true)) {
+        raw.substringAfter(',', "")
+    } else {
+        raw
+    }
+    if (body.isBlank()) return null
+    // Percent-encoding only: `+` inside an SVG attribute is a plus, not a space,
+    // so the decoder is repaired before use.
+    val decoded = runCatching {
+        java.net.URLDecoder.decode(body.replace("+", "%2B"), "UTF-8")
+    }.getOrDefault(body)
+    return if (decoded.trimStart().startsWith("<svg", ignoreCase = true)) decoded else null
 }
