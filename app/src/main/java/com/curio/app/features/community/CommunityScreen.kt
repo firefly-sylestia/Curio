@@ -1444,6 +1444,33 @@ private val SocialHeroBannerHeightWithBack = 96.dp
 private fun socialHeroBannerHeight(asTab: Boolean): Dp =
     if (asTab) SocialHeroBannerHeight else SocialHeroBannerHeightWithBack
 
+/**
+ * Individual torn-paper silhouette for each floating Social destination.
+ * The larger hero tear is intentionally absent; only these four tabs keep
+ * their own cut edges.
+ */
+private val SocialTapeShape = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.06f, h * 0.10f)
+    lineTo(w * 0.27f, h * 0.06f)
+    lineTo(w * 0.46f, h * 0.09f)
+    lineTo(w * 0.72f, h * 0.04f)
+    lineTo(w * 0.94f, h * 0.10f)
+    lineTo(w * 0.98f, h * 0.29f)
+    lineTo(w * 0.95f, h * 0.46f)
+    lineTo(w * 0.99f, h * 0.66f)
+    lineTo(w * 0.93f, h * 0.90f)
+    lineTo(w * 0.70f, h * 0.95f)
+    lineTo(w * 0.49f, h * 0.91f)
+    lineTo(w * 0.27f, h * 0.97f)
+    lineTo(w * 0.06f, h * 0.89f)
+    lineTo(w * 0.02f, h * 0.69f)
+    lineTo(w * 0.06f, h * 0.49f)
+    lineTo(w * 0.02f, h * 0.29f)
+    close()
+}
+
 /** v546 — how loud the wall's watermark collage is (1f is the family default). */
 private const val SocialHeroWatermarkScale = 0.30f
 
