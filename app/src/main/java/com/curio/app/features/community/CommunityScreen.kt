@@ -1489,32 +1489,37 @@ private fun SocialDoorsRow(
     // Compact, floating actions in the header's top row. No paper wells,
     // outlines or capsules: the header's own readable ink carries the marks.
     Row(
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         CommunityDoorTile(
             icon = CurioIcons.Chats,
             label = "Chats",
             ink = ink,
-            onClick = onChats
+            onClick = onChats,
+            modifier = Modifier.weight(1f)
         )
         CommunityDoorTile(
             icon = CurioIcons.Friends,
             label = "Friends",
             ink = ink,
-            onClick = onFriends
+            onClick = onFriends,
+            modifier = Modifier.weight(1f)
         )
         CommunityDoorTile(
             icon = CurioIcons.Face,
             label = "You",
             ink = ink,
-            onClick = onYou
+            onClick = onYou,
+            modifier = Modifier.weight(1f)
         )
         CommunityDoorTile(
             icon = CurioIcons.Notifications,
             label = "Activity",
             ink = ink,
-            onClick = onActivity
+            onClick = onActivity,
+            modifier = Modifier.weight(1f)
         )
     }
 }
