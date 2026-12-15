@@ -492,12 +492,11 @@ fun CommunityScreen(navController: NavController) {
                         title = "",
                         subtitle = "",
                         onBack = if (asTab) null else ({ navController.popBackStack() }),
-                        trailing = doorsActions,
+                        footer = doorsActions,
                         bannerHeightOverride = socialHeroBannerHeight(asTab),
                         tornBottomEdge = false,
-                        // v546 — a whisper of the collage: the strip is a strip and
-                        // the doors are the header now.
-                        watermarkAlphaScale = SocialHeroWatermarkScale
+                        watermarkAlphaScale = 0f,
+                        bannerFillOverride = Color.Transparent
                     )
                 }
             }
