@@ -409,7 +409,7 @@ fun CommunityScreen(navController: NavController) {
     // placements (the pinned phone overlay, the wide in-list hero) wear it.
     val doorsActions: @Composable (Color) -> Unit = { ink ->
         SocialDoorsRow(
-            ink = ink,
+            ink = settingsReadableInk(settingsRoseAccent()),
             onChats = { navController.navigate(CurioRoutes.CHATS) },
             onFriends = { navController.navigate(CurioRoutes.FRIENDS) },
             onYou = {
