@@ -299,6 +299,9 @@ fun SettingsHeroHeader(
     // a row of door pills on it, and the glyphs behind them were half a header of
     // noise (the member: *"decrease the watermark in social page header"*).
     watermarkAlphaScale: Float = 1f,
+    // Allows compact overlays such as Social to retain the header's layout slot
+    // without painting the full-width colored hero slab behind their controls.
+    bannerFillOverride: Color? = null,
     // v263 — RESTORED sticky-hero architecture: the scroll content records
     // into this LOCAL capture; the hero sits OUTSIDE it (drawn on top), so
     // its back pill can refract the rows scrolling behind it with REAL
@@ -409,7 +412,7 @@ fun SettingsHeroHeader(
     val sheetShape = remember(SETTINGS_HERO_TEAR_SEED) {
         SoftTornSheetShape(SETTINGS_HERO_TEAR_SEED, lip = 10.dp, baseline = 14.dp, bold = true)
     }
-    val fill = settingsRoseAccent()
+    val fill = bannerFillOverride ?: settingsRoseAccent()
     val ink = settingsReadableInk(fill)
     // v12 — AMOLED: the pure-black banner carries the rose accent through the
     // watermark collage + back pill (the black-glass language); the title
