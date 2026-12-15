@@ -492,14 +492,16 @@ fun SettingsHeroHeader(
         // ── Torn-edge shadow — hairline dark rim under the seam (same
         // black rim as Home's hero, in every theme — NOT the theme
         // onSurface, which resolves white-ish in dark mode).
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()                .height(bannerHeight)
-                .offset(y = 1.dp)
-                .clip(heroBottomShape)
-                .background(Color.Black.copy(alpha = 0.20f))
-            )
-            // ── Solid rose banner, torn bottom edge ────────────────────────
+        if (fill.alpha > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()                .height(bannerHeight)
+                    .offset(y = 1.dp)
+                    .clip(heroBottomShape)
+                    .background(Color.Black.copy(alpha = 0.20f))
+                )
+        }
+// ── Solid rose banner, torn bottom edge ────────────────────────
             Surface(
                 shape = heroBottomShape,
                 color = fill,
